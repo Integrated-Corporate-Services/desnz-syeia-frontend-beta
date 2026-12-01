@@ -33,7 +33,11 @@ const CpoApplicationSubmittedPage: React.FC = () => {
         <h1 className="govuk-panel__title">Application submitted</h1>
         {reference && <div className="govuk-panel__body">Your reference number<br /><strong>{reference}</strong></div>}
       </div>
-      <p className="govuk-body"><Link className="govuk-link" to={`${CPO_BASE_URL}/${applicationId}/application-summary`}>View your application</Link></p>
+      <h2 className="govuk-heading-m">What happens next</h2>
+      <p className="govuk-body">You will receive an email to confirm your application has been submitted.</p>
+      <p className="govuk-body">A case officer may contact you if they need any further information.</p>
+      <p className="govuk-body">You can view any objections received against your application in the application summary.</p>
+      <p className="govuk-body"><Link className="govuk-link" to={`${CPO_BASE_URL}/${applicationId}/application-summary`}>View application summary</Link></p>
       <p className="govuk-body"><Link className="govuk-link" to="/application-dashboard">Go to your applications</Link></p>
     </div></div></div>
   </>;

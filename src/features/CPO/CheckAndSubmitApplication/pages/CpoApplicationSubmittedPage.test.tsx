@@ -21,7 +21,11 @@ describe('CPO application submitted', () => {
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'Application submitted' })).toBeInTheDocument();
     expect(screen.getByText('CPO000001')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'View your application' })).toHaveAttribute('href', '/cpo/app/application-summary');
+    expect(screen.getByRole('heading', { level: 2, name: 'What happens next' })).toBeInTheDocument();
+    expect(screen.getByText('You will receive an email to confirm your application has been submitted.')).toBeInTheDocument();
+    expect(screen.getByText('A case officer may contact you if they need any further information.')).toBeInTheDocument();
+    expect(screen.getByText('You can view any objections received against your application in the application summary.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View application summary' })).toHaveAttribute('href', '/cpo/app/application-summary');
     expect(screen.getByRole('link', { name: 'Go to your applications' })).toHaveAttribute('href', '/application-dashboard');
   });
 
