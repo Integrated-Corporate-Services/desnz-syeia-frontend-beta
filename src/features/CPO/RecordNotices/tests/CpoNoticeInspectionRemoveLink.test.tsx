@@ -8,6 +8,8 @@ import { cpoNoticesService } from '../services/cpoNoticesService';
 import CpoNoticeInspectionPage from '../pages/CpoNoticeInspectionPage';
 
 vi.mock('../../../../components/PageTitle', () => ({ default: () => null }));
+// vite.config.js test.css processes cpo.css, so this checks the colour the page's own cpo.css import applies.
+const GOVUK_LINK_COLOUR = 'rgb(29, 112, 184)';
 
 const response = {
   reference: 'CPO00001', objectionsEmail: '', finalObjectionDate: null, documents: [],
@@ -18,7 +20,7 @@ describe('Record order inspection addresses Remove link', () => {
   beforeEach(() => { vi.spyOn(cpoNoticesService, 'get').mockResolvedValue(response); });
   afterEach(() => vi.restoreAllMocks());
 
-  it('shows Remove as a bold GOV.UK link at the same 19px size as Change', async () => {
+  it('shows Remove as a bold GOV.UK link-coloured action at the same 19px size as Change', async () => {
     render(
       <BreadcrumbProvider>
         <MemoryRouter initialEntries={['/cpo/app/record-notices/inspection']}>
@@ -29,6 +31,7 @@ describe('Record order inspection addresses Remove link', () => {
     const remove = await screen.findByRole('button', { name: /^Remove/ });
     expect(remove).toHaveClass('govuk-link', 'govuk-!-font-size-19', 'govuk-!-font-weight-bold');
     expect(remove).toHaveAttribute('type', 'button');
+    expect(getComputedStyle(remove).color).toBe(GOVUK_LINK_COLOUR);
     expect(screen.getAllByRole('link', { name: /^Change/ })[0]).toHaveClass('govuk-link');
   });
 });
