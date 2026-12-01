@@ -11,7 +11,7 @@ const FIELD_IDS: Record<keyof typeof EMPTY, string> = { addressLine1: 'address-l
 
 /** SYEIA-2930 AC9: the address typed in by hand. */
 const ManualAddressPage: React.FC = () => {
-  const { journey, saving, errors, errorFor, clearError, save, goNext } = useObjectionForm();
+  const { journey, saving, errors, errorFor, clearError, save, withChange, goNext } = useObjectionForm();
   const [address, setAddress] = useState(EMPTY);
   const [loaded, setLoaded] = useState(false);
 
@@ -36,7 +36,7 @@ const ManualAddressPage: React.FC = () => {
   };
 
   return (
-    <ObjectionPage title={HEADING} backTo={OBJECTION_ROUTES.ADDRESS} errors={errors}>
+    <ObjectionPage title={HEADING} backTo={withChange(OBJECTION_ROUTES.ADDRESS)} errors={errors}>
       {journey && (
         <>
           <h1 className="govuk-heading-l">{HEADING}</h1>

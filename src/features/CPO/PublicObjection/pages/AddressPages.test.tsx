@@ -105,6 +105,13 @@ describe('Address pages (SYEIA-2930)', () => {
       expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/enter-your-address');
     });
 
+    it('keeps the Change link journey on the Back link', async () => {
+      vi.spyOn(publicObjectionService, 'get').mockResolvedValue(found);
+      renderPage(<ChooseAddressPage />, '/object-to-a-cpo/choose-your-address?change=true');
+      await screen.findByLabelText('2a Arundel Mews, Worthing, BN11 5RG');
+      expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/object-to-a-cpo/find-your-address?change=true');
+    });
+
     it('sends the user back to the search when there is nothing to choose from', async () => {
       vi.spyOn(publicObjectionService, 'get').mockResolvedValue(journeyFixture());
       renderPage(<ChooseAddressPage />);
@@ -138,6 +145,33 @@ describe('Address pages (SYEIA-2930)', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Save and continue' }));
       expect(await screen.findByRole('link', { name: 'Enter address line 1, typically the building and street' })).toHaveAttribute('href', '#address-line-1');
       expect(screen.getByRole('link', { name: 'Enter town or city' })).toHaveAttribute('href', '#town');
+    });
+
+    it('leaves focus in the field being corrected while the other errors stay', async () => {
+      vi.spyOn(publicObjectionService, 'get').mockResolvedValue(journeyFixture());
+      vi.spyOn(publicObjectionService, 'saveAddress').mockRejectedValue(new ObjectionFieldErrors([
+        { field: 'addressLine1', message: 'Enter address line 1, typically the building and street' },
+        { field: 'town', message: 'Enter town or city' },
+      ]));
+      renderPage(<ManualAddressPage />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Save and continue' }));
+      await screen.findByRole('link', { name: 'Enter town or city' });
+
+      const line1 = screen.getByLabelText('Address line 1');
+      line1.focus();
+      fireEvent.change(line1, { target: { value: '1' } });
+
+      expect(line1).toHaveFocus();
+      expect(screen.queryByRole('link', { name: 'Enter address line 1, typically the building and street' })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Enter town or city' })).toBeInTheDocument();
+    });
+
+    it('keeps the Change link journey on the Back link', async () => {
+      vi.spyOn(publicObjectionService, 'get').mockResolvedValue(journeyFixture());
+      renderPage(<ManualAddressPage />, '/object-to-a-cpo/enter-your-address?change=true');
+      await screen.findByLabelText('Address line 1');
+      expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/object-to-a-cpo/find-your-address?change=true');
     });
   });
 });

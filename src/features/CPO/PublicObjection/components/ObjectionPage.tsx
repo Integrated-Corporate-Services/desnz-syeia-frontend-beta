@@ -14,9 +14,12 @@ interface ObjectionPageProps {
 /** Shared frame for the public objection pages: page title, back link and error summary. */
 const ObjectionPage: React.FC<ObjectionPageProps> = ({ title, backTo, errors, children }) => {
   const summaryRef = useRef<HTMLDivElement>(null);
+  const shownErrors = useRef<SummaryError[]>([]);
 
   useEffect(() => {
-    if (errors.length) summaryRef.current?.focus();
+    // Move focus only for new errors: clearing one while the user corrects a field must not take focus away.
+    if (errors.some((error) => !shownErrors.current.includes(error))) summaryRef.current?.focus();
+    shownErrors.current = errors;
   }, [errors]);
 
   return (

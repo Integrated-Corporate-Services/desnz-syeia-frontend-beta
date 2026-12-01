@@ -32,6 +32,14 @@ const WithdrawSelectPage: React.FC = () => {
   };
 
   if (loadError) return <p className="govuk-body">{loadError}</p>;
+  if (!journey && errors.length) {
+    // The journey could not be loaded: show why rather than an empty page.
+    return (
+      <ObjectionPage title={HEADING} backTo={OBJECTION_ROUTES.EMAIL} errors={errors}>
+        <h1 className="govuk-heading-l">{HEADING}</h1>
+      </ObjectionPage>
+    );
+  }
   if (!journey || !withdrawable || objections.length === 1) return null;
 
   if (!objections.length) {

@@ -113,5 +113,27 @@ describe('Objector pages', () => {
       expect(await screen.findByRole('link', { name: 'Enter the name of the objector' })).toHaveAttribute('href', '#objector-name-1');
       expect(screen.getAllByRole('textbox')[1]).toHaveClass('govuk-input--error');
     });
+
+    it('drops the error of a removed row and moves the errors below it up with their names', async () => {
+      vi.spyOn(publicObjectionService, 'get').mockResolvedValue(journeyFixture({ objectorNames: ['', 'Chuck Sanders', ''] }));
+      vi.spyOn(publicObjectionService, 'saveObjectorNames').mockRejectedValue(new ObjectionFieldErrors([
+        { field: 'objectorNames.0', message: 'Enter the name of the first objector' },
+        { field: 'objectorNames.2', message: 'Enter the name of the third objector' },
+      ]));
+      renderPage(<ObjectorNamesPage />);
+
+      await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(3));
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+      await screen.findByRole('link', { name: 'Enter the name of the first objector' });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove objector 1' }));
+
+      expect(screen.queryByRole('link', { name: 'Enter the name of the first objector' })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Enter the name of the third objector' })).toHaveAttribute('href', '#objector-name-1');
+      const [chuck, blank] = screen.getAllByRole('textbox');
+      expect(chuck).toHaveValue('Chuck Sanders');
+      expect(chuck).not.toHaveClass('govuk-input--error');
+      expect(blank).toHaveClass('govuk-input--error');
+    });
   });
 });

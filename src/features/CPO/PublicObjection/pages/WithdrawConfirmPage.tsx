@@ -45,14 +45,24 @@ const WithdrawConfirmPage: React.FC = () => {
     if (await act(() => publicObjectionService.withdraw(reason, confirmed))) navigate(OBJECTION_ROUTES.WITHDRAWN);
   };
 
+  const copy = objections.length > 1 ? COPY.multiple : COPY.single;
+  const backTo = available.length > 1 ? OBJECTION_ROUTES.WITHDRAW : OBJECTION_ROUTES.EMAIL;
+
   if (loadError) return <p className="govuk-body">{loadError}</p>;
+  if (!journey && errors.length) {
+    // The journey could not be loaded: show why rather than an empty page.
+    return (
+      <ObjectionPage title={copy.heading} backTo={backTo} errors={errors}>
+        <h1 className="govuk-heading-l">{copy.heading}</h1>
+      </ObjectionPage>
+    );
+  }
   if (!journey || !objections.length) return null;
 
-  const copy = objections.length > 1 ? COPY.multiple : COPY.single;
   const overLimit = reason.length > OBJECTION_DETAILS_MAX_LENGTH;
 
   return (
-    <ObjectionPage title={copy.heading} backTo={available.length > 1 ? OBJECTION_ROUTES.WITHDRAW : OBJECTION_ROUTES.EMAIL} errors={errors}>
+    <ObjectionPage title={copy.heading} backTo={backTo} errors={errors}>
       <span className="govuk-caption-l">Order {journey.reference}</span>
       <h1 className="govuk-heading-l">{copy.heading}</h1>
       <CpoOrderSummaryCard title={journey.title} />

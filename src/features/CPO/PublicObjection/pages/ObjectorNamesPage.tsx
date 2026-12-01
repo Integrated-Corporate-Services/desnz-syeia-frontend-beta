@@ -9,7 +9,7 @@ const HEADING = 'Provide the names of all objectors';
 
 /** SYEIA-2937: names of everyone making the objection; each gets their own objection reference. */
 const ObjectorNamesPage: React.FC = () => {
-  const { journey, saving, errors, errorFor, clearError, save, navigate } = useObjectionForm();
+  const { journey, saving, errors, setErrors, errorFor, clearError, save, navigate } = useObjectionForm();
   const [names, setNames] = useState<string[]>(['']);
   const [loaded, setLoaded] = useState(false);
 
@@ -25,7 +25,18 @@ const ObjectorNamesPage: React.FC = () => {
     clearError(`objector-name-${index}`);
   };
   // At least one name field always stays (AC10).
-  const remove = (index: number) => setNames((current) => (current.length > 1 ? current.filter((_, i) => i !== index) : current));
+  const remove = (index: number) => {
+    if (names.length < 2) return;
+    setNames((current) => current.filter((_, i) => i !== index));
+    // The removed row's error goes with it; errors on the rows below move up with their names.
+    setErrors((current) => current.flatMap((error) => {
+      const row = /^objector-name-(\d+)$/.exec(error.fieldId);
+      if (!row) return [error];
+      const errorIndex = Number(row[1]);
+      if (errorIndex === index) return [];
+      return [errorIndex > index ? { ...error, fieldId: `objector-name-${errorIndex - 1}` } : error];
+    }));
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();

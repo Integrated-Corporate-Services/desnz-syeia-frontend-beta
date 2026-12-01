@@ -70,6 +70,13 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946)', () => {
       expect(await screen.findByRole('heading', { level: 1, name: 'There are no objections to withdraw' })).toBeInTheDocument();
     });
 
+    it('shows the error when the journey cannot be loaded', async () => {
+      vi.spyOn(publicObjectionService, 'get').mockRejectedValue(new Error('Sorry, there is a problem with the service. Try again later.'));
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue({ objections: [first, second], selected: [] });
+      renderPage(<WithdrawSelectPage />);
+      expect(await screen.findByText('Sorry, there is a problem with the service. Try again later.')).toBeInTheDocument();
+    });
+
     it('sends the user to the start without a verified withdraw journey', async () => {
       vi.spyOn(publicObjectionService, 'getWithdrawable').mockRejectedValue(new ObjectionJourneyMissing());
       renderPage(<WithdrawSelectPage />);
@@ -123,6 +130,13 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946)', () => {
       // Ticking the box removes the error straight away.
       fireEvent.click(screen.getByRole('checkbox'));
       expect(screen.queryByRole('link', { name: 'Confirm that you want to withdraw and understand this cannot be undone' })).not.toBeInTheDocument();
+    });
+
+    it('shows the error when the journey cannot be loaded', async () => {
+      vi.spyOn(publicObjectionService, 'get').mockRejectedValue(new Error('Sorry, there is a problem with the service. Try again later.'));
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue({ objections: [first], selected: [] });
+      renderPage(<WithdrawConfirmPage />);
+      expect(await screen.findByText('Sorry, there is a problem with the service. Try again later.')).toBeInTheDocument();
     });
 
     it('goes back to choose when several objections are found but none is selected', async () => {

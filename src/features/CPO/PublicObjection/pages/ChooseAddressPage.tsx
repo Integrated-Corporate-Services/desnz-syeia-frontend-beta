@@ -29,7 +29,7 @@ const ChooseAddressPage: React.FC = () => {
   };
 
   return (
-    <ObjectionPage title={HEADING} backTo={OBJECTION_ROUTES.ADDRESS} errors={errors}>
+    <ObjectionPage title={HEADING} backTo={withChange(OBJECTION_ROUTES.ADDRESS)} errors={errors}>
       {results.length > 0 && (
         <form onSubmit={submit} noValidate>
           <div className={`govuk-form-group${error ? ' govuk-form-group--error' : ''}`}>
