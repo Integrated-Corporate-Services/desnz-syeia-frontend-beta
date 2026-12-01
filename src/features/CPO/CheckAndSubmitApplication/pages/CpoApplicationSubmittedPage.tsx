@@ -38,7 +38,6 @@ const CpoApplicationSubmittedPage: React.FC = () => {
       <p className="govuk-body">A case officer may contact you if they need any further information.</p>
       <p className="govuk-body">You can view any objections received against your application in the application summary.</p>
       <p className="govuk-body"><Link className="govuk-link" to={`${CPO_BASE_URL}/${applicationId}/application-summary`}>View application summary</Link></p>
-      <p className="govuk-body"><Link className="govuk-link" to="/application-dashboard">Go to your applications</Link></p>
     </div></div></div>
   </>;
 };

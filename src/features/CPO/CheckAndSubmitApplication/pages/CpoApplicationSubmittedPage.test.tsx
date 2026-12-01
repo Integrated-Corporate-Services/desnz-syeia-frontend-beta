@@ -26,7 +26,7 @@ describe('CPO application submitted', () => {
     expect(screen.getByText('A case officer may contact you if they need any further information.')).toBeInTheDocument();
     expect(screen.getByText('You can view any objections received against your application in the application summary.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View application summary' })).toHaveAttribute('href', '/cpo/app/application-summary');
-    expect(screen.getByRole('link', { name: 'Go to your applications' })).toHaveAttribute('href', '/application-dashboard');
+    expect(screen.queryByRole('link', { name: 'Go to your applications' })).not.toBeInTheDocument();
   });
 
   it('sends a draft back to check your answers', async () => {
