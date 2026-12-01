@@ -6,7 +6,7 @@ import WithdrawConfirmPage from './WithdrawConfirmPage';
 import ObjectionWithdrawnPage from './ObjectionWithdrawnPage';
 import { ObjectionFieldErrors, ObjectionJourneyMissing, publicObjectionService } from '../services/publicObjectionService';
 import { journeyFixture, renderPage } from '../utils/testUtils';
-import type { WithdrawableObjection } from '../types/objectionJourney';
+import type { WithdrawableObjection, WithdrawableObjections } from '../types/objectionJourney';
 
 const navigateMock = vi.fn();
 vi.mock('../../../../components/PageTitle', () => ({ default: () => null }));
@@ -25,8 +25,12 @@ const objection = (id: string, reference: string, objectorName: string): Withdra
 });
 const first = objection('o1', 'OBJ-000108', 'Chuck Sanders Snr');
 const second = objection('o2', 'OBJ-000109', 'Chucky Sanders Jnr');
+const third = objection('o3', 'OBJ-000310', 'Sean Salmon');
+const withdrawable = (objections: WithdrawableObjection[], selected: string[] = [], reason = ''): WithdrawableObjections =>
+  ({ objections, selected, reason });
+const CONFIRM_LABEL = 'I confirm I want to withdraw and understand this action cannot be undone.';
 
-describe('Withdraw pages (SYEIA-2943 / SYEIA-2946)', () => {
+describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     navigateMock.mockClear();
@@ -34,45 +38,71 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946)', () => {
   });
 
   describe('WithdrawSelectPage', () => {
-    it('lets the user choose from several objections', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue({ objections: [first, second], selected: [] });
-      const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue({ selected: ['o2'] });
+    it('lets the user choose from several objections and give one reason (SYEIA-2958 AC1 to AC4)', async () => {
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second, third]));
+      const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue({ selected: ['o1', 'o3'], reason: 'Agreed terms.' });
       renderPage(<WithdrawSelectPage />);
 
-      expect(await screen.findByText('Select all objections to be withdrawn')).toBeInTheDocument();
-      fireEvent.click(screen.getByLabelText('Chucky Sanders Jnr'));
+      expect(await screen.findByRole('heading', { level: 1, name: 'Select all of the objections you are withdrawing' })).toBeInTheDocument();
+      expect(screen.getByText('You will be able to review all objections you select before confirming withdrawal.')).toBeInTheDocument();
+      expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+      fireEvent.click(screen.getByLabelText('OBJ-000108: Chuck Sanders Snr'));
+      fireEvent.click(screen.getByLabelText('OBJ-000310: Sean Salmon'));
+      expect(screen.getByText('You can enter up to 200 characters')).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText('Enter a reason for withdrawal (optional)'), { target: { value: 'Agreed terms.' } });
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/withdraw/confirm'));
-      expect(select).toHaveBeenCalledWith(['o2']);
+      expect(select).toHaveBeenCalledWith(['o1', 'o3'], 'Agreed terms.');
     });
 
-    it('shows the error when nothing is selected', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue({ objections: [first, second], selected: [] });
-      vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockRejectedValue(
-        new ObjectionFieldErrors([{ field: 'withdrawSelection', message: 'Select the objections you want to withdraw' }]),
-      );
+    it('shows the choice and reason saved earlier, e.g. after Change (SYEIA-2959 AC4)', async () => {
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second], ['o2'], 'Agreed terms.'));
       renderPage(<WithdrawSelectPage />);
 
-      fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+      expect(await screen.findByLabelText('OBJ-000109: Chucky Sanders Jnr')).toBeChecked();
+      expect(screen.getByLabelText('OBJ-000108: Chuck Sanders Snr')).not.toBeChecked();
+      expect(screen.getByLabelText('Enter a reason for withdrawal (optional)')).toHaveValue('Agreed terms.');
+    });
+
+    it('shows the errors when nothing is selected or the reason is too long (SYEIA-2958 AC5, AC6)', async () => {
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second]));
+      vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockRejectedValue(new ObjectionFieldErrors([
+        { field: 'withdrawSelection', message: 'Select the objections you want to withdraw' },
+        { field: 'withdrawalReason', message: 'Reason for withdrawal must be 200 characters or fewer' },
+      ]));
+      renderPage(<WithdrawSelectPage />);
+
+      fireEvent.change(await screen.findByLabelText('Enter a reason for withdrawal (optional)'), { target: { value: 'a'.repeat(201) } });
+      expect(screen.getByText('You have 1 character too many')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
       expect(await screen.findByRole('link', { name: 'Select the objections you want to withdraw' })).toHaveAttribute('href', '#withdraw-selection');
+      expect(screen.getByRole('link', { name: 'Reason for withdrawal must be 200 characters or fewer' })).toHaveAttribute('href', '#withdrawal-reason');
       expect(navigateMock).not.toHaveBeenCalled();
     });
 
-    it('goes straight to confirming when there is only one objection', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue({ objections: [first], selected: [] });
+    it('only asks for the reason when there is one objection', async () => {
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([third]));
+      const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue({ selected: ['o3'], reason: '' });
       renderPage(<WithdrawSelectPage />);
-      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/withdraw/confirm', { replace: true }));
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Enter the reason for withdrawing OBJ-000310 (optional)' })).toBeInTheDocument();
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/withdraw/confirm'));
+      expect(select).toHaveBeenCalledWith(['o3'], '');
     });
 
     it('says when there is nothing to withdraw', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue({ objections: [], selected: [] });
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([]));
       renderPage(<WithdrawSelectPage />);
       expect(await screen.findByRole('heading', { level: 1, name: 'There are no objections to withdraw' })).toBeInTheDocument();
     });
 
     it('shows the error when the journey cannot be loaded', async () => {
       vi.spyOn(publicObjectionService, 'get').mockRejectedValue(new Error('Sorry, there is a problem with the service. Try again later.'));
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue({ objections: [first, second], selected: [] });
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second]));
       renderPage(<WithdrawSelectPage />);
       expect(await screen.findByText('Sorry, there is a problem with the service. Try again later.')).toBeInTheDocument();
     });
@@ -85,8 +115,8 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946)', () => {
   });
 
   describe('WithdrawConfirmPage', () => {
-    it('confirms the only objection with an optional reason', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue({ objections: [first], selected: [] });
+    it('confirms the only objection, showing the reason (SYEIA-2946)', async () => {
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first], ['o1'], 'We have agreed terms.'));
       const withdraw = vi.spyOn(publicObjectionService, 'withdraw').mockResolvedValue({
         reference: 'CPO00001',
         objections: [{ objectorName: first.objectorName, objectionReference: first.objectionReference }],
@@ -97,26 +127,57 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946)', () => {
       const card = screen.getByRole('heading', { level: 2, name: 'OBJ-000108' }).closest('.govuk-summary-card') as HTMLElement;
       expect(within(card).getByText('Chuck Sanders Snr')).toBeInTheDocument();
       expect(within(card).getByText('objection.pdf')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/object-to-a-cpo');
+      expect(within(card).queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument();
+      // Nothing else to choose, so no "Select another objection".
+      expect(screen.queryByRole('button', { name: 'Select another objection' })).not.toBeInTheDocument();
 
-      fireEvent.change(screen.getByLabelText('Enter a reason for withdrawal (optional)'), { target: { value: 'We have agreed terms.' } });
-      fireEvent.click(screen.getByLabelText('I confirm I want to withdraw this objection and understand this action cannot be undone.'));
+      fireEvent.click(screen.getByLabelText(CONFIRM_LABEL));
       fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/objection-withdrawn'));
-      expect(withdraw).toHaveBeenCalledWith('We have agreed terms.', true);
+      expect(withdraw).toHaveBeenCalledWith(true);
     });
 
-    it('shows only the selected objections, in the plural', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue({ objections: [first, second], selected: ['o1', 'o2'] });
+    it('shows the CPO, every selected objection and the reason with a Change link (SYEIA-2959 AC1 to AC4)', async () => {
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second, third], ['o1', 'o2'], 'Agreed terms.'));
       renderPage(<WithdrawConfirmPage />);
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Confirm you want to withdraw these objections' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'Compulsory purchase order' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'OBJ-000108' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 2, name: 'OBJ-000109' })).toBeInTheDocument();
-            expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/object-to-a-cpo/withdraw');
+      expect(screen.queryByRole('heading', { level: 2, name: 'OBJ-000310' })).not.toBeInTheDocument();
+
+      const reasonCard = screen.getByRole('heading', { level: 2, name: 'Reason for withdrawal' }).closest('.govuk-summary-card') as HTMLElement;
+      expect(within(reasonCard).getByText('Reason given')).toBeInTheDocument();
+      expect(within(reasonCard).getByText('Agreed terms.')).toBeInTheDocument();
+      expect(within(reasonCard).getByRole('link', { name: 'Change reason for withdrawal' })).toHaveAttribute('href', '/object-to-a-cpo/withdraw');
+      expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/object-to-a-cpo/withdraw');
+      expect(screen.getByRole('link', { name: 'Read the guidance on objecting to a CPO (opens in a new tab)' })).toHaveAttribute('target', '_blank');
     });
 
-    it('needs the confirmation ticked', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue({ objections: [first], selected: [] });
+    it('says when no reason was given', async () => {
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first], ['o1']));
+      renderPage(<WithdrawConfirmPage />);
+      expect(await screen.findByText('No reason given')).toBeInTheDocument();
+    });
+
+    it('removes an objection from the withdrawal, keeping the reason (SYEIA-2959 AC5)', async () => {
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second], ['o1', 'o2'], 'Agreed terms.'));
+      const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue({ selected: ['o2'], reason: 'Agreed terms.' });
+      renderPage(<WithdrawConfirmPage />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Remove OBJ-000108' }));
+
+      await waitFor(() => expect(screen.queryByRole('heading', { level: 2, name: 'OBJ-000108' })).not.toBeInTheDocument());
+      expect(select).toHaveBeenCalledWith(['o2'], 'Agreed terms.');
+      expect(screen.getByRole('heading', { level: 1, name: 'Confirm you want to withdraw this objection' })).toBeInTheDocument();
+      // One left of several: no Remove, but the user can go back and select another.
+      expect(screen.queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Select another objection' })).toHaveAttribute('href', '/object-to-a-cpo/withdraw');
+    });
+
+    it('needs the confirmation ticked (SYEIA-2959 AC6, AC7)', async () => {
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first], ['o1']));
       vi.spyOn(publicObjectionService, 'withdraw').mockRejectedValue(new ObjectionFieldErrors([{
         field: 'withdrawConfirmed', message: 'Confirm that you want to withdraw and understand this cannot be undone',
       }]));
@@ -128,19 +189,19 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946)', () => {
       expect(navigateMock).not.toHaveBeenCalled();
 
       // Ticking the box removes the error straight away.
-      fireEvent.click(screen.getByRole('checkbox'));
+      fireEvent.click(screen.getByLabelText(CONFIRM_LABEL));
       expect(screen.queryByRole('link', { name: 'Confirm that you want to withdraw and understand this cannot be undone' })).not.toBeInTheDocument();
     });
 
     it('shows the error when the journey cannot be loaded', async () => {
       vi.spyOn(publicObjectionService, 'get').mockRejectedValue(new Error('Sorry, there is a problem with the service. Try again later.'));
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue({ objections: [first], selected: [] });
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first], ['o1']));
       renderPage(<WithdrawConfirmPage />);
       expect(await screen.findByText('Sorry, there is a problem with the service. Try again later.')).toBeInTheDocument();
     });
 
-    it('goes back to choose when several objections are found but none is selected', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue({ objections: [first, second], selected: [] });
+    it('goes back to choose when nothing is selected', async () => {
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first]));
       renderPage(<WithdrawConfirmPage />);
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/withdraw', { replace: true }));
     });
@@ -163,20 +224,28 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946)', () => {
       expect(screen.getByRole('link', { name: 'Submit or withdraw another objection to a CPO' })).toHaveAttribute('href', '/object-to-a-cpo');
     });
 
-    it('lists several withdrawn objections', async () => {
+    it('lists several withdrawn objections (SYEIA-2960)', async () => {
       vi.spyOn(publicObjectionService, 'getWithdrawn').mockResolvedValue({
         reference: 'CPO00001',
         organisation: 'Northtown Power Networks Ltd',
         objections: [
           { objectorName: 'Chuck Sanders Snr', objectionReference: 'OBJ-000108' },
           { objectorName: 'Chucky Sanders Jnr', objectionReference: 'OBJ-000109' },
+          { objectorName: 'Sean Salmon', objectionReference: 'OBJ-000310' },
         ],
       });
       renderPage(<ObjectionWithdrawnPage />);
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Objections withdrawn' })).toBeInTheDocument();
-      expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3);
-      expect(screen.getByText('We will tell Northtown Power Networks Ltd that you have withdrawn your objections.')).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Objection withdrawn' })).toBeInTheDocument();
+      const table = screen.getByRole('table');
+      expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Objector', 'Objection reference']);
+      expect(within(table).getAllByRole('row')).toHaveLength(4);
+      expect(within(table).getByRole('row', { name: 'Sean Salmon OBJ-000310' })).toBeInTheDocument();
+      expect(screen.getByText('You will receive an email to confirm these objections have been withdrawn.')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'What happens next' })).toBeInTheDocument();
+      expect(screen.getByText('We will tell Northtown Power Networks Ltd that you have withdrawn these objections.')).toBeInTheDocument();
+      expect(screen.getByText('These objections stay on record, but will not be considered when the decision on the CPO is made.')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Submit or withdraw another objection to a CPO' })).toHaveAttribute('href', '/object-to-a-cpo');
     });
   });
 });

@@ -63,3 +63,10 @@ export interface WithdrawableObjection {
   objectionDetails: string;
   documentNames: string[];
 }
+
+/** The objections the verified email can withdraw, which ones are chosen, and the reason given (SYEIA-2958). */
+export interface WithdrawableObjections {
+  objections: WithdrawableObjection[];
+  selected: string[];
+  reason: string;
+}

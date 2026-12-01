@@ -3,17 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { OBJECTION_ROUTES } from '../constants/objectionRoutes';
 import { OBJECTION_MESSAGES } from '../constants/objectionContent';
 import { ObjectionJourneyMissing, publicObjectionService } from '../services/publicObjectionService';
-import type { WithdrawableObjection } from '../types/objectionJourney';
+import type { WithdrawableObjections } from '../types/objectionJourney';
 
-interface Withdrawable {
-  objections: WithdrawableObjection[];
-  selected: string[];
-}
-
-/** The objections the verified email can withdraw (SYEIA-2943). Without a verified withdraw journey, back to the start. */
+/**
+ * The objections the verified email can withdraw (SYEIA-2943), with the saved selection and reason (SYEIA-2958).
+ * Without a verified withdraw journey, back to the start. `setWithdrawable` keeps the page in step after a Remove.
+ */
 export function useWithdrawableObjections() {
   const navigate = useNavigate();
-  const [withdrawable, setWithdrawable] = useState<Withdrawable | null>(null);
+  const [withdrawable, setWithdrawable] = useState<WithdrawableObjections | null>(null);
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
@@ -28,5 +26,5 @@ export function useWithdrawableObjections() {
     return () => { active = false; };
   }, [navigate]);
 
-  return { withdrawable, loadError };
+  return { withdrawable, setWithdrawable, loadError };
 }

@@ -39,6 +39,9 @@ export const OBJECTION_MESSAGES = {
 
 export const OBJECTION_DETAILS_MAX_LENGTH = 4000;
 
+// SYEIA-2958 AC6
+export const WITHDRAWAL_REASON_MAX_LENGTH = 200;
+
 // How often the objection page checks whether uploaded documents have finished their virus scan.
 export const DOCUMENT_SCAN_POLL_MS = 3000;
 

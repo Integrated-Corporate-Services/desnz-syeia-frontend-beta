@@ -8,7 +8,7 @@ import type {
   ObjectionJourney,
   ObjectionSubmission,
   ObjectorType,
-  WithdrawableObjection,
+  WithdrawableObjections,
 } from '../types/objectionJourney';
 
 /** The API rejected one or more answers; each error names the field it belongs to. */
@@ -92,8 +92,9 @@ export const publicObjectionService = {
   saveObjectorNames: (objectorNames: string[]) => send('PUT', '/objector-names', { objectorNames }),
   submit: () => send<ObjectionSubmission>('POST', '/submit'),
   getSubmission: () => read<ObjectionSubmission>(buildBackendUrl(`${BASE_PATH}/submitted`)),
-  getWithdrawable: () => read<{ objections: WithdrawableObjection[]; selected: string[] }>(endpoint('/withdrawable')),
-  selectForWithdrawal: (objectionIds: string[]) => send<{ selected: string[] }>('PUT', '/withdraw-selection', { objectionIds }),
-  withdraw: (reason: string, confirmed: boolean) => send<ObjectionSubmission>('POST', '/withdraw', { reason, confirmed }),
+  getWithdrawable: () => read<WithdrawableObjections>(endpoint('/withdrawable')),
+  selectForWithdrawal: (objectionIds: string[], reason: string) =>
+    send<{ selected: string[]; reason: string }>('PUT', '/withdraw-selection', { objectionIds, reason }),
+  withdraw: (confirmed: boolean) => send<ObjectionSubmission>('POST', '/withdraw', { confirmed }),
   getWithdrawn: () => read<ObjectionSubmission>(buildBackendUrl(`${BASE_PATH}/withdrawn`)),
 };

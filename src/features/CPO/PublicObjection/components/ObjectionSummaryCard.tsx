@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import '../../styles/cpo.css';
 
 export interface ObjectionSummaryRow {
   /** Error summary links jump here when submitting finds this answer missing. */
@@ -14,23 +15,36 @@ interface ObjectionSummaryCardProps {
   rows: ObjectionSummaryRow[];
   /** A single Change link for the whole card, used when every row is changed on the same page. */
   changeTo?: string;
+  /** A Remove action for the whole card (SYEIA-2959 AC5). */
+  onRemove?: () => void;
+  removeDisabled?: boolean;
 }
 
 /**
  * GOV.UK summary card for the objection answers. The shared SummaryCard only takes text values and a card-level link,
  * so this one adds row-level Change links and formatted values (addresses, document lists).
  */
-const ObjectionSummaryCard: React.FC<ObjectionSummaryCardProps> = ({ title, rows, changeTo }) => (
+const ObjectionSummaryCard: React.FC<ObjectionSummaryCardProps> = ({ title, rows, changeTo, onRemove, removeDisabled }) => (
   <div className="govuk-summary-card">
     <div className="govuk-summary-card__title-wrapper">
       <h2 className="govuk-summary-card__title">{title}</h2>
-      {changeTo && (
+      {(changeTo || onRemove) && (
         <ul className="govuk-summary-card__actions">
-          <li className="govuk-summary-card__action">
-            <Link className="govuk-link" to={changeTo}>
-              Change<span className="govuk-visually-hidden"> {title.toLowerCase()}</span>
-            </Link>
-          </li>
+          {changeTo && (
+            <li className="govuk-summary-card__action">
+              <Link className="govuk-link" to={changeTo}>
+                Change<span className="govuk-visually-hidden"> {title.toLowerCase()}</span>
+              </Link>
+            </li>
+          )}
+          {onRemove && (
+            <li className="govuk-summary-card__action">
+              {/* Same link-styled button as removing an uploaded document (SYEIA-2932). */}
+              <button className="govuk-link cpo-notice-text-action" type="button" disabled={removeDisabled} onClick={onRemove}>
+                Remove<span className="govuk-visually-hidden"> {title}</span>
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>

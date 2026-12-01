@@ -7,7 +7,9 @@ import { OBJECTION_MESSAGES } from '../constants/objectionContent';
 import { ObjectionJourneyMissing, publicObjectionService } from '../services/publicObjectionService';
 import type { ObjectionSubmission } from '../types/objectionJourney';
 
-/** SYEIA-2946: confirmation that the objection(s) were withdrawn, with what happens next. */
+const TITLE = 'Objection withdrawn';
+
+/** SYEIA-2946 (one objection) / SYEIA-2960 (several): confirmation that the objection(s) were withdrawn, with what happens next. */
 const ObjectionWithdrawnPage: React.FC = () => {
   const navigate = useNavigate();
   const [withdrawn, setWithdrawn] = useState<ObjectionSubmission | null>(null);
@@ -29,16 +31,15 @@ const ObjectionWithdrawnPage: React.FC = () => {
   if (!withdrawn) return null;
 
   const multiple = withdrawn.objections.length > 1;
-  const title = multiple ? 'Objections withdrawn' : 'Objection withdrawn';
   const organisation = withdrawn.organisation || 'the organisation that made the order';
 
   return (
     <>
-      <PageTitle title={title} />
+      <PageTitle title={TITLE} />
       <div className="govuk-grid-row">
         <div className="govuk-grid-column-two-thirds">
           <div className="govuk-panel govuk-panel--confirmation govuk-!-margin-top-6">
-            <h1 className="govuk-panel__title">{title}</h1>
+            <h1 className="govuk-panel__title">{TITLE}</h1>
           </div>
           {multiple && <ObjectionReferencesTable objections={withdrawn.objections} />}
           <p className="govuk-body">
@@ -51,11 +52,11 @@ const ObjectionWithdrawnPage: React.FC = () => {
           </p>
           <h2 className="govuk-heading-m">What happens next</h2>
           <p className="govuk-body">
-            We will tell {organisation} that you have withdrawn your {multiple ? 'objections' : 'objection'}.
+            We will tell {organisation} that you have withdrawn {multiple ? 'these objections' : 'your objection'}.
           </p>
           <p className="govuk-body">
             {multiple
-              ? 'Your objections stay on record, but they will not be considered in the decision on the CPO.'
+              ? 'These objections stay on record, but will not be considered when the decision on the CPO is made.'
               : 'Your objection stays on record, but it will not be considered in the decision on the CPO.'}
           </p>
           <p className="govuk-body">
