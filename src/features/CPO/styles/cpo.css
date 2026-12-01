@@ -19,9 +19,15 @@
 
 .cpo-notice-documents .govuk-task-list__item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content max-content;
+  /* Figma: file name | date (left-aligned column) | Delete (right-aligned) */
+  grid-template-columns: minmax(0, 41%) minmax(max-content, 1fr) max-content;
   align-items: center;
   column-gap: 30px;
+}
+
+/* Figma: no rule above the first uploaded document */
+.cpo-notice-documents .govuk-task-list__item:first-child {
+  border-top: 0;
 }
 
 .cpo-notice-documents .govuk-task-list__name-and-hint {
