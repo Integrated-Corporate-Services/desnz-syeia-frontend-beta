@@ -101,7 +101,7 @@ describe('CPO executive summary', () => {
     expect(screen.queryByRole('heading', { name: 'Documents uploaded' })).not.toBeInTheDocument();
   });
 
-  it('shows one visible Documents uploaded heading and the file list after upload (SYEIA-2952)', async () => {
+  it('shows one visible Documents uploaded heading and the file list after upload', async () => {
     vi.mocked(cpoExecutiveSummaryService.get).mockResolvedValue({ documents: [uploadedDocument] } as never);
     renderPage(); await ready();
     const headings = await screen.findAllByRole('heading', { name: 'Documents uploaded' });
@@ -109,7 +109,6 @@ describe('CPO executive summary', () => {
     expect(headings[0].tagName).toBe('H2');
     expect(headings[0]).toHaveClass('govuk-heading-s');
     expect(screen.getByRole('link', { name: 'summary.docx' })).toBeInTheDocument();
-    // FileUpload's own visually hidden heading + list are turned off so the heading is not announced twice.
     expect(uploadState.props?.showDocumentsHeading).toBe(false);
   });
 
