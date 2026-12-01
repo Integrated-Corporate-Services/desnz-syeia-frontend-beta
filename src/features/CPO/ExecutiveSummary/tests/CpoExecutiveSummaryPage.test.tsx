@@ -89,6 +89,20 @@ describe('CPO executive summary', () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/check-and-submit'));
   });
 
+  it('shows a visible Documents uploaded heading only when documents exist', async () => {
+    renderPage(); await ready();
+    expect(screen.queryByRole('heading', { name: 'Documents uploaded' })).not.toBeInTheDocument();
+  });
+
+  it('shows the Documents uploaded heading after a document is uploaded (SYEIA-2952)', async () => {
+    vi.mocked(cpoExecutiveSummaryService.get).mockResolvedValue({
+      documents: [{ document_id: 'doc-1', file_id: 'file-1', filename: 'summary.docx', s3_key: 'app/CPO_EXECUTIVE_SUMMARY/summary.docx' }],
+    } as unknown as Awaited<ReturnType<typeof cpoExecutiveSummaryService.get>>);
+    renderPage(); await ready();
+    const uploadedHeading = await screen.findByRole('heading', { name: 'Documents uploaded', level: 2 });
+    expect(uploadedHeading).toHaveClass('govuk-heading-s');
+  });
+
   it('does not show Save for later', async () => {
     renderPage(); await ready();
     expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();

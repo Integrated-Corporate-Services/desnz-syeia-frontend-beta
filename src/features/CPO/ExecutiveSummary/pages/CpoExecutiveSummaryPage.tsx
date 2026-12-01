@@ -24,7 +24,7 @@ const CpoExecutiveSummaryPage: React.FC = () => {
   const errorSummary = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const uploadRef = useRef<FileUploadHandle>(null);
-  const { heading, caption, hint } = EXECUTIVE_SUMMARY_COPY;
+  const { heading, caption, hint, documentsUploaded } = EXECUTIVE_SUMMARY_COPY;
 
   useBreadcrumb(<Link className="govuk-back-link" to={exitUrl}>Back</Link>);
 
@@ -95,6 +95,7 @@ const CpoExecutiveSummaryPage: React.FC = () => {
             <legend className="govuk-visually-hidden">{heading}</legend>
             <button className="govuk-button govuk-button--secondary govuk-!-margin-bottom-6" id="download-template" type="button" onClick={() => void downloadTemplate()}>Download executive summary template</button>
             {uploadError && <p className="govuk-error-message" id="file-upload-input-error"><span className="govuk-visually-hidden">Error:</span> {uploadError.message}</p>}
+            {documents.length > 0 && <h2 className="govuk-heading-s govuk-!-margin-bottom-2">{documentsUploaded}</h2>}
             <ExecutiveSummaryUpload
               ref={uploadRef}
               applicationId={applicationId}
