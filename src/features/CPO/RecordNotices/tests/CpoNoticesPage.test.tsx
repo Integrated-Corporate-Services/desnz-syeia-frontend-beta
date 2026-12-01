@@ -146,6 +146,19 @@ describe('CPO notices journey', () => {
     expect(screen.queryByText(/^Served /)).not.toBeInTheDocument();
     expect(screen.getByText('Inspection address 1')).toHaveClass('cpo-notice-check__key--nowrap');
   });
+  it('keeps an explicitly cleared last-served date empty on review', async () => {
+    stored.documents = [{ document_id: 'doc-s1', file_id: 's1', filename: 'statement-of-service.pdf', category: 'CPO_QUALIFYING_PERSON_NOTICES' }] as unknown as NoticesResponse['documents'];
+    stored.record.people = { completionDate: '', evidence: [{ fileId: 's1', date: '2026-10-07' }] };
+    renderStep('check'); await ready();
+    expect(screen.getByText('statement-of-service.pdf')).toBeInTheDocument();
+    expect(screen.queryByText(/Last notice served/)).not.toBeInTheDocument();
+  });
+  it('falls back to the evidence date when no last-served date was ever recorded', async () => {
+    stored.documents = [{ document_id: 'doc-s1', file_id: 's1', filename: 'statement-of-service.pdf', category: 'CPO_QUALIFYING_PERSON_NOTICES' }] as unknown as NoticesResponse['documents'];
+    stored.record.people = { evidence: [{ fileId: 's1', date: '2026-10-07' }] };
+    renderStep('check'); await ready();
+    expect(screen.getByText('Last notice served 7 October 2026')).toBeInTheDocument();
+  });
   it('confirms review through Save and continue and returns to the task list', async () => {
     renderStep('check'); await ready();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();

@@ -141,7 +141,7 @@ const CpoNoticeCheckPage: React.FC = () => {
     const fileLink = (file: typeof targetFiles[number]) => <a className="govuk-link" href="#notices-heading" onClick={event => { event.preventDefault(); void downloadS3FileOnSameTab('', file.file_id, applicationId, file.document_id).catch(() => setErrors([{ id: 'notices-heading', message: 'Unable to download the document. Try again.' }])); }}>{file.filename}</a>;
     if (target === 'people') {
       // Statement of service shows the file(s) followed by a single "Last notice served" date, not a date per file.
-      const lastServed = saved.completionDate || [...(saved.evidence || []).map(item => item.date).filter(Boolean)].sort().pop();
+      const lastServed = saved.completionDate ?? [...(saved.evidence || []).map(item => item.date).filter(Boolean)].sort().pop();
       if (!targetFiles.length && !lastServed) return 'Not provided';
       return <>{targetFiles.map(file => <p className="govuk-!-margin-bottom-0" key={file.file_id}>{fileLink(file)}</p>)}{lastServed && <p className="govuk-!-margin-bottom-0">Last notice served {formatDate(lastServed)}</p>}</>;
     }
