@@ -20,12 +20,14 @@ describe('CPO application submitted', () => {
     vi.mocked(applicationApiService.getApplicationById).mockResolvedValue({ type: 'CPO', status: 'SUBMITTED', desnz_ref: 'CPO000001' });
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: 'Application submitted' })).toBeInTheDocument();
-    expect(screen.getByText('CPO000001')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'What happens next' })).toBeInTheDocument();
+    expect(screen.getByText('Your application number is', { exact: false })).toHaveTextContent('Your application number isCPO000001');
+    expect(screen.getByRole('heading', { level: 2, name: 'What happens next' })).toHaveClass('govuk-heading-s');
     expect(screen.getByText('You will receive an email to confirm your application has been submitted.')).toBeInTheDocument();
-    expect(screen.getByText('A case officer may contact you if they need any further information.')).toBeInTheDocument();
-    expect(screen.getByText('You can view any objections received against your application in the application summary.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'View application summary' })).toHaveAttribute('href', '/cpo/app/application-summary');
+    expect(screen.getByText('A case officer will contact you in due course with any follow up actions.')).toBeInTheDocument();
+    expect(screen.getByText('You can continue to see any objections received on your application summary.')).toBeInTheDocument();
+    const summary = screen.getByRole('link', { name: 'View application summary' });
+    expect(summary).toHaveAttribute('href', '/cpo/app/application-summary');
+    expect(summary).toHaveClass('govuk-button', 'govuk-button--secondary');
     expect(screen.queryByRole('link', { name: 'Go to your applications' })).not.toBeInTheDocument();
   });
 
