@@ -112,6 +112,13 @@ body {
   }
 }
 
+/* SYEIA-2891: keep CPO contact detail labels such as "Applicant contact name" on one line on desktop. */
+@media (min-width: 40.0625em) {
+  .cpo-contact-summary-list .govuk-summary-list__key {
+    white-space: nowrap;
+  }
+}
+
 a:focus,
 button:focus,
 [tabindex]:focus {
