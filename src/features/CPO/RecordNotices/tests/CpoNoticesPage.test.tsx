@@ -54,6 +54,11 @@ describe('CPO notices journey', () => {
     await waitFor(() => expect(cpoNoticesService.save).toHaveBeenCalledWith('app', 'requirements', { format: 'reference', acknowledged: true }, false));
     expect(navigate).toHaveBeenCalledWith('/cpo/app/record-notices/inspection');
   });
+  it('links to the 2004 regulations schedule and the 2024 amendment', async () => {
+    renderStep('requirements'); await ready();
+    expect(screen.getByRole('link', { name: 'The Compulsory Purchase of Land Regulations 2004 (opens in a new tab)' })).toHaveAttribute('href', 'https://www.legislation.gov.uk/uksi/2004/2595/schedule/made');
+    expect(screen.getByRole('link', { name: 'as amended in 2024 (opens in a new tab)' })).toHaveAttribute('href', 'https://www.legislation.gov.uk/uksi/2024/473/schedule/made');
+  });
   it('opens the single task at notice requirements', async () => {
     renderStep(''); await ready();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('What your public notices must include');
