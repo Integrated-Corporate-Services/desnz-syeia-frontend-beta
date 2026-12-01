@@ -137,7 +137,15 @@ const CpoNoticeCheckPage: React.FC = () => {
     if (target === 'requirements') return saved.acknowledged === true ? 'Read and acknowledged' : 'Not acknowledged';
     if (target === 'inspection') return inspectionAddresses(saved).map(address => <p className="govuk-body" key={address.id}>{inspectionAddressText(address)}<br />Available from {noticeDateText(address.from)}</p>);
     if (target === 'online') return <a className="govuk-link" href={saved.url} target="_blank" rel="noopener noreferrer">{saved.url || 'Not recorded'}</a>;
-    return <>{data.documents.filter(file => file.category === NOTICE_CATEGORIES[target]).map(file => <p className="govuk-!-margin-bottom-1" key={file.file_id}><a className="govuk-link" href="#notices-heading" onClick={event => { event.preventDefault(); void downloadS3FileOnSameTab('', file.file_id, applicationId, file.document_id).catch(() => setErrors([{ id: 'notices-heading', message: 'Unable to download the document. Try again.' }])); }}>{file.filename}</a><br />{target === 'newspapers' ? 'Published' : target === 'site' ? 'Displayed' : 'Served'} {formatDate(saved.evidence?.find(item => item.fileId === file.file_id)?.date || saved.completionDate)}</p>)}{!saved.evidence?.length && (target === 'people' ? 'Not provided' : 'Not recorded')}</>;
+    const targetFiles = data.documents.filter(file => file.category === NOTICE_CATEGORIES[target]);
+    const fileLink = (file: typeof targetFiles[number]) => <a className="govuk-link" href="#notices-heading" onClick={event => { event.preventDefault(); void downloadS3FileOnSameTab('', file.file_id, applicationId, file.document_id).catch(() => setErrors([{ id: 'notices-heading', message: 'Unable to download the document. Try again.' }])); }}>{file.filename}</a>;
+    if (target === 'people') {
+      // Statement of service shows the file(s) followed by a single "Last notice served" date, not a date per file.
+      const lastServed = saved.completionDate || [...(saved.evidence || []).map(item => item.date).filter(Boolean)].sort().pop();
+      if (!targetFiles.length && !lastServed) return 'Not provided';
+      return <>{targetFiles.map(file => <p className="govuk-!-margin-bottom-0" key={file.file_id}>{fileLink(file)}</p>)}{lastServed && <p className="govuk-!-margin-bottom-0">Last notice served {formatDate(lastServed)}</p>}</>;
+    }
+    return <>{targetFiles.map(file => <p className="govuk-!-margin-bottom-1" key={file.file_id}>{fileLink(file)}<br />{target === 'newspapers' ? 'Published' : 'Displayed'} {formatDate(saved.evidence?.find(item => item.fileId === file.file_id)?.date || saved.completionDate)}</p>)}{!saved.evidence?.length && 'Not recorded'}</>;
   };
   return <>
     <PageTitle title={`${errors.length ? 'Error: ' : ''}${NOTICE_HEADINGS[step]}`} />
@@ -235,7 +243,7 @@ const CpoNoticeCheckPage: React.FC = () => {
         </>}
         {step === 'check' && <>
           <dl className="govuk-summary-list">
-            {inspectionAddresses(data.record.inspection).map((address, index) => <div className="govuk-summary-list__row" key={address.id}><dt className="govuk-summary-list__key">Inspection address {index + 1}</dt><dd className="govuk-summary-list__value" style={{ overflowWrap: 'anywhere' }}>{inspectionAddressText(address)}<br />Available from {noticeDateText(address.from)}</dd><dd className="govuk-summary-list__actions"><Link className="govuk-link" to={`${base}/inspection?from=${fromApplicationReview ? 'check-and-submit' : 'check'}`}>Change<span className="govuk-visually-hidden"> inspection address {index + 1}</span></Link></dd></div>)}
+            {inspectionAddresses(data.record.inspection).map((address, index) => <div className="govuk-summary-list__row" key={address.id}><dt className="govuk-summary-list__key cpo-notice-check__key--nowrap">Inspection address {index + 1}</dt><dd className="govuk-summary-list__value" style={{ overflowWrap: 'anywhere' }}>{inspectionAddressText(address)}<br />Available from {noticeDateText(address.from)}</dd><dd className="govuk-summary-list__actions"><Link className="govuk-link" to={`${base}/inspection?from=${fromApplicationReview ? 'check-and-submit' : 'check'}`}>Change<span className="govuk-visually-hidden"> inspection address {index + 1}</span></Link></dd></div>)}
             {NOTICE_STEPS.filter(target => !['check', 'requirements', 'inspection'].includes(target)).map(target => <div className="govuk-summary-list__row" key={target}><dt className="govuk-summary-list__key">{NOTICE_LABELS[target]}</dt><dd className="govuk-summary-list__value" style={{ overflowWrap: 'anywhere' }}>{reviewValue(target)}</dd><dd className="govuk-summary-list__actions"><Link className="govuk-link" to={`${base}/${target}?from=${fromApplicationReview ? 'check-and-submit' : 'check'}`}>Change<span className="govuk-visually-hidden"> {NOTICE_LABELS[target]?.toLowerCase()}</span></Link></dd></div>)}
           </dl>
         </>}
