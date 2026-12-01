@@ -32,8 +32,6 @@ const ExecutiveSummaryUpload = forwardRef<FileUploadHandle, Props>(({ applicatio
   };
 
   return <>
-    {/* SYEIA-2952: one visible "Documents uploaded" heading. FileUpload's own (visually hidden) heading and list are
-        turned off with showDocumentsHeading={false} so screen readers do not hear the heading twice. */}
     {documents.length > 0 && <div className="govuk-!-margin-bottom-6">
       <h2 className="govuk-heading-s govuk-!-margin-bottom-2">{EXECUTIVE_SUMMARY_COPY.documentsUploaded}</h2>
       <ul className="govuk-task-list">
