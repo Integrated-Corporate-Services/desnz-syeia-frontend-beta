@@ -20,7 +20,7 @@
 .cpo-notice-documents .govuk-task-list__item {
   display: grid;
   /* Figma: file name | date (left-aligned column) | Delete (right-aligned) */
-  grid-template-columns: minmax(0, 41%) minmax(max-content, 1fr) max-content;
+  grid-template-columns: 41% minmax(0, 1fr) max-content;
   align-items: center;
   column-gap: 30px;
 }
@@ -37,7 +37,6 @@
 
 .cpo-notice-documents__date {
   margin-top: 0;
-  white-space: nowrap;
 }
 
 .cpo-notice-documents .govuk-task-list__status {
@@ -56,7 +55,6 @@
   .cpo-notice-documents__date {
     grid-column: 1;
     grid-row: 2;
-    white-space: normal;
   }
 
   .cpo-notice-documents .govuk-task-list__status {
