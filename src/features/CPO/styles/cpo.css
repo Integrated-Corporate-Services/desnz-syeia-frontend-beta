@@ -21,7 +21,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content max-content;
   align-items: center;
-  column-gap: 1rem;
+  column-gap: 30px;
 }
 
 .cpo-notice-documents .govuk-task-list__name-and-hint {
@@ -32,20 +32,6 @@
 .cpo-notice-documents__date {
   margin-top: 0;
   white-space: nowrap;
-}
-
-.cpo-notice-documents--site .govuk-task-list__item {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.cpo-notice-documents--site .govuk-task-list__name-and-hint {
-  flex: 0 1 auto;
-}
-
-.cpo-notice-documents--site .govuk-task-list__status {
-  margin-left: 0;
-  text-align: left;
 }
 
 .cpo-notice-documents .govuk-task-list__status {
