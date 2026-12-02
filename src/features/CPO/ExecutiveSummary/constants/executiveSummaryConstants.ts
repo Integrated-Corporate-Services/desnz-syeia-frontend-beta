@@ -7,6 +7,7 @@ export const EXECUTIVE_SUMMARY_COPY = {
   caption: 'Executive summary',
   hint: 'Use our executive summary template to provide an overview of your proposed order, including the project it supports, the land or rights you want to acquire and why they are needed.',
   uploadTitle: 'Upload your executive summary',
+  documentsUploaded: 'Documents uploaded',
 } as const;
 
 export const EXECUTIVE_SUMMARY_DEFAULT_ERROR = 'Unable to load or save the executive summary. Try again.';
