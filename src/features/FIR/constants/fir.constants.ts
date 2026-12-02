@@ -1,7 +1,7 @@
 export const FIR_CATEGORY_LABELS: Record<string, string> = {
   FIR_PLAN_INFORMATION: 'Plan information',
   FIR_ENVIRONMENTAL_AND_ARCHAEOLOGICAL: 'Environmental and archaeological',
-  FIR_SUPPORTING_DOCUMENTS: 'Project documents',
+  FIR_SUPPORTING_DOCUMENTS: 'Supporting documents',
   FIR_NWL_NOTICE_TO_REMOVE: 'Notice to Remove',
   FIR_NWL_EXPIRED_WAYLEAVE: 'Expired wayleave',
   FIR_NWL_TERMINATED_WAYLEAVE: 'Terminated wayleave',
@@ -84,7 +84,7 @@ export const FIR_MESSAGES = {
   REQUEST_LOAD_FAILED: 'The further information request could not be loaded.',
   UPLOAD_CHOICE_REQUIRED: 'Select whether you are uploading documents.',
   DOCUMENT_TYPE_REQUIRED: 'Select at least one type of document.',
-  RESPONSE_REQUIRED: 'Provide information or upload a document.',
+  RESPONSE_REQUIRED: 'You must provide the information requested',
   RESPONSE_FAILED: 'The information could not be submitted. Try again shortly.',
 } as const;
 
