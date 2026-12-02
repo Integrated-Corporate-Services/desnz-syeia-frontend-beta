@@ -135,14 +135,17 @@ describe('CPO notices journey', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app/check-and-submit'));
   });
-  it('shows the statement of service label and a single last-served date on review', async () => {
+  it('shows the statement of service label and the last-served date under each file on review', async () => {
     const doc = (id: string, filename: string) => ({ document_id: `doc-${id}`, file_id: id, filename, category: 'CPO_QUALIFYING_PERSON_NOTICES' });
     stored.documents = [doc('s1', 'statement-of-service.pdf'), doc('s2', 'second.pdf')] as unknown as NoticesResponse['documents'];
     stored.record.people = { completionDate: '2026-10-07', evidence: [{ fileId: 's1', date: '2026-10-07' }, { fileId: 's2', date: '2026-10-07' }] };
     renderStep('check'); await ready();
     expect(screen.getByText('Upload a statement of service (optional)')).toHaveClass('govuk-summary-list__key');
     expect(screen.queryByText('Statement of service')).not.toBeInTheDocument();
-    expect(screen.getAllByText('Last notice served 7 October 2026')).toHaveLength(1);
+    const servedLines = screen.getAllByText('Last notice served 7 October 2026');
+    expect(servedLines).toHaveLength(2);
+    expect(servedLines[0]).toContainElement(screen.getByRole('link', { name: 'statement-of-service.pdf' }));
+    expect(servedLines[1]).toContainElement(screen.getByRole('link', { name: 'second.pdf' }));
     expect(screen.queryByText(/^Served /)).not.toBeInTheDocument();
     expect(screen.getByText('Inspection address 1')).toHaveClass('cpo-notice-check__key--nowrap');
   });
