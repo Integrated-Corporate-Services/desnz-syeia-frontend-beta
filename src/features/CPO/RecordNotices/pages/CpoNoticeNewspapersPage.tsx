@@ -221,7 +221,6 @@ const CpoNoticeNewspapersPage: React.FC = () => {
                 </li>;
               })}
             </ul>
-            <hr className="govuk-section-break govuk-section-break--xl govuk-section-break--visible" />
           </div>}
           {editable && <>
             {errors.filter((error) => error.id === 'file-upload-input').map((error, index) => <p className="govuk-error-message" key={index} id={`upload-error-${index}`}>{error.message}</p>)}
