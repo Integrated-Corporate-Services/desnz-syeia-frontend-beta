@@ -75,3 +75,25 @@ it('counts documents already uploaded in the category against the page limit', a
   await waitFor(() => expect(validation).toHaveBeenLastCalledWith(['You can upload no more than 1 site notice document.']));
   expect(ref.current?.getPendingFiles()).toEqual([]);
 });
+it('hides the maximum files hint when the page asks for it but still enforces the limit', async () => {
+  const validation = vi.fn();
+  const view = render(<FileUpload
+    applicationId="app"
+    category="CPO_SITE_NOTICES"
+    maxFiles={1}
+    maxFilesError="You can upload no more than 1 site notice document."
+    showMaxFilesHint={false}
+    onValidationErrors={validation}
+  />);
+  expect(view.queryByText(/You can upload a maximum of 1 file/)).toBeNull();
+
+  fireEvent.change(view.container.querySelector('input[type="file"]')!, {
+    target: { files: [new File(['one'], 'one.pdf', { type: 'application/pdf' }), new File(['two'], 'two.pdf', { type: 'application/pdf' })] },
+  });
+  await waitFor(() => expect(validation).toHaveBeenLastCalledWith(['You can upload no more than 1 site notice document.']));
+});
+
+it('shows the maximum files hint by default', () => {
+  const view = render(<FileUpload applicationId="app" category="CPO_NEWSPAPER_NOTICES" maxFiles={2} />);
+  expect(view.getByText(/You can upload a maximum of 2 files\./)).toBeInTheDocument();
+});
