@@ -1,7 +1,7 @@
 import { buildBackendUrl } from '../../../../utils/apiConfig';
 import { generateCorrelationId } from '../../../../utils/correlationId';
 import { fetchCsrfToken, getCsrfHeaders } from '../../../../utils/csrf';
-import { OBJECTION_MESSAGES } from '../constants/objectionContent';
+import { DOCUMENT_MAX_BYTES, OBJECTION_MESSAGES } from '../constants/objectionContent';
 import type {
   ObjectionAction,
   ObjectionFieldError,
@@ -87,7 +87,12 @@ export const publicObjectionService = {
     send('PUT', '/address', address),
   chooseObjectorType: (objectorType: ObjectorType | null) => send('PUT', '/objector-type', { objectorType }),
   saveObjectionDetails: (objectionDetails: string) => send('PUT', '/objection', { objectionDetails }),
-  uploadDocument: (file: File) => sendFile(file),
+  uploadDocument: async (file: File) => {
+    if (file.size > DOCUMENT_MAX_BYTES) {
+      throw new ObjectionFieldErrors([{ field: 'document', message: OBJECTION_MESSAGES.DOCUMENT_TOO_LARGE }]);
+    }
+    return sendFile(file);
+  },
   removeDocument: (fileId: string) => send('DELETE', `/documents/${encodeURIComponent(fileId)}`),
   saveObjectorNames: (objectorNames: string[]) => send('PUT', '/objector-names', { objectorNames }),
   submit: () => send<ObjectionSubmission>('POST', '/submit'),

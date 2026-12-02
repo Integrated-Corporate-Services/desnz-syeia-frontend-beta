@@ -52,12 +52,12 @@ const ObjectionWithdrawnPage: React.FC = () => {
           </p>
           <h2 className="govuk-heading-m">What happens next</h2>
           <p className="govuk-body">
-            We will tell {organisation} that you have withdrawn {multiple ? 'these objections' : 'your objection'}.
+            We will tell {organisation} that you have withdrawn {multiple ? 'these objections' : 'this objection'}.
           </p>
           <p className="govuk-body">
             {multiple
               ? 'These objections stay on record, but will not be considered when the decision on the CPO is made.'
-              : 'Your objection stays on record, but it will not be considered in the decision on the CPO.'}
+              : 'This objection stays on record, but will not be considered when the decision on the CPO is made.'}
           </p>
           <p className="govuk-body">
             <Link className="govuk-link" to={OBJECTION_ROUTES.START}>Submit or withdraw another objection to a CPO</Link>

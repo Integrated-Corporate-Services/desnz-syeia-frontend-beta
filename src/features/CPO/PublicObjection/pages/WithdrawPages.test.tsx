@@ -28,7 +28,7 @@ const second = objection('o2', 'OBJ-000109', 'Chucky Sanders Jnr');
 const third = objection('o3', 'OBJ-000310', 'Sean Salmon');
 const withdrawable = (objections: WithdrawableObjection[], selected: string[] = [], reason = ''): WithdrawableObjections =>
   ({ objections, selected, reason });
-const CONFIRM_LABEL = 'I confirm I want to withdraw and understand this action cannot be undone.';
+const CONFIRM_LABEL = 'I confirm I want to withdraw the objections shown above and understand this action cannot be undone.';
 
 describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', () => {
   beforeEach(() => {
@@ -219,8 +219,8 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
       expect(await screen.findByRole('heading', { level: 1, name: 'Objection withdrawn' })).toBeInTheDocument();
       expect(screen.getByText(/You will receive an email to confirm the objection/)).toHaveTextContent('You will receive an email to confirm the objection OBJ-000107 has been withdrawn.');
       expect(screen.getByText('OBJ-000107', { selector: 'strong' })).toBeInTheDocument();
-      expect(screen.getByText('We will tell Northtown Power Networks Ltd that you have withdrawn your objection.')).toBeInTheDocument();
-      expect(screen.getByText('Your objection stays on record, but it will not be considered in the decision on the CPO.')).toBeInTheDocument();
+      expect(screen.getByText('We will tell Northtown Power Networks Ltd that you have withdrawn this objection.')).toBeInTheDocument();
+      expect(screen.getByText('This objection stays on record, but will not be considered when the decision on the CPO is made.')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Submit or withdraw another objection to a CPO' })).toHaveAttribute('href', '/object-to-a-cpo');
     });
 

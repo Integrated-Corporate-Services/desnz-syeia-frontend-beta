@@ -36,7 +36,8 @@ const FindAddressPage: React.FC = () => {
 
   return (
     <ObjectionPage title={HEADING} backTo={OBJECTION_ROUTES.CHECK_EMAIL} errors={errors}>
-      {journey && (
+      {/* The form waits for the saved answers, so the load cannot overwrite what the user has started typing. */}
+      {journey && loaded && (
         <>
           <h1 className="govuk-heading-l">{HEADING}</h1>
           <p className="govuk-body">

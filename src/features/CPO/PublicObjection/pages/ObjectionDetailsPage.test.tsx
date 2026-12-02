@@ -102,6 +102,32 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
       .toHaveAttribute('href', '#objection-documents');
   });
 
+  it('refuses a file over 25MB without sending it', async () => {
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified());
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    renderPage(<ObjectionDetailsPage />);
+
+    const file = new File(['%PDF'], 'site-survey.pdf', { type: 'application/pdf' });
+    Object.defineProperty(file, 'size', { value: 25 * 1024 * 1024 + 1 });
+    fireEvent.change(await screen.findByLabelText('Upload documents (optional)'), { target: { files: [file] } });
+
+    expect(await screen.findByRole('link', { name: 'The selected file must be 25MB or smaller' }))
+      .toHaveAttribute('href', '#objection-documents');
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('shows the service error, not "Failed to fetch", when the upload gets no answer', async () => {
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified());
+    vi.spyOn(publicObjectionService, 'uploadDocument').mockRejectedValue(new TypeError('Failed to fetch'));
+    renderPage(<ObjectionDetailsPage />);
+
+    const file = new File(['%PDF'], 'site-survey.pdf', { type: 'application/pdf' });
+    fireEvent.change(await screen.findByLabelText('Upload documents (optional)'), { target: { files: [file] } });
+
+    expect(await screen.findByText('Sorry, there is a problem with the service. Try again later.')).toBeInTheDocument();
+    expect(screen.queryByText('Failed to fetch')).not.toBeInTheDocument();
+  });
+
   it('removes a document', async () => {
     vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified([photos]));
     const remove = vi.spyOn(publicObjectionService, 'removeDocument').mockResolvedValue(verified());

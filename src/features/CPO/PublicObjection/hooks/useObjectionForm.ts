@@ -10,6 +10,10 @@ export interface SummaryError {
   message: string;
 }
 
+// fetch rejects with a TypeError ("Failed to fetch") when the request never gets an answer: show the service error instead.
+const failureMessage = (failure: unknown) =>
+  (failure instanceof TypeError ? '' : (failure as Error)?.message) || OBJECTION_MESSAGES.SERVICE_ERROR;
+
 /**
  * Loads the journey from the session (or skips loading on the first page) and runs saves,
  * turning API field errors into error summary entries. A missing journey sends the user back to the start.
@@ -37,7 +41,7 @@ export function useObjectionForm({ loadJourney = true } = {}) {
       .catch((failure) => {
         if (!active) return;
         if (failure instanceof ObjectionJourneyMissing) restart();
-        else setErrors([{ fieldId: 'general', message: (failure as Error).message || OBJECTION_MESSAGES.SERVICE_ERROR }]);
+        else setErrors([{ fieldId: 'general', message: failureMessage(failure) }]);
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -55,7 +59,7 @@ export function useObjectionForm({ loadJourney = true } = {}) {
       } else if (failure instanceof ObjectionJourneyMissing) {
         restart();
       } else {
-        setErrors([{ fieldId: 'general', message: (failure as Error).message || OBJECTION_MESSAGES.SERVICE_ERROR }]);
+        setErrors([{ fieldId: 'general', message: failureMessage(failure) }]);
       }
       return null;
     } finally {

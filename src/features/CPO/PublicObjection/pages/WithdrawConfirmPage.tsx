@@ -12,7 +12,7 @@ import { publicObjectionService } from '../services/publicObjectionService';
 
 const SINGLE_HEADING = 'Confirm you want to withdraw this objection';
 const MULTIPLE_HEADING = 'Confirm you want to withdraw these objections';
-const CONFIRM_LABEL = 'I confirm I want to withdraw and understand this action cannot be undone.';
+const CONFIRM_LABEL = 'I confirm I want to withdraw the objections shown above and understand this action cannot be undone.';
 const CONFIRMED_ID = OBJECTION_FIELD_IDS.withdrawConfirmed;
 
 /** SYEIA-2959 (and SYEIA-2946 for one objection): check the objections and reason, then confirm the withdrawal. */

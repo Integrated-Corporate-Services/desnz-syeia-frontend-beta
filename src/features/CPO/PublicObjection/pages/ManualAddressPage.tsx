@@ -37,7 +37,7 @@ const ManualAddressPage: React.FC = () => {
 
   return (
     <ObjectionPage title={HEADING} backTo={withChange(OBJECTION_ROUTES.ADDRESS)} errors={errors}>
-      {journey && (
+      {journey && loaded && (
         <>
           <h1 className="govuk-heading-l">{HEADING}</h1>
           <form onSubmit={submit} noValidate>

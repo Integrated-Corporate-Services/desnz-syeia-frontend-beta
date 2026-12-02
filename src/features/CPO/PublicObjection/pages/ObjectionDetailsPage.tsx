@@ -56,7 +56,7 @@ const ObjectionDetailsPage: React.FC = () => {
 
   return (
     <ObjectionPage title={HEADING} backTo={OBJECTION_ROUTES.WHO_IS_OBJECTING} errors={errors}>
-      {journey && (
+      {journey && loaded && (
         <>
           <span className="govuk-caption-l">Order {journey.reference}</span>
           <h1 className="govuk-heading-l">{HEADING}</h1>
