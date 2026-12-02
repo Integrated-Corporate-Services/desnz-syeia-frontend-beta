@@ -20,21 +20,20 @@ export const FirDocumentTypesPage: React.FC = () => {
   const isNwl = location.pathname.startsWith('/nwl/');
   const isCpo = location.pathname.startsWith('/cpo/');
 
-  // S37 always offers all its document types; NWL and CPO are narrowed to what the case officer requested
+  // S37 offers all its types; NWL and CPO are narrowed to what the case officer requested.
+  // Salesforce-raised NWL requests carry no requested categories, so they offer every NWL type.
+  const narrowToRequested = (groups: typeof NWL_FIR_CATEGORY_GROUPS) =>
+    groups
+      .map((group) => ({
+        ...group,
+        categories: group.categories.filter((category) => request?.requestedDocumentCategories.includes(category)),
+      }))
+      .filter((group) => group.categories.length > 0);
+  const hasRequestedCategories = (request?.requestedDocumentCategories.length ?? 0) > 0;
   const categoryGroups = isNwl
-    ? NWL_FIR_CATEGORY_GROUPS
-        .map((group) => ({
-          ...group,
-          categories: group.categories.filter((category) => request?.requestedDocumentCategories.includes(category)),
-        }))
-        .filter((group) => group.categories.length > 0)
+    ? hasRequestedCategories ? narrowToRequested(NWL_FIR_CATEGORY_GROUPS) : NWL_FIR_CATEGORY_GROUPS
     : isCpo
-      ? CPO_FIR_CATEGORY_GROUPS
-          .map((group) => ({
-            ...group,
-            categories: group.categories.filter((category) => request?.requestedDocumentCategories.includes(category)),
-          }))
-          .filter((group) => group.categories.length > 0)
+      ? narrowToRequested(CPO_FIR_CATEGORY_GROUPS)
       : S37_FIR_CATEGORY_GROUPS;
 
   const submit = (event: React.FormEvent) => {
