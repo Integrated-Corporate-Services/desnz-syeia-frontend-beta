@@ -81,3 +81,9 @@
   max-width: 540px;
   font-size: 16px;
 }
+
+@media (min-width: 40.0625em) {
+  .cpo-notice-check__key--nowrap {
+    white-space: nowrap;
+  }
+}
