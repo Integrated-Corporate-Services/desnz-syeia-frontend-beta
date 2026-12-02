@@ -21,9 +21,15 @@
 
 .cpo-notice-documents .govuk-task-list__item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content max-content;
+  /* Figma: file name | date (left-aligned column) | Delete (right-aligned) */
+  grid-template-columns: 41% minmax(0, 1fr) max-content;
   align-items: center;
-  column-gap: 1rem;
+  column-gap: 30px;
+}
+
+/* Figma: no rule above the first uploaded document */
+.cpo-notice-documents .govuk-task-list__item:first-child {
+  border-top: 0;
 }
 
 .cpo-notice-documents .govuk-task-list__name-and-hint {
@@ -33,21 +39,7 @@
 
 .cpo-notice-documents__date {
   margin-top: 0;
-  white-space: nowrap;
-}
-
-.cpo-notice-documents--site .govuk-task-list__item {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.cpo-notice-documents--site .govuk-task-list__name-and-hint {
-  flex: 0 1 auto;
-}
-
-.cpo-notice-documents--site .govuk-task-list__status {
-  margin-left: 0;
-  text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .cpo-notice-documents .govuk-task-list__status {
@@ -66,7 +58,6 @@
   .cpo-notice-documents__date {
     grid-column: 1;
     grid-row: 2;
-    white-space: normal;
   }
 
   .cpo-notice-documents .govuk-task-list__status {
