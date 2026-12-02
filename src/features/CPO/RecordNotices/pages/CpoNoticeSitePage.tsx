@@ -224,7 +224,7 @@ const CpoNoticeSitePage: React.FC = () => {
           {editable && <>
             {errors.filter((error) => error.id === 'file-upload-input').map((error, index) => <p className="govuk-error-message" key={index} id={`upload-error-${index}`}>{error.message}</p>)}
             <FileUpload key={step} ref={uploadRef} title={step === 'newspapers' ? 'Upload copies of the newspaper pages' : step === 'site' ? 'Upload evidence of site notices' : 'Upload a statement of service (optional)'} titleHeadingLevel="h2" category={category} subCategory={step.toUpperCase()} applicationId={applicationId} prefix={`${applicationId}/${category}`}
-              maxFiles={1} maxFilesError={maxFilesError}
+              maxFiles={1} maxFilesError={maxFilesError} showMaxFilesHint={false}
               uploadImmediately
               onUploaded={() => {
                 setRefreshingUploads(true);
