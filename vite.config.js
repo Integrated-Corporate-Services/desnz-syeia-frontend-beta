@@ -76,6 +76,8 @@ export default defineConfig(({ mode }) => {
             environment: 'jsdom',
             globals: true,
             setupFiles: './src/test/setup.ts',
+            // Apply CPO styles in tests so colour regressions (e.g. SYEIA-2941 Remove) are caught.
+            css: { include: [/src\/features\/CPO\/styles\/cpo\.css$/] },
         },
         server: {
             host: true,
