@@ -23,7 +23,7 @@ describe('Public Notices documents uploaded layout', () => {
     ['newspapers', CpoNoticeNewspapersPage],
     ['site', CpoNoticeSitePage],
     ['people', CpoNoticePeoplePage],
-  ] as const)('lays out dated uploaded documents and separates them from the upload section on the %s page', async (step, Page) => {
+  ] as const)('lays out dated uploaded documents like the order documents pages on the %s page', async (step, Page) => {
     const category = NOTICE_CATEGORIES[step] as string;
     const documents = step === 'newspapers'
       ? [
@@ -53,7 +53,6 @@ describe('Public Notices documents uploaded layout', () => {
     expect(first.display).toBe('grid');
     expect(first.columnGap).toBe('30px');
     expect(first.gridTemplateColumns).toBe('41% minmax(0, 1fr) max-content');
-    expect(first.borderTopWidth).toBe('0px');
     const date = items[0].querySelector('.cpo-notice-documents__date');
     expect(date).toHaveTextContent(step === 'newspapers' ? 'Published 27 March 2026' : step === 'people' ? 'Served 27 March 2026' : '27 March 2026');
     expect(getComputedStyle(date!).overflowWrap).toBe('anywhere');
@@ -62,6 +61,6 @@ describe('Public Notices documents uploaded layout', () => {
       expect(items[1]).toHaveTextContent('Published 3 April 2026');
       expect(screen.getByRole('link', { name: 'notice-week-2.pdf' })).toBeInTheDocument();
     }
-    expect(list?.nextElementSibling).toHaveClass('govuk-section-break', 'govuk-section-break--xl', 'govuk-section-break--visible');
+    expect(list?.nextElementSibling).toBeNull();
   });
 });
