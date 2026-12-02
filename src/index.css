@@ -112,6 +112,15 @@ body {
   }
 }
 
+/* SYEIA-2891: keep CPO contact detail labels such as "Applicant contact name" on one line on desktop.
+   Only from full page width (960px + 30px gutters = 1020px): below that the one-third key column is too narrow,
+   so labels wrap as standard instead of overlapping the value. */
+@media (min-width: 63.75em) {
+  .cpo-contact-summary-list .govuk-summary-list__key {
+    white-space: nowrap;
+  }
+}
+
 a:focus,
 button:focus,
 [tabindex]:focus {
