@@ -39,6 +39,7 @@
 
 .cpo-notice-documents__date {
   margin-top: 0;
+  overflow-wrap: anywhere;
 }
 
 .cpo-notice-documents .govuk-task-list__status {
