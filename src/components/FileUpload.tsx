@@ -72,6 +72,7 @@ export interface FileUploadProps {
   subCategory?: string;
   maxFiles?: number;
   maxFilesError?: string;
+  showMaxFilesHint?: boolean;
   addedBy?: string;
   consultationId?: string;
   showDocumentsHeading?: boolean;
@@ -111,6 +112,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
   subCategory,
   maxFiles,
   maxFilesError,
+  showMaxFilesHint = true,
   addedBy, // eslint-disable-line @typescript-eslint/no-unused-vars
   consultationId,
   showDocumentsHeading = true,
@@ -876,7 +878,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       <p className="govuk-hint govuk-!-margin-bottom-4">
         You can upload .pdf, .jpg, .jpeg, .png, .msg, .doc, .docx, .xls, and
         .xlsx files of up to 25MB each. Files cannot be password protected.
-        {maxFiles !== undefined && ` You can upload a maximum of ${maxFiles} ${maxFiles === 1 ? 'file' : 'files'}.`}
+        {showMaxFilesHint && maxFiles !== undefined && ` You can upload a maximum of ${maxFiles} ${maxFiles === 1 ? 'file' : 'files'}.`}
       </p>
 
       {isScanning && (

@@ -54,6 +54,11 @@ describe('CPO notices journey', () => {
     await waitFor(() => expect(cpoNoticesService.save).toHaveBeenCalledWith('app', 'requirements', { format: 'reference', acknowledged: true }, false));
     expect(navigate).toHaveBeenCalledWith('/cpo/app/record-notices/inspection');
   });
+  it('links to the 2004 regulations schedule and the 2024 amendment', async () => {
+    renderStep('requirements'); await ready();
+    expect(screen.getByRole('link', { name: 'The Compulsory Purchase of Land Regulations 2004 (opens in a new tab)' })).toHaveAttribute('href', 'https://www.legislation.gov.uk/uksi/2004/2595/schedule/made');
+    expect(screen.getByRole('link', { name: 'as amended in 2024 (opens in a new tab)' })).toHaveAttribute('href', 'https://www.legislation.gov.uk/uksi/2024/473/schedule/made');
+  });
   it('opens the single task at notice requirements', async () => {
     renderStep(''); await ready();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('What your public notices must include');
@@ -129,6 +134,33 @@ describe('CPO notices journey', () => {
     expect(screen.getByRole('link', { name: 'Change enter the website address' })).toHaveAttribute('href', '/cpo/app/record-notices/online?from=check-and-submit');
     fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app/check-and-submit'));
+  });
+  it('shows the statement of service label and the last-served date under each file on review', async () => {
+    const doc = (id: string, filename: string) => ({ document_id: `doc-${id}`, file_id: id, filename, category: 'CPO_QUALIFYING_PERSON_NOTICES' });
+    stored.documents = [doc('s1', 'statement-of-service.pdf'), doc('s2', 'second.pdf')] as unknown as NoticesResponse['documents'];
+    stored.record.people = { completionDate: '2026-10-07', evidence: [{ fileId: 's1', date: '2026-10-07' }, { fileId: 's2', date: '2026-10-07' }] };
+    renderStep('check'); await ready();
+    expect(screen.getByText('Upload a statement of service (optional)')).toHaveClass('govuk-summary-list__key');
+    expect(screen.queryByText('Statement of service')).not.toBeInTheDocument();
+    const servedLines = screen.getAllByText('Last notice served 7 October 2026');
+    expect(servedLines).toHaveLength(2);
+    expect(servedLines[0]).toContainElement(screen.getByRole('link', { name: 'statement-of-service.pdf' }));
+    expect(servedLines[1]).toContainElement(screen.getByRole('link', { name: 'second.pdf' }));
+    expect(screen.queryByText(/^Served /)).not.toBeInTheDocument();
+    expect(screen.getByText('Inspection address 1')).toHaveClass('cpo-notice-check__key--nowrap');
+  });
+  it('keeps an explicitly cleared last-served date empty on review', async () => {
+    stored.documents = [{ document_id: 'doc-s1', file_id: 's1', filename: 'statement-of-service.pdf', category: 'CPO_QUALIFYING_PERSON_NOTICES' }] as unknown as NoticesResponse['documents'];
+    stored.record.people = { completionDate: '', evidence: [{ fileId: 's1', date: '2026-10-07' }] };
+    renderStep('check'); await ready();
+    expect(screen.getByText('statement-of-service.pdf')).toBeInTheDocument();
+    expect(screen.queryByText(/Last notice served/)).not.toBeInTheDocument();
+  });
+  it('falls back to the evidence date when no last-served date was ever recorded', async () => {
+    stored.documents = [{ document_id: 'doc-s1', file_id: 's1', filename: 'statement-of-service.pdf', category: 'CPO_QUALIFYING_PERSON_NOTICES' }] as unknown as NoticesResponse['documents'];
+    stored.record.people = { evidence: [{ fileId: 's1', date: '2026-10-07' }] };
+    renderStep('check'); await ready();
+    expect(screen.getByText('Last notice served 7 October 2026')).toBeInTheDocument();
   });
   it('confirms review through Save and continue and returns to the task list', async () => {
     renderStep('check'); await ready();

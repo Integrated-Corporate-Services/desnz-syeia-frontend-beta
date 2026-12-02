@@ -30,7 +30,7 @@ export function ContactDetailsSummary({
   changeUrl,
 }: ContactDetailsSummaryProps) {
   return (
-    <dl className="govuk-summary-list">
+    <dl className="govuk-summary-list cpo-contact-summary-list">
       <div className="govuk-summary-list__row">
         <dt className="govuk-summary-list__key govuk-!-width-one-third">{LABELS.APPLICANT_NAME}</dt>
         <dd className="govuk-summary-list__value">{contactDetails.applicantName}</dd>
