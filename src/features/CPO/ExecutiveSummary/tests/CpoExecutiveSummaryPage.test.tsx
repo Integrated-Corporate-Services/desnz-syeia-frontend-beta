@@ -6,6 +6,7 @@ import CpoExecutiveSummaryPage from '../pages/CpoExecutiveSummaryPage';
 import { cpoExecutiveSummaryService } from '../services/cpoExecutiveSummaryService';
 import type { FileUploadProps } from '../../../../components/FileUpload';
 import { BreadcrumbProvider, useBreadcrumbContext } from '../../../../context/BreadcrumbContext';
+import { deleteDocument } from '../../../../services/s3ApiService';
 
 const navigateMock = vi.fn();
 const uploadState = vi.hoisted(() => ({ errors: [] as string[], props: undefined as FileUploadProps | undefined }));
@@ -26,6 +27,11 @@ vi.mock('../../../../components/FileUpload', async () => {
   }) };
 });
 
+vi.mock('../../../../services/s3ApiService', () => ({ deleteDocument: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('../../../../utils/s3DownloadUtil', () => ({ downloadS3FileOnSameTab: vi.fn().mockResolvedValue(undefined) }));
+
+const uploadedDocument = { document_id: 'doc-1', file_id: 'file-1', filename: 'summary.docx', s3_key: 'application-id/CPO_EXECUTIVE_SUMMARY/summary.docx' };
+
 const BreadcrumbOutlet = () => {
   const { breadcrumb } = useBreadcrumbContext();
   return <>{breadcrumb}</>;
@@ -45,6 +51,7 @@ describe('CPO executive summary', () => {
     vi.restoreAllMocks();
     vi.clearAllMocks();
     uploadState.errors = [];
+    vi.mocked(deleteDocument).mockResolvedValue(undefined as never);
     vi.spyOn(cpoExecutiveSummaryService, 'get').mockResolvedValue({ documents: [] });
     vi.spyOn(cpoExecutiveSummaryService, 'save').mockResolvedValue({ documents: [] });
   });
@@ -87,6 +94,30 @@ describe('CPO executive summary', () => {
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/cpo/application-id/check-and-submit');
     fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/check-and-submit'));
+  });
+
+  it('does not show a Documents uploaded heading when nothing is uploaded', async () => {
+    renderPage(); await ready();
+    expect(screen.queryByRole('heading', { name: 'Documents uploaded' })).not.toBeInTheDocument();
+  });
+
+  it('shows one visible Documents uploaded heading and the file list after upload', async () => {
+    vi.mocked(cpoExecutiveSummaryService.get).mockResolvedValue({ documents: [uploadedDocument] } as never);
+    renderPage(); await ready();
+    const headings = await screen.findAllByRole('heading', { name: 'Documents uploaded' });
+    expect(headings).toHaveLength(1);
+    expect(headings[0].tagName).toBe('H2');
+    expect(headings[0]).toHaveClass('govuk-heading-s');
+    expect(screen.getByRole('link', { name: 'summary.docx' })).toBeInTheDocument();
+    expect(uploadState.props?.showDocumentsHeading).toBe(false);
+  });
+
+  it('deletes an uploaded document from the page list', async () => {
+    vi.mocked(cpoExecutiveSummaryService.get).mockResolvedValue({ documents: [uploadedDocument] } as never);
+    renderPage(); await ready();
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete summary.docx' }));
+    await waitFor(() => expect(deleteDocument).toHaveBeenCalledWith('doc-1'));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Documents uploaded' })).not.toBeInTheDocument());
   });
 
   it('does not show Save for later', async () => {
