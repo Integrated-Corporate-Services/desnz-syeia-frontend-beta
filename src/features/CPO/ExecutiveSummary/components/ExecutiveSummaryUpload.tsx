@@ -33,7 +33,7 @@ const ExecutiveSummaryUpload = forwardRef<FileUploadHandle, Props>(({ applicatio
 
   return <>
     {documents.length > 0 && <div className="govuk-!-margin-bottom-6">
-      <h2 className="govuk-heading-s govuk-!-margin-bottom-2">{EXECUTIVE_SUMMARY_COPY.documentsUploaded}</h2>
+      <h2 className="govuk-heading-s">{EXECUTIVE_SUMMARY_COPY.documentsUploaded}</h2>
       <ul className="govuk-task-list">
         {documents.map((document) => <li className="govuk-task-list__item" key={document.file_id}>
           <span className="govuk-task-list__name-and-hint" style={{ overflowWrap: 'anywhere' }}>
