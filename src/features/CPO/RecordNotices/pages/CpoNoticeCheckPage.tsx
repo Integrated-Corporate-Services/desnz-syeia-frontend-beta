@@ -142,10 +142,10 @@ const CpoNoticeCheckPage: React.FC = () => {
     if (target === 'people') {
       const lastServed = saved.completionDate ?? [...(saved.evidence || []).map(item => item.date).filter(Boolean)].sort().pop();
       if (!targetFiles.length && !lastServed) return 'Not provided';
-      if (!targetFiles.length) return <p className="govuk-!-margin-bottom-1">Last notice served {formatDate(lastServed)}</p>;
-      return <>{targetFiles.map(file => <p className="govuk-!-margin-bottom-1" key={file.file_id}>{fileLink(file)}{lastServed && <><br />Last notice served {formatDate(lastServed)}</>}</p>)}</>;
+      if (!targetFiles.length) return <p className="govuk-!-margin-0">Last notice served {formatDate(lastServed)}</p>;
+      return <>{targetFiles.map(file => <p className="govuk-!-margin-0" key={file.file_id}>{fileLink(file)}{lastServed && <><br />Last notice served {formatDate(lastServed)}</>}</p>)}</>;
     }
-    return <>{targetFiles.map(file => <p className="govuk-!-margin-bottom-1" key={file.file_id}>{fileLink(file)}<br />{target === 'newspapers' ? 'Published' : 'Displayed'} {formatDate(saved.evidence?.find(item => item.fileId === file.file_id)?.date || saved.completionDate)}</p>)}{!saved.evidence?.length && 'Not recorded'}</>;
+    return <>{targetFiles.map(file => <p className="govuk-!-margin-0" key={file.file_id}>{fileLink(file)}<br />{target === 'newspapers' ? 'Published' : 'Displayed'} {formatDate(saved.evidence?.find(item => item.fileId === file.file_id)?.date || saved.completionDate)}</p>)}{!saved.evidence?.length && 'Not recorded'}</>;
   };
   return <>
     <PageTitle title={`${errors.length ? 'Error: ' : ''}${NOTICE_HEADINGS[step]}`} />
