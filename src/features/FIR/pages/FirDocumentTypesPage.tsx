@@ -9,7 +9,13 @@ export const FirDocumentTypesPage: React.FC = () => {
   const { applicationId, requestId, requestPath, location } = useFirRoute();
   const { request, error, setError } = useFirRequest(applicationId, requestId);
   const navigate = useNavigate();
-  const { selectedCategories: selected, saveSelectedCategories } = useFirSelectedCategories(applicationId, requestId);
+  const { selectedCategories: savedCategories, saveSelectedCategories } = useFirSelectedCategories(applicationId, requestId);
+  // Ticks are held locally and only persisted on "Save and continue"
+  const [selected, setSelected] = React.useState<string[]>(savedCategories);
+
+  React.useEffect(() => {
+    setSelected(savedCategories);
+  }, [savedCategories]);
 
   useBreadcrumb(
     <Link className="govuk-back-link" to={`${requestPath}/${requestId}/upload-decision`}>Back</Link>
@@ -63,7 +69,7 @@ export const FirDocumentTypesPage: React.FC = () => {
                 {!isCpo && group.heading && <h2 className="govuk-heading-m">{group.heading}</h2>}
                 {group.categories.map((category) => (
                   <div className="govuk-checkboxes__item" key={category}>
-                    <input className="govuk-checkboxes__input" id={category} type="checkbox" checked={selected.includes(category)} onChange={() => saveSelectedCategories(selected.includes(category) ? selected.filter((item) => item !== category) : [...selected, category])} />
+                    <input className="govuk-checkboxes__input" id={category} type="checkbox" checked={selected.includes(category)} onChange={() => setSelected(selected.includes(category) ? selected.filter((item) => item !== category) : [...selected, category])} />
                     <label className="govuk-label govuk-checkboxes__label" htmlFor={category}>{FIR_CATEGORY_LABELS[category] || category}</label>
                   </div>
                 ))}

@@ -83,7 +83,7 @@ export const FIR_CATEGORY_GROUPS = [
 export const FIR_MESSAGES = {
   REQUEST_LOAD_FAILED: 'The further information request could not be loaded.',
   UPLOAD_CHOICE_REQUIRED: 'You must select an option',
-  DOCUMENT_TYPE_REQUIRED: 'Select at least one type of document.',
+  DOCUMENT_TYPE_REQUIRED: 'You must select at least one type of document',
   RESPONSE_REQUIRED: 'You must provide the information requested',
   RESPONSE_FAILED: 'The information could not be submitted. Try again shortly.',
 } as const;
