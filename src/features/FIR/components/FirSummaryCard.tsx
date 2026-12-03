@@ -86,7 +86,7 @@ export const FirSummaryCard: React.FC<FirSummaryCardProps> = ({ applicationId, b
             </div>
           </section>
           {!sentToObjector && (
-            <Link className="govuk-button" to={`${basePath}/${openRequest.furtherInformationRequestId}/respond`}>Provide information</Link>
+            <Link className="govuk-button" to={`${basePath}/${openRequest.furtherInformationRequestId}/respond`} state={{ firOrigin: 'summary' }}>Provide information</Link>
           )}
         </>
       )}

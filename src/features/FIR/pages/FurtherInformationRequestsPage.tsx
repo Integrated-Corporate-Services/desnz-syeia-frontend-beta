@@ -131,7 +131,7 @@ export const FurtherInformationRequestsPage: React.FC = () => {
             request={request}
             title={`Further information request ${openRequests.length - index}`}
           />
-          <Link className="govuk-button" to={`${requestPath}/${request.furtherInformationRequestId}/respond`}>Provide information</Link>
+          <Link className="govuk-button" to={`${requestPath}/${request.furtherInformationRequestId}/respond`} state={{ firOrigin: 'list' }}>Provide information</Link>
         </React.Fragment>
       ))}
       {completedRequests.length > 0 && <>
