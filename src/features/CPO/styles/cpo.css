@@ -27,11 +27,6 @@
   column-gap: 30px;
 }
 
-/* Figma: no rule above the first uploaded document */
-.cpo-notice-documents .govuk-task-list__item:first-child {
-  border-top: 0;
-}
-
 .cpo-notice-documents .govuk-task-list__name-and-hint {
   display: block;
   min-width: 0;
