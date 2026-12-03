@@ -62,10 +62,6 @@ const CpoApplicationSummaryPage: React.FC = () => {
               <dt className="govuk-summary-list__key">DESNZ reference</dt>
               <dd className="govuk-summary-list__value">{reference || 'Not yet assigned'}</dd>
             </div>
-            {data.order.details.orderName && <div className="govuk-summary-list__row">
-              <dt className="govuk-summary-list__key">Order title</dt>
-              <dd className="govuk-summary-list__value govuk-!-text-break-word">{data.order.details.orderName}</dd>
-            </div>}
             {data.notices.finalObjectionDate && <div className="govuk-summary-list__row">
               <dt className="govuk-summary-list__key">Objection period</dt>
               <dd className="govuk-summary-list__value">Until {noticeDateText(data.notices.finalObjectionDate)}</dd>
