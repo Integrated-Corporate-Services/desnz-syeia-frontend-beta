@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FirErrorSummary, FirRequestDetails } from '../components';
 import { FIR_MESSAGES } from '../constants/fir.constants';
-import { useFirRequest, useFirRoute } from '../hooks';
+import { useFirRequest, useFirRoute, useFirSelectedCategories } from '../hooks';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
 
 export const FirUploadDecisionPage: React.FC = () => {
@@ -10,6 +10,13 @@ export const FirUploadDecisionPage: React.FC = () => {
   const { request, error, setError } = useFirRequest(applicationId, requestId);
   const navigate = useNavigate();
   const [choice, setChoice] = useState<'yes' | 'no' | ''>('');
+  const { clearSelectedCategories } = useFirSelectedCategories(applicationId, requestId);
+
+  // Restarting the journey discards any earlier document type selection
+  useEffect(() => {
+    clearSelectedCategories();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applicationId, requestId]);
 
   useBreadcrumb(<Link className="govuk-back-link" to={originPath}>Back</Link>);
 
