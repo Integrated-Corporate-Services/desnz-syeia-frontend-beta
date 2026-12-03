@@ -6,12 +6,12 @@ import { useFirRequest, useFirRoute } from '../hooks';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
 
 export const FirUploadDecisionPage: React.FC = () => {
-  const { applicationId, requestId, requestPath } = useFirRoute();
+  const { applicationId, requestId, requestPath, originPath } = useFirRoute();
   const { request, error, setError } = useFirRequest(applicationId, requestId);
   const navigate = useNavigate();
   const [choice, setChoice] = useState<'yes' | 'no' | ''>('');
 
-  useBreadcrumb(<Link className="govuk-back-link" to={requestPath}>Back</Link>);
+  useBreadcrumb(<Link className="govuk-back-link" to={originPath}>Back</Link>);
 
   if (!applicationId || !requestId) return null;
 
