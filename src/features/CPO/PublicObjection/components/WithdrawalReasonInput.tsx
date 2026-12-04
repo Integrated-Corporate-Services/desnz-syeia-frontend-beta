@@ -8,15 +8,17 @@ interface WithdrawalReasonInputProps {
   error?: string;
   /** With one objection the label is the page heading, with the order caption above it. */
   caption?: string;
+  /** The page already shows the heading, so the label is hidden but still read by screen readers. */
+  headingShown?: boolean;
 }
 
 const ID = OBJECTION_FIELD_IDS.withdrawalReason;
 
 /** SYEIA-2958 AC3, AC6: optional reason for withdrawal, up to 200 characters, with a GOV.UK character count. */
-const WithdrawalReasonInput: React.FC<WithdrawalReasonInputProps> = ({ label, value, onChange, error, caption }) => {
+const WithdrawalReasonInput: React.FC<WithdrawalReasonInputProps> = ({ label, value, onChange, error, caption, headingShown }) => {
   const overLimit = value.length > WITHDRAWAL_REASON_MAX_LENGTH;
   const labelElement = (
-    <label className={`govuk-label${caption ? ' govuk-label--l' : ''}`} htmlFor={ID}>{label}</label>
+    <label className={`govuk-label${caption ? ' govuk-label--l' : ''}${headingShown ? ' govuk-visually-hidden' : ''}`} htmlFor={ID}>{label}</label>
   );
 
   return (

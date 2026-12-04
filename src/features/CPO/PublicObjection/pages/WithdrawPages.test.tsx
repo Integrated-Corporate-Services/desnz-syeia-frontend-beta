@@ -43,7 +43,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
       const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue({ selected: ['o1', 'o3'], reason: 'Agreed terms.' });
       renderPage(<WithdrawSelectPage />);
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Select all of the objections you are withdrawing' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Select all objections to be withdrawn' })).toBeInTheDocument();
       expect(screen.getByText('You will be able to review all objections you select before confirming withdrawal.')).toBeInTheDocument();
       expect(screen.getAllByRole('checkbox')).toHaveLength(3);
       fireEvent.click(screen.getByLabelText('OBJ-000108: Chuck Sanders Snr'));
@@ -86,7 +86,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
       const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue({ selected: ['o3'], reason: '' });
       renderPage(<WithdrawSelectPage />);
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Enter the reason for withdrawing OBJ-000310 (optional)' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Enter a reason for withdrawal (optional)' })).toBeInTheDocument();
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
@@ -134,7 +134,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
       fireEvent.click(screen.getByLabelText(CONFIRM_LABEL));
       fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/objection-withdrawn'));
-      expect(withdraw).toHaveBeenCalledWith(true);
+      expect(withdraw).toHaveBeenCalledWith(true, ['o1']);
     });
 
     it('shows the CPO, every selected objection and the reason with a Change link (SYEIA-2959 AC1 to AC4)', async () => {

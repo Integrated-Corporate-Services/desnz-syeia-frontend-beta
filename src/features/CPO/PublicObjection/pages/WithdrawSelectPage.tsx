@@ -8,10 +8,10 @@ import { useObjectionForm } from '../hooks/useObjectionForm';
 import { useWithdrawableObjections } from '../hooks/useWithdrawableObjections';
 import { publicObjectionService } from '../services/publicObjectionService';
 
-const HEADING = 'Select all of the objections you are withdrawing';
+const HEADING = 'Select all objections to be withdrawn';
 const NONE_HEADING = 'There are no objections to withdraw';
 const REASON_LABEL = 'Enter a reason for withdrawal (optional)';
-const singleHeading = (objectionReference: string) => `Enter the reason for withdrawing ${objectionReference} (optional)`;
+const SINGLE_HEADING = 'Enter a reason for withdrawal (optional)';
 const SELECTION_ID = OBJECTION_FIELD_IDS.withdrawSelection;
 const REASON_ID = OBJECTION_FIELD_IDS.withdrawalReason;
 
@@ -30,7 +30,7 @@ const WithdrawSelectPage: React.FC = () => {
   const selected = single ? [single.objectionId] : picked ?? withdrawable?.selected ?? [];
   const reason = typedReason ?? withdrawable?.reason ?? '';
   const selectionError = errorFor(SELECTION_ID);
-  const heading = single ? singleHeading(single.objectionReference) : HEADING;
+  const heading = single ? SINGLE_HEADING : HEADING;
 
   const toggle = (objectionId: string) =>
     setPicked(selected.includes(objectionId) ? selected.filter((id) => id !== objectionId) : [...selected, objectionId]);
@@ -76,7 +76,15 @@ const WithdrawSelectPage: React.FC = () => {
     <ObjectionPage title={heading} backTo={OBJECTION_ROUTES.EMAIL} errors={errors}>
       <form onSubmit={submit} noValidate>
         {single ? (
-          <WithdrawalReasonInput label={heading} caption={caption} value={reason} onChange={changeReason} error={errorFor(REASON_ID)} />
+          <>
+            <span className="govuk-caption-l">{caption}</span>
+            <h1 className="govuk-heading-l">{heading}</h1>
+            <p className="govuk-body">You will be able to review the objection before confirming withdrawal.</p>
+            <div className="govuk-inset-text">
+              {single.objectionReference}: {single.objectorName}
+            </div>
+            <WithdrawalReasonInput label={heading} headingShown value={reason} onChange={changeReason} error={errorFor(REASON_ID)} />
+          </>
         ) : (
           <>
             <div className={`govuk-form-group${selectionError ? ' govuk-form-group--error' : ''}`}>

@@ -5,6 +5,8 @@ import CheckAnswersPage from './CheckAnswersPage';
 import ObjectorNamePage from './ObjectorNamePage';
 import WhoIsObjectingPage from './WhoIsObjectingPage';
 import ObjectionDetailsPage from './ObjectionDetailsPage';
+import ObjectorNamesPage from './ObjectorNamesPage';
+import FindAddressPage from './FindAddressPage';
 import { ObjectionFieldErrors, publicObjectionService } from '../services/publicObjectionService';
 import { journeyFixture, renderPage } from '../utils/testUtils';
 
@@ -67,7 +69,7 @@ describe('CheckAnswersPage (SYEIA-2933 / SYEIA-2939)', () => {
     await screen.findByRole('heading', { level: 2, name: 'Objector names' });
     const objectors = card('Objector names');
     expect(Array.from(objectors.querySelectorAll('.govuk-summary-list__row')).map((row) => row.textContent))
-      .toEqual(['Objector 1Chuck Sanders Snr', 'Objector 2Chucky Sanders Jnr']);
+      .toEqual(['Objector name 1Chuck Sanders Snr', 'Objector name 2Chucky Sanders Jnr']);
     expect(within(objectors).getByRole('link', { name: 'Change objector names' })).toHaveAttribute('href', '/object-to-a-cpo/names-of-objectors?change=true');
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/object-to-a-cpo/names-of-objectors');
   });
@@ -83,6 +85,22 @@ describe('CheckAnswersPage (SYEIA-2933 / SYEIA-2939)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Submit objection' }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/objection-submitted'));
     expect(submit).toHaveBeenCalledTimes(1);
+    // Ties the submit to the answers on this page.
+    expect(submit).toHaveBeenCalledWith('revision-1');
+  });
+
+  it('shows the latest answers when they changed since the page opened', async () => {
+    const changed = { ...answered, revision: 'revision-2', objectionDetails: 'Changed in another tab.' };
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValueOnce(answered).mockResolvedValueOnce(changed);
+    vi.spyOn(publicObjectionService, 'submit').mockRejectedValue(new ObjectionFieldErrors([
+      { field: 'revision', message: 'Your answers have changed since this page was opened. Check them again, then submit.' },
+    ]));
+    renderPage(<CheckAnswersPage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Submit objection' }));
+    expect(await screen.findByText('Your answers have changed since this page was opened. Check them again, then submit.')).toBeInTheDocument();
+    expect(await screen.findByText('Changed in another tab.')).toBeInTheDocument();
+    expect(navigateMock).not.toHaveBeenCalled();
   });
 
   it('links each missing answer to its row', async () => {
@@ -105,6 +123,18 @@ describe('Change links return to check your answers (SYEIA-2933 AC5)', () => {
     navigateMock.mockClear();
   });
 
+  it.each([
+    ['name', <ObjectorNamePage />, '/object-to-a-cpo/your-name?change=true'],
+    ['address', <FindAddressPage />, '/object-to-a-cpo/find-your-address?change=true'],
+    ['who is objecting', <WhoIsObjectingPage />, '/object-to-a-cpo/who-is-objecting?change=true'],
+    ['objection', <ObjectionDetailsPage />, '/object-to-a-cpo/your-objection?change=true'],
+    ['objector names', <ObjectorNamesPage />, '/object-to-a-cpo/names-of-objectors?change=true'],
+  ])('Back from the %s page goes to check your answers', async (_page, page, url) => {
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValue({ ...answered, objectorType: 'organisation', objectorNames: ['Chuck Sanders Snr'] });
+    renderPage(page, url);
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/object-to-a-cpo/check-your-answers'));
+  });
+
   it('returns after changing the name', async () => {
     vi.spyOn(publicObjectionService, 'get').mockResolvedValue(answered);
     vi.spyOn(publicObjectionService, 'saveFullName').mockResolvedValue({ ...answered, fullName: 'Priya Patel' });
@@ -120,7 +150,7 @@ describe('Change links return to check your answers (SYEIA-2933 AC5)', () => {
     vi.spyOn(publicObjectionService, 'chooseObjectorType').mockResolvedValue({ ...answered, objectorType: 'organisation' });
     renderPage(<WhoIsObjectingPage />, '/object-to-a-cpo/who-is-objecting?change=true');
 
-    fireEvent.click(await screen.findByLabelText('An organisation I work for or am a member of'));
+    fireEvent.click(await screen.findByLabelText('An organisation I own or work for'));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/names-of-objectors?change=true'));
   });

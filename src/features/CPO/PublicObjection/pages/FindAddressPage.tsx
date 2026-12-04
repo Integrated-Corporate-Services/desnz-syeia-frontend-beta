@@ -10,7 +10,7 @@ const HEADING = 'Find your postal address';
 
 /** SYEIA-2930: postcode lookup, with manual entry when the lookup finds nothing or is unavailable. */
 const FindAddressPage: React.FC = () => {
-  const { journey, saving, errors, errorFor, clearError, save, navigate, withChange } = useObjectionForm();
+  const { journey, saving, errors, errorFor, clearError, save, navigate, withChange, backTo } = useObjectionForm();
   const [postcode, setPostcode] = useState('');
   const [property, setProperty] = useState('');
   const [loaded, setLoaded] = useState(false);
@@ -35,14 +35,14 @@ const FindAddressPage: React.FC = () => {
   const status = searched ? journey?.addressSearch.status : null;
 
   return (
-    <ObjectionPage title={HEADING} backTo={OBJECTION_ROUTES.CHECK_EMAIL} errors={errors}>
+    <ObjectionPage title={HEADING} backTo={backTo(OBJECTION_ROUTES.CHECK_EMAIL)} errors={errors}>
       {/* The form waits for the saved answers, so the load cannot overwrite what the user has started typing. */}
       {journey && loaded && (
         <>
           <h1 className="govuk-heading-l">{HEADING}</h1>
+          <p className="govuk-body">We will use this address on official letters we send you about the CPO.</p>
           <p className="govuk-body">
-            We will use this address on official letters we send you about the CPO. We usually send these letters as
-            attachments via email to the address you have provided.
+            We usually send these letters as attachments via email to the address you have provided.
           </p>
           {status === 'none' && (
             <div className="govuk-inset-text" role="status">

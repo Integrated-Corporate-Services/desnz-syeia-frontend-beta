@@ -9,7 +9,7 @@ const HEADING = 'Provide the names of all objectors';
 
 /** SYEIA-2937: names of everyone making the objection; each gets their own objection reference. */
 const ObjectorNamesPage: React.FC = () => {
-  const { journey, saving, errors, setErrors, errorFor, clearError, save, navigate } = useObjectionForm();
+  const { journey, saving, errors, setErrors, errorFor, clearError, save, navigate, backTo } = useObjectionForm();
   const [names, setNames] = useState<string[]>(['']);
   const [loaded, setLoaded] = useState(false);
 
@@ -44,7 +44,7 @@ const ObjectorNamesPage: React.FC = () => {
   };
 
   return (
-    <ObjectionPage title={HEADING} backTo={OBJECTION_ROUTES.OBJECTION} errors={errors}>
+    <ObjectionPage title={HEADING} backTo={backTo(OBJECTION_ROUTES.OBJECTION)} errors={errors}>
       {journey && loaded && (
         <>
           <span className="govuk-caption-l">Order {journey.reference}</span>
@@ -60,7 +60,7 @@ const ObjectorNamesPage: React.FC = () => {
               return (
                 <div className={`govuk-form-group${error ? ' govuk-form-group--error' : ''}`} key={index}>
                   <label className="govuk-label" htmlFor={id}>
-                    Enter the objector&apos;s full name
+                    Enter the objector&apos;s name
                     {names.length > 1 && <span className="govuk-visually-hidden"> {index + 1}</span>}
                   </label>
                   {error && <p className="govuk-error-message" id={`${id}-error`}><span className="govuk-visually-hidden">Error:</span> {error}</p>}

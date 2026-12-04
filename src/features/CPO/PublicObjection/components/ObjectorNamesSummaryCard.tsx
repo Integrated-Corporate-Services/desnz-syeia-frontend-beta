@@ -10,7 +10,7 @@ const ObjectorNamesSummaryCard: React.FC<{ objectorNames: string[] }> = ({ objec
     <ObjectionSummaryCard
       title="Objector names"
       changeTo={changeLink(OBJECTION_ROUTES.OBJECTOR_NAMES)}
-      rows={names.map((name, index) => ({ id: `objector-name-${index}`, label: `Objector ${index + 1}`, value: name }))}
+      rows={names.map((name, index) => ({ id: `objector-name-${index}`, label: `Objector name ${index + 1}`, value: name }))}
     />
   );
 };

@@ -28,7 +28,7 @@ describe('Objector pages', () => {
       expect(await screen.findByRole('heading', { level: 1, name: 'Who are you submitting this objection for?' })).toBeInTheDocument();
       expect(screen.getByText('Order CPO00001')).toBeInTheDocument();
       expect(screen.getByLabelText('Myself')).toHaveAccessibleDescription('You are submitting your own objection');
-      expect(screen.getByLabelText('An organisation I work for or am a member of')).toBeInTheDocument();
+      expect(screen.getByLabelText('An organisation I own or work for')).toBeInTheDocument();
       await waitFor(() => expect(screen.getByLabelText('A person, group or organisation I represent')).toBeChecked());
     });
 
@@ -37,7 +37,7 @@ describe('Objector pages', () => {
       const choose = vi.spyOn(publicObjectionService, 'chooseObjectorType').mockResolvedValue(journeyFixture({ objectorType: 'organisation' }));
       renderPage(<WhoIsObjectingPage />);
 
-      fireEvent.click(await screen.findByLabelText('An organisation I work for or am a member of'));
+      fireEvent.click(await screen.findByLabelText('An organisation I own or work for'));
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/your-objection'));

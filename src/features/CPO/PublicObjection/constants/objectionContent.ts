@@ -58,7 +58,7 @@ export const OBJECTION_GUIDANCE_URL = 'https://www.gov.uk/government/publication
 // Radio labels on who is objecting (SYEIA-2931), repeated on check your answers (SYEIA-2933).
 export const OBJECTOR_TYPE_LABELS: Record<ObjectorType, string> = {
   myself: 'Myself',
-  organisation: 'An organisation I work for or am a member of',
+  organisation: 'An organisation I own or work for',
   representative: 'A person, group or organisation I represent',
 };
 
