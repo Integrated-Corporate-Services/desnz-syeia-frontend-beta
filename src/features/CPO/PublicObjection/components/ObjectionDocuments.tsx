@@ -76,7 +76,7 @@ const ObjectionDocuments: React.FC<ObjectionDocumentsProps> = ({ documents, erro
       <div className={`govuk-form-group${error ? ' govuk-form-group--error' : ''}`}>
         <label className="govuk-label govuk-label--s" htmlFor="objection-documents">Upload documents (optional)</label>
         <div className="govuk-hint" id="objection-documents-hint">
-          For example, a letter, maps or photos, as PDF, Word, Excel, JPG or PNG files up to 25MB each
+          You can upload .pdf, .jpg, .jpeg, .png, .msg, .doc, .docx, .xls, and .xlsx files of up to 25MB each. Files cannot be password protected.
         </div>
         {error && (
           <p className="govuk-error-message" id="objection-documents-error">
@@ -105,7 +105,7 @@ const ObjectionDocuments: React.FC<ObjectionDocumentsProps> = ({ documents, erro
             name="objection-documents"
             type="file"
             multiple
-            accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+            accept=".pdf,.jpg,.jpeg,.png,.msg,.doc,.docx,.xls,.xlsx"
             disabled={busy}
             aria-describedby={`objection-documents-hint${error ? ' objection-documents-error' : ''}`}
             onChange={chooseFiles}
