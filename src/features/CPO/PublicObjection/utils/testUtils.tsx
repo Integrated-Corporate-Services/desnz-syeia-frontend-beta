@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { ObjectionJourney } from '../types/objectionJourney';
 
 export const journeyFixture = (overrides: Partial<ObjectionJourney> = {}): ObjectionJourney => ({
+  revision: 'revision-1',
   reference: 'CPO00001',
   title: 'The Northtown Power Networks Ltd (North Ridge Connection) Compulsory Purchase Order 2026',
   organisation: 'Northtown Power Networks Ltd',

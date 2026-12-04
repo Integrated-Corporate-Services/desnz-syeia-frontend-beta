@@ -49,7 +49,8 @@ const ObjectionDocuments: React.FC<ObjectionDocumentsProps> = ({ documents, erro
   return (
     <>
       {documents.length > 0 && (
-        <div className="govuk-!-margin-bottom-6">
+        // Scan results arrive while the user is on the page, so screen readers announce them.
+        <div className="govuk-!-margin-bottom-6" aria-live="polite">
           <h2 className="govuk-heading-s govuk-!-margin-bottom-2">Documents uploaded</h2>
           <ul className="govuk-task-list">
             {documents.map((document) => (

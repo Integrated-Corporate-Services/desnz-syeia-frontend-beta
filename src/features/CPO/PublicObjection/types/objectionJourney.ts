@@ -21,6 +21,8 @@ export interface ObjectionAddress {
 }
 
 export interface ObjectionJourney {
+  /** Changes whenever the journey is saved; sent with the submit. */
+  revision: string;
   reference: string;
   title: string;
   organisation: string;

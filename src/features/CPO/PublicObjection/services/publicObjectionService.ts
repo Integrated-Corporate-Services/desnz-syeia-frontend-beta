@@ -19,6 +19,14 @@ export class ObjectionFieldErrors extends Error {
   }
 }
 
+/** The API is rate limiting this client; repeating the request straight away will not help. */
+export class ObjectionRateLimited extends Error {
+  constructor() {
+    super(OBJECTION_MESSAGES.TOO_MANY_REQUESTS);
+    this.name = 'ObjectionRateLimited';
+  }
+}
+
 /** The session has no journey (it expired or was never started). */
 export class ObjectionJourneyMissing extends Error {
   constructor() {
@@ -35,7 +43,7 @@ const readJourney = async <T = ObjectionJourney>(response: Response): Promise<T>
   const body = await response.json().catch(() => ({}));
   if (response.status === 400 && Array.isArray(body.errors)) throw new ObjectionFieldErrors(body.errors);
   if (response.status === 404) throw new ObjectionJourneyMissing();
-  if (response.status === 429) throw new Error(OBJECTION_MESSAGES.TOO_MANY_REQUESTS);
+  if (response.status === 429) throw new ObjectionRateLimited();
   throw new Error(OBJECTION_MESSAGES.SERVICE_ERROR);
 };
 
@@ -48,30 +56,50 @@ const csrf = async () => {
   return csrfHeaders;
 };
 
+// fetch rejects (for example "Failed to fetch") when no answer comes back: every page shows the service error instead.
+const call = async (url: string, init: RequestInit) => {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new Error(OBJECTION_MESSAGES.SERVICE_ERROR);
+  }
+};
+
 const read = async <T = ObjectionJourney>(url: string) =>
-  readJourney<T>(await fetch(url, { credentials: 'include', headers: { 'X-Correlation-ID': generateCorrelationId() } }));
+  readJourney<T>(await call(url, { credentials: 'include', headers: { 'X-Correlation-ID': generateCorrelationId() } }));
+
+/**
+ * Sends a change with the CSRF token. These public endpoints only answer 403 for a rejected token, so after a 403
+ * the token is fetched again and the request is retried once.
+ */
+const withCsrf = async (request: (csrfHeaders: Record<string, string>) => Promise<Response>) => {
+  const response = await request(await csrf());
+  if (response.status !== 403) return response;
+  await fetchCsrfToken();
+  return request(getCsrfHeaders());
+};
 
 const send = async <T = ObjectionJourney>(method: 'POST' | 'PUT' | 'DELETE', path: string, body: Record<string, unknown> = {}) =>
-  readJourney<T>(await fetch(endpoint(path), {
+  readJourney<T>(await withCsrf((csrfHeaders) => call(endpoint(path), {
     method,
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', 'X-Correlation-ID': generateCorrelationId(), ...(await csrf()) },
+    headers: { 'Content-Type': 'application/json', 'X-Correlation-ID': generateCorrelationId(), ...csrfHeaders },
     body: JSON.stringify(body),
-  }));
+  })));
 
 // The file is the request body; its name travels in a header so the backend can stream it straight to storage.
 const sendFile = async (file: File) =>
-  readJourney(await fetch(endpoint('/documents/upload'), {
+  readJourney(await withCsrf((csrfHeaders) => call(endpoint('/documents/upload'), {
     method: 'POST',
     credentials: 'include',
     headers: {
       'Content-Type': file.type || 'application/octet-stream',
       'X-File-Name': encodeURIComponent(file.name),
       'X-Correlation-ID': generateCorrelationId(),
-      ...(await csrf()),
+      ...csrfHeaders,
     },
     body: file,
-  }));
+  })));
 
 export const publicObjectionService = {
   get: () => read(endpoint()),
@@ -95,11 +123,13 @@ export const publicObjectionService = {
   },
   removeDocument: (fileId: string) => send('DELETE', `/documents/${encodeURIComponent(fileId)}`),
   saveObjectorNames: (objectorNames: string[]) => send('PUT', '/objector-names', { objectorNames }),
-  submit: () => send<ObjectionSubmission>('POST', '/submit'),
+  /** `revision` is the journey the user checked, so the backend can refuse answers changed since then. */
+  submit: (revision: string) => send<ObjectionSubmission>('POST', '/submit', { revision }),
   getSubmission: () => read<ObjectionSubmission>(buildBackendUrl(`${BASE_PATH}/submitted`)),
   getWithdrawable: () => read<WithdrawableObjections>(endpoint('/withdrawable')),
   selectForWithdrawal: (objectionIds: string[], reason: string) =>
     send<{ selected: string[]; reason: string }>('PUT', '/withdraw-selection', { objectionIds, reason }),
-  withdraw: (confirmed: boolean) => send<ObjectionSubmission>('POST', '/withdraw', { confirmed }),
+  /** `objectionIds` are the objections the confirm page showed; the backend withdraws only if they are still the selection. */
+  withdraw: (confirmed: boolean, objectionIds: string[]) => send<ObjectionSubmission>('POST', '/withdraw', { confirmed, objectionIds }),
   getWithdrawn: () => read<ObjectionSubmission>(buildBackendUrl(`${BASE_PATH}/withdrawn`)),
 };

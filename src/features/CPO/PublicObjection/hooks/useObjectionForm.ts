@@ -32,6 +32,8 @@ export function useObjectionForm({ loadJourney = true } = {}) {
   const changing = searchParams.get(CHANGE_PARAM) === 'true';
   const withChange = useCallback((route: string) => (changing ? `${route}?${CHANGE_PARAM}=true` : route), [changing]);
   const goNext = (route: string) => navigate(changing ? OBJECTION_ROUTES.CHECK_ANSWERS : route);
+  // Back from a page opened by a Change link returns to check your answers.
+  const backTo = (route: string) => (changing ? OBJECTION_ROUTES.CHECK_ANSWERS : route);
 
   useEffect(() => {
     if (!loadJourney) return undefined;
@@ -47,6 +49,17 @@ export function useObjectionForm({ loadJourney = true } = {}) {
     return () => { active = false; };
   }, [loadJourney, restart]);
 
+  /** Shows why an API call failed, or starts again when the journey has ended. */
+  const showFailure = useCallback((failure: unknown) => {
+    if (failure instanceof ObjectionFieldErrors) {
+      setErrors(failure.errors.map(({ field, message }) => ({ fieldId: fieldIdFor(field), message })));
+    } else if (failure instanceof ObjectionJourneyMissing) {
+      restart();
+    } else {
+      setErrors([{ fieldId: 'general', message: failureMessage(failure) }]);
+    }
+  }, [restart]);
+
   /** Runs an API call; returns its result, or null when it failed and errors are shown. */
   const act = useCallback(async <T,>(work: () => Promise<T>): Promise<T | null> => {
     setSaving(true);
@@ -54,18 +67,12 @@ export function useObjectionForm({ loadJourney = true } = {}) {
     try {
       return await work();
     } catch (failure) {
-      if (failure instanceof ObjectionFieldErrors) {
-        setErrors(failure.errors.map(({ field, message }) => ({ fieldId: fieldIdFor(field), message })));
-      } else if (failure instanceof ObjectionJourneyMissing) {
-        restart();
-      } else {
-        setErrors([{ fieldId: 'general', message: failureMessage(failure) }]);
-      }
+      showFailure(failure);
       return null;
     } finally {
       setSaving(false);
     }
-  }, [restart]);
+  }, [showFailure]);
 
   /** Runs a save; returns the updated journey, or null when the save failed and errors are shown. */
   const save = useCallback(async (work: () => Promise<ObjectionJourney>): Promise<ObjectionJourney | null> => {
@@ -81,5 +88,5 @@ export function useObjectionForm({ loadJourney = true } = {}) {
     setErrors((current) => (current.some((error) => error.fieldId === fieldId) ? current.filter((error) => error.fieldId !== fieldId) : current));
   }, []);
 
-  return { journey, setJourney, loading, saving, errors, setErrors, errorFor, clearError, act, save, navigate, changing, withChange, goNext };
+  return { journey, setJourney, loading, saving, errors, setErrors, errorFor, clearError, act, save, showFailure, navigate, changing, withChange, goNext, backTo };
 }

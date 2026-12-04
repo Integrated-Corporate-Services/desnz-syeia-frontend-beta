@@ -47,8 +47,10 @@ export const DOCUMENT_MAX_BYTES = 25 * 1024 * 1024;
 // SYEIA-2958 AC6
 export const WITHDRAWAL_REASON_MAX_LENGTH = 200;
 
-// How often the objection page checks whether uploaded documents have finished their virus scan.
+// How often the objection page checks whether uploaded documents have finished their virus scan,
+// and the longest it waits between checks after failures.
 export const DOCUMENT_SCAN_POLL_MS = 3000;
+export const DOCUMENT_SCAN_POLL_MAX_MS = 30000;
 
 // SYEIA-2923 AC5 gives this page; SYEIA-2932 links to it too until the BA confirms otherwise.
 export const OBJECTION_GUIDANCE_URL = 'https://www.gov.uk/government/publications/compulsory-purchase-process-guidance';

@@ -43,7 +43,8 @@ const WithdrawConfirmPage: React.FC = () => {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (await act(() => publicObjectionService.withdraw(confirmed))) navigate(OBJECTION_ROUTES.WITHDRAWN);
+    const shown = objections.map((objection) => objection.objectionId);
+    if (await act(() => publicObjectionService.withdraw(confirmed, shown))) navigate(OBJECTION_ROUTES.WITHDRAWN);
   };
 
   if (loadError) return <p className="govuk-body">{loadError}</p>;

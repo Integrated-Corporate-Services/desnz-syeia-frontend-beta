@@ -12,7 +12,7 @@ const HEADING = 'Provide the objection';
 
 /** SYEIA-2932: the objection text and supporting documents. */
 const ObjectionDetailsPage: React.FC = () => {
-  const { journey, setJourney, saving, errors, errorFor, clearError, save, navigate, changing, withChange } = useObjectionForm();
+  const { journey, setJourney, saving, errors, errorFor, clearError, save, showFailure, navigate, changing, withChange, backTo } = useObjectionForm();
   const [objectionDetails, setObjectionDetails] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -26,7 +26,7 @@ const ObjectionDetailsPage: React.FC = () => {
   }, [journey, loaded]);
 
   const updateJourney = useCallback((updated: ObjectionJourney) => setJourney(updated), [setJourney]);
-  useDocumentScanPolling(journey, updateJourney);
+  useDocumentScanPolling(journey, updateJourney, showFailure);
 
   const upload = async (files: File[]) => {
     setUploading(true);
@@ -55,7 +55,7 @@ const ObjectionDetailsPage: React.FC = () => {
   const overLimit = objectionDetails.length > OBJECTION_DETAILS_MAX_LENGTH;
 
   return (
-    <ObjectionPage title={HEADING} backTo={OBJECTION_ROUTES.WHO_IS_OBJECTING} errors={errors}>
+    <ObjectionPage title={HEADING} backTo={backTo(OBJECTION_ROUTES.WHO_IS_OBJECTING)} errors={errors}>
       {journey && loaded && (
         <>
           <span className="govuk-caption-l">Order {journey.reference}</span>

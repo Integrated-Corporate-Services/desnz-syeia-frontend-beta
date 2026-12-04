@@ -9,7 +9,7 @@ const HEADING = 'Enter your full name';
 
 /** SYEIA-2926: the objector's full name. */
 const ObjectorNamePage: React.FC = () => {
-  const { journey, saving, errors, errorFor, clearError, save, goNext } = useObjectionForm();
+  const { journey, saving, errors, errorFor, clearError, save, goNext, backTo } = useObjectionForm();
   const [fullName, setFullName] = useState('');
 
   useEffect(() => {
@@ -22,7 +22,7 @@ const ObjectorNamePage: React.FC = () => {
   };
 
   return (
-    <ObjectionPage title={HEADING} backTo={OBJECTION_ROUTES.ACTION} errors={errors}>
+    <ObjectionPage title={HEADING} backTo={backTo(OBJECTION_ROUTES.ACTION)} errors={errors}>
       {journey && (
         <form onSubmit={submit} noValidate>
           <QuestionInput

@@ -12,12 +12,18 @@ const HEADING = 'Check your answers before you submit your objection';
 
 /** SYEIA-2933 / SYEIA-2939: every answer with a Change link, then submit. Missing answers link to the row that fixes them. */
 const CheckAnswersPage: React.FC = () => {
-  const { journey, saving, errors, act, navigate } = useObjectionForm();
+  const { journey, setJourney, saving, errors, act, navigate } = useObjectionForm();
   const namesNeeded = journey?.objectorType === 'organisation' || journey?.objectorType === 'representative';
 
+  // The revision ties the submit to the answers shown here. If it fails, the latest answers are shown with the error.
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (await act(() => publicObjectionService.submit())) navigate(OBJECTION_ROUTES.SUBMITTED);
+    if (!journey) return;
+    if (await act(() => publicObjectionService.submit(journey.revision))) {
+      navigate(OBJECTION_ROUTES.SUBMITTED);
+      return;
+    }
+    publicObjectionService.get().then(setJourney).catch(() => undefined);
   };
 
   return (
