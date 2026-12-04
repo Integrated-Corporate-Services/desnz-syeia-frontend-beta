@@ -62,16 +62,17 @@ describe('CheckAnswersPage (SYEIA-2933 / SYEIA-2939)', () => {
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/object-to-a-cpo/your-objection');
   });
 
-  it('lists the objectors for an organisation (SYEIA-2939)', async () => {
-    vi.spyOn(publicObjectionService, 'get').mockResolvedValue({ ...answered, objectorType: 'organisation', objectorNames: ['Chuck Sanders Snr', 'Chucky Sanders Jnr'] });
+  it('shows the organisation name, and no objector names card, for an organisation', async () => {
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValue({ ...answered, objectorType: 'organisation', objectorOrganisationName: 'Sanders Co.' });
     renderPage(<CheckAnswersPage />);
 
-    await screen.findByRole('heading', { level: 2, name: 'Objector names' });
-    const objectors = card('Objector names');
-    expect(Array.from(objectors.querySelectorAll('.govuk-summary-list__row')).map((row) => row.textContent))
-      .toEqual(['Objector name 1Chuck Sanders Snr', 'Objector name 2Chucky Sanders Jnr']);
-    expect(within(objectors).getByRole('link', { name: 'Change objector names' })).toHaveAttribute('href', '/object-to-a-cpo/names-of-objectors?change=true');
-    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/object-to-a-cpo/names-of-objectors');
+    await screen.findByRole('heading', { level: 2, name: 'Your details' });
+    const details = card('Your details');
+    expect(within(details).getByText('Organisation name')).toBeInTheDocument();
+    expect(within(details).getByText('Sanders Co.')).toBeInTheDocument();
+    expect(within(details).getByRole('link', { name: 'Change organisation name' })).toHaveAttribute('href', '/object-to-a-cpo/who-is-objecting?change=true');
+    expect(screen.queryByRole('heading', { name: 'Objector names' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/object-to-a-cpo/your-objection');
   });
 
   it('submits and shows the confirmation', async () => {
@@ -145,12 +146,23 @@ describe('Change links return to check your answers (SYEIA-2933 AC5)', () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/check-your-answers'));
   });
 
-  it('asks for objector names when changing to an organisation that has none', async () => {
+  it('returns to check your answers after changing to an organisation', async () => {
     vi.spyOn(publicObjectionService, 'get').mockResolvedValue(answered);
-    vi.spyOn(publicObjectionService, 'chooseObjectorType').mockResolvedValue({ ...answered, objectorType: 'organisation' });
+    vi.spyOn(publicObjectionService, 'chooseObjectorType').mockResolvedValue({ ...answered, objectorType: 'organisation', objectorOrganisationName: 'Sanders Co.' });
     renderPage(<WhoIsObjectingPage />, '/object-to-a-cpo/who-is-objecting?change=true');
 
     fireEvent.click(await screen.findByLabelText('An organisation I own or work for'));
+    fireEvent.change(screen.getByLabelText('Enter the organisation name'), { target: { value: 'Sanders Co.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/check-your-answers'));
+  });
+
+  it('asks for objector names when changing to a representative that has none', async () => {
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValue(answered);
+    vi.spyOn(publicObjectionService, 'chooseObjectorType').mockResolvedValue({ ...answered, objectorType: 'representative' });
+    renderPage(<WhoIsObjectingPage />, '/object-to-a-cpo/who-is-objecting?change=true');
+
+    fireEvent.click(await screen.findByLabelText('A person, group or organisation I represent'));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/names-of-objectors?change=true'));
   });

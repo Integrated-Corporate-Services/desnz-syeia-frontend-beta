@@ -46,7 +46,7 @@ const ObjectionDetailsPage: React.FC = () => {
     const saved = await save(() => publicObjectionService.saveObjectionDetails(objectionDetails));
     if (!saved) return;
     // Organisations and representatives name every objector next (SYEIA-2937).
-    const namesNeeded = saved.objectorType === 'organisation' || saved.objectorType === 'representative';
+    const namesNeeded = saved.objectorType === 'representative';
     if (namesNeeded && (!changing || !saved.objectorNames.length)) navigate(withChange(OBJECTION_ROUTES.OBJECTOR_NAMES));
     else navigate(OBJECTION_ROUTES.CHECK_ANSWERS);
   };

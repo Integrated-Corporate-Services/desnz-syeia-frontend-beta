@@ -38,10 +38,27 @@ describe('Objector pages', () => {
       renderPage(<WhoIsObjectingPage />);
 
       fireEvent.click(await screen.findByLabelText('An organisation I own or work for'));
+      fireEvent.change(screen.getByLabelText('Enter the organisation name'), { target: { value: 'Sanders Co.' } });
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/your-objection'));
-      expect(choose).toHaveBeenCalledWith('organisation');
+      expect(choose).toHaveBeenCalledWith('organisation', 'Sanders Co.');
+    });
+
+    it('shows the organisation name input only for an organisation, and reports a missing name', async () => {
+      vi.spyOn(publicObjectionService, 'get').mockResolvedValue(journeyFixture());
+      vi.spyOn(publicObjectionService, 'chooseObjectorType').mockRejectedValue(new ObjectionFieldErrors([
+        { field: 'objectorOrganisationName', message: 'Enter the organisation name' },
+      ]));
+      renderPage(<WhoIsObjectingPage />);
+
+      fireEvent.click(await screen.findByLabelText('Myself'));
+      expect(screen.queryByLabelText('Enter the organisation name')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByLabelText('An organisation I own or work for'));
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+      expect(await screen.findByRole('link', { name: 'Enter the organisation name' })).toHaveAttribute('href', '#objector-organisation-name');
+      expect(screen.getByLabelText('Enter the organisation name')).toHaveAccessibleDescription('Error: Enter the organisation name');
     });
 
     it('needs a choice (AC5)', async () => {
@@ -59,7 +76,7 @@ describe('Objector pages', () => {
   describe('ObjectionDetailsPage next step', () => {
     it.each([
       ['myself', '/object-to-a-cpo/check-your-answers'],
-      ['organisation', '/object-to-a-cpo/names-of-objectors'],
+      ['organisation', '/object-to-a-cpo/check-your-answers'],
       ['representative', '/object-to-a-cpo/names-of-objectors'],
     ] as const)('for %s goes to %s', async (objectorType, next) => {
       const journey = journeyFixture({ emailVerified: true, objectorType, objectionDetails: 'Text' });

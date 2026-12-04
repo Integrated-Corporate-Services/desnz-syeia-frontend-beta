@@ -16,6 +16,7 @@ export const journeyFixture = (overrides: Partial<ObjectionJourney> = {}): Objec
   addressSearch: { postcode: '', property: '', status: null, results: [] },
   address: null,
   objectorType: null,
+  objectorOrganisationName: '',
   objectionDetails: '',
   documents: [],
   objectorNames: [],

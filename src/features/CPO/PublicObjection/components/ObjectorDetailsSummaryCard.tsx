@@ -24,6 +24,14 @@ const ObjectorDetailsSummaryCard: React.FC<{ journey: ObjectionJourney }> = ({ j
         value: journey.objectorType ? OBJECTOR_TYPE_LABELS[journey.objectorType] : NOT_PROVIDED,
         changeTo: changeLink(OBJECTION_ROUTES.WHO_IS_OBJECTING),
       },
+      ...(journey.objectorType === 'organisation'
+        ? [{
+          id: 'objector-organisation-name',
+          label: 'Organisation name',
+          value: journey.objectorOrganisationName || NOT_PROVIDED,
+          changeTo: changeLink(OBJECTION_ROUTES.WHO_IS_OBJECTING),
+        }]
+        : []),
     ]}
   />
 );

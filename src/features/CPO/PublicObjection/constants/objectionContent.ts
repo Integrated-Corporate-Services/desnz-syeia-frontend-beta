@@ -17,6 +17,7 @@ export const OBJECTION_FIELD_IDS: Record<string, string> = {
   town: 'town',
   county: 'county',
   objectorType: 'objector-type',
+  objectorOrganisationName: 'objector-organisation-name',
   withdrawSelection: 'withdraw-selection',
   withdrawalReason: 'withdrawal-reason',
   withdrawConfirmed: 'withdraw-confirmed',

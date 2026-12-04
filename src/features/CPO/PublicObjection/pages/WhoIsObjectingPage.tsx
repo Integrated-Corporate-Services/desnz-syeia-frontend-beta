@@ -23,19 +23,25 @@ const OPTIONS: { value: ObjectorType; id: string; label: string; hint: string }[
 const WhoIsObjectingPage: React.FC = () => {
   const { journey, saving, errors, errorFor, clearError, save, navigate, changing, withChange, backTo } = useObjectionForm();
   const [objectorType, setObjectorType] = useState<ObjectorType | null>(null);
+  const [organisationName, setOrganisationName] = useState('');
   const error = errorFor('objector-type');
+  const organisationNameError = errorFor('objector-organisation-name');
 
   useEffect(() => {
     if (journey?.objectorType) setObjectorType(journey.objectorType);
-  }, [journey?.objectorType]);
+    if (journey?.objectorOrganisationName) setOrganisationName(journey.objectorOrganisationName);
+  }, [journey?.objectorType, journey?.objectorOrganisationName]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = await save(() => publicObjectionService.chooseObjectorType(objectorType));
+    const saved = await save(() => publicObjectionService.chooseObjectorType(
+      objectorType,
+      objectorType === 'organisation' ? organisationName : undefined
+    ));
     if (!saved) return;
     if (!changing) navigate(OBJECTION_ROUTES.OBJECTION);
-    // Changing to an organisation or representative from check your answers still needs the objector names.
-    else if (saved.objectorType !== 'myself' && !saved.objectorNames.length) navigate(withChange(OBJECTION_ROUTES.OBJECTOR_NAMES));
+    // Changing to a representative from check your answers still needs the objector names (an organisation is the objector).
+    else if (saved.objectorType === 'representative' && !saved.objectorNames.length) navigate(withChange(OBJECTION_ROUTES.OBJECTOR_NAMES));
     else navigate(OBJECTION_ROUTES.CHECK_ANSWERS);
   };
 
@@ -52,7 +58,8 @@ const WhoIsObjectingPage: React.FC = () => {
               {error && <p className="govuk-error-message" id="objector-type-error"><span className="govuk-visually-hidden">Error:</span> {error}</p>}
               <div className="govuk-radios" data-module="govuk-radios">
                 {OPTIONS.map((option) => (
-                  <div className="govuk-radios__item" key={option.value}>
+                  <React.Fragment key={option.value}>
+                  <div className="govuk-radios__item">
                     <input
                       className="govuk-radios__input"
                       id={option.id}
@@ -66,6 +73,29 @@ const WhoIsObjectingPage: React.FC = () => {
                     <label className="govuk-label govuk-radios__label" htmlFor={option.id}>{option.label}</label>
                     <div className="govuk-hint govuk-radios__hint" id={`${option.id}-hint`}>{option.hint}</div>
                   </div>
+                  {option.value === 'organisation' && objectorType === 'organisation' && (
+                    <div className="govuk-radios__conditional" id="conditional-objector-type-organisation">
+                      <div className={`govuk-form-group${organisationNameError ? ' govuk-form-group--error' : ''}`}>
+                        <label className="govuk-label" htmlFor="objector-organisation-name">Enter the organisation name</label>
+                        {organisationNameError && (
+                          <p className="govuk-error-message" id="objector-organisation-name-error">
+                            <span className="govuk-visually-hidden">Error:</span> {organisationNameError}
+                          </p>
+                        )}
+                        <input
+                          className={`govuk-input govuk-!-width-one-third${organisationNameError ? ' govuk-input--error' : ''}`}
+                          id="objector-organisation-name"
+                          name="objectorOrganisationName"
+                          type="text"
+                          autoComplete="organization"
+                          aria-describedby={organisationNameError ? 'objector-organisation-name-error' : undefined}
+                          value={organisationName}
+                          onChange={(event) => { setOrganisationName(event.target.value); clearError('objector-organisation-name'); }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                  </React.Fragment>
                 ))}
               </div>
             </fieldset>

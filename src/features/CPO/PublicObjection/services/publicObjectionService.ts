@@ -113,7 +113,8 @@ export const publicObjectionService = {
   selectAddress: (addressId: string) => send('PUT', '/address/select', { addressId }),
   saveAddress: (address: { addressLine1: string; addressLine2: string; town: string; county: string; postcode: string }) =>
     send('PUT', '/address', address),
-  chooseObjectorType: (objectorType: ObjectorType | null) => send('PUT', '/objector-type', { objectorType }),
+  chooseObjectorType: (objectorType: ObjectorType | null, objectorOrganisationName?: string) =>
+    send('PUT', '/objector-type', { objectorType, ...(objectorOrganisationName !== undefined ? { objectorOrganisationName } : {}) }),
   saveObjectionDetails: (objectionDetails: string) => send('PUT', '/objection', { objectionDetails }),
   uploadDocument: async (file: File) => {
     if (file.size > DOCUMENT_MAX_BYTES) {

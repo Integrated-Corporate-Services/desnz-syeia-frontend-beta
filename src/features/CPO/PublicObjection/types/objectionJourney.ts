@@ -34,6 +34,8 @@ export interface ObjectionJourney {
   addressSearch: { postcode: string; property: string; status: AddressSearchStatus | null; results: { id: string; label: string }[] };
   address: ObjectionAddress | null;
   objectorType: ObjectorType | null;
+  /** The organisation the objector is submitting for (objector type "organisation" only). */
+  objectorOrganisationName: string;
   objectionDetails: string;
   documents: ObjectionDocument[];
   objectorNames: string[];
