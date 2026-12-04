@@ -70,8 +70,11 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     const file = new File(['%PDF'], 'ridge-lane-photos.pdf', { type: 'application/pdf' });
     fireEvent.change(await screen.findByLabelText('Upload documents (optional)'), { target: { files: [file] } });
 
-    expect(await screen.findByText('ridge-lane-photos.pdf', { selector: '.govuk-task-list__name-and-hint > span' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /^ridge-lane-photos\.pdf/ }))
+      .toHaveAttribute('href', '/api/cpo/public-objection/journey/documents/file-1/download');
     expect(screen.getByRole('heading', { name: 'Documents uploaded' })).toBeInTheDocument();
+    expect(screen.getByText('You can upload .pdf, .jpg, .jpeg, .png, .msg, .doc, .docx, .xls, and .xlsx files of up to 25MB each. Files cannot be password protected.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Upload documents (optional)')).toHaveAttribute('accept', '.pdf,.jpg,.jpeg,.png,.msg,.doc,.docx,.xls,.xlsx');
     expect(upload).toHaveBeenCalledWith(file);
   });
 
@@ -85,7 +88,7 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     fireEvent.drop(dropZone, { dataTransfer: { files: [file] } });
 
     await waitFor(() => expect(upload).toHaveBeenCalledWith(file));
-    expect(await screen.findByText('ridge-lane-photos.pdf', { selector: '.govuk-task-list__name-and-hint > span' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /^ridge-lane-photos\.pdf/ })).toBeInTheDocument();
   });
 
   it('shows why a file was refused', async () => {
@@ -135,7 +138,7 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Remove ridge-lane-photos.pdf' }));
 
-    await waitFor(() => expect(screen.queryByText('ridge-lane-photos.pdf', { selector: '.govuk-task-list__name-and-hint > span' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('link', { name: /^ridge-lane-photos\.pdf/ })).not.toBeInTheDocument());
     expect(remove).toHaveBeenCalledWith('file-1');
   });
 

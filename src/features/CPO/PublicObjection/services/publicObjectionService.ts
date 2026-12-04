@@ -123,6 +123,8 @@ export const publicObjectionService = {
     return sendFile(file);
   },
   removeDocument: (fileId: string) => send('DELETE', `/documents/${encodeURIComponent(fileId)}`),
+  /** Download of a document uploaded in this journey; the backend only serves files of this session's journey. */
+  documentDownloadUrl: (fileId: string) => endpoint(`/documents/${encodeURIComponent(fileId)}/download`),
   saveObjectorNames: (objectorNames: string[]) => send('PUT', '/objector-names', { objectorNames }),
   /** `revision` is the journey the user checked, so the backend can refuse answers changed since then. */
   submit: (revision: string) => send<ObjectionSubmission>('POST', '/submit', { revision }),

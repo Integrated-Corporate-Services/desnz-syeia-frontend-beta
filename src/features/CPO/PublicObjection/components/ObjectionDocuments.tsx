@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { publicObjectionService } from '../services/publicObjectionService';
 import type { ObjectionDocument } from '../types/objectionJourney';
 import '../../styles/cpo.css';
 import '../../../../styles/Fileupload.css';
@@ -56,7 +57,13 @@ const ObjectionDocuments: React.FC<ObjectionDocumentsProps> = ({ documents, erro
             {documents.map((document) => (
               <li className="govuk-task-list__item" key={document.fileId}>
                 <span className="govuk-task-list__name-and-hint">
-                  <span>{document.fileName}</span>
+                  {document.status === 'rejected' ? (
+                    <span>{document.fileName}</span>
+                  ) : (
+                    <a className="govuk-link" href={publicObjectionService.documentDownloadUrl(document.fileId)} target="_blank" rel="noopener noreferrer">
+                      {document.fileName}<span className="govuk-visually-hidden"> (opens in a new tab)</span>
+                    </a>
+                  )}
                   {STATUS_TEXT[document.status] && (
                     <span className={`govuk-task-list__hint${document.status === 'rejected' ? ' govuk-error-message govuk-!-margin-bottom-0' : ''}`}>
                       {STATUS_TEXT[document.status]}
