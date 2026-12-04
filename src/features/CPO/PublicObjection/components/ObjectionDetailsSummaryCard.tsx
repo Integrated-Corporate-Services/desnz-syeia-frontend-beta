@@ -1,0 +1,34 @@
+import React from 'react';
+import ObjectionSummaryCard from './ObjectionSummaryCard';
+import { NOT_PROVIDED } from './ObjectionAnswerValues';
+import { publicObjectionService } from '../services/publicObjectionService';
+import { changeLink, OBJECTION_ROUTES } from '../constants/objectionRoutes';
+import type { ObjectionJourney } from '../types/objectionJourney';
+
+/** Uploaded documents as download links (only this journey's session can download them), or "None". */
+const DocumentLinks: React.FC<{ documents: ObjectionJourney['documents'] }> = ({ documents }) =>
+  documents.length ? (
+    <ul className="govuk-list">
+      {documents.map((document) => (
+        <li key={document.fileId}>
+          <a className="govuk-link" href={publicObjectionService.documentDownloadUrl(document.fileId)} target="_blank" rel="noopener noreferrer">
+            {document.fileName}<span className="govuk-visually-hidden"> (opens in a new tab)</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  ) : <>None</>;
+
+/** SYEIA-2933: the objection text and the documents that support it. */
+const ObjectionDetailsSummaryCard: React.FC<{ journey: ObjectionJourney }> = ({ journey }) => (
+  <ObjectionSummaryCard
+    title="The objection"
+    changeTo={changeLink(OBJECTION_ROUTES.OBJECTION)}
+    rows={[
+      { id: 'objection-details', label: 'Objection', value: journey.objectionDetails || NOT_PROVIDED },
+      { id: 'objection-documents', label: 'Documents', value: <DocumentLinks documents={journey.documents} /> },
+    ]}
+  />
+);
+
+export default ObjectionDetailsSummaryCard;
