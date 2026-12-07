@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FirErrorSummary, FirRequestDetails } from '../components';
 import { FIR_MESSAGES } from '../constants/fir.constants';
-import { useFirRequest, useFirRoute, useFirSelectedCategories } from '../hooks';
+import { useFirRequest, useFirRoute } from '../hooks';
+import { saveFurtherInformationUploadChoice } from '../services';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
 
 export const FirUploadDecisionPage: React.FC = () => {
@@ -10,22 +11,27 @@ export const FirUploadDecisionPage: React.FC = () => {
   const { request, error, setError } = useFirRequest(applicationId, requestId);
   const navigate = useNavigate();
   const [choice, setChoice] = useState<'yes' | 'no' | ''>('');
-  const { clearSelectedCategories } = useFirSelectedCategories(applicationId, requestId);
 
-  // Restarting the journey discards any earlier document type selection
+  // Restore the answer saved on the request so Back shows what the applicant chose
   useEffect(() => {
-    clearSelectedCategories();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applicationId, requestId]);
+    if (request?.uploadsDocuments == null) return;
+    setChoice(request.uploadsDocuments ? 'yes' : 'no');
+  }, [request]);
 
   useBreadcrumb(<Link className="govuk-back-link" to={originPath}>Back</Link>);
 
   if (!applicationId || !requestId) return null;
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!choice) {
       setError(FIR_MESSAGES.UPLOAD_CHOICE_REQUIRED);
+      return;
+    }
+    try {
+      await saveFurtherInformationUploadChoice(applicationId, requestId, choice === 'yes');
+    } catch {
+      setError(FIR_MESSAGES.UPLOAD_CHOICE_FAILED);
       return;
     }
     navigate(choice === 'yes'
