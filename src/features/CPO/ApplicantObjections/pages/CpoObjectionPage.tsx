@@ -13,6 +13,15 @@ import type { ApplicantObjection } from '../types/applicantObjections';
 
 const SectionBreak = () => <hr className="govuk-section-break govuk-section-break--l govuk-section-break--visible" />;
 
+/** Names of everyone the objection is made for, as the design lists the objector name (SYEIA-3001). */
+const ObjectorNames = ({ names }: { names: string[] }) => (
+  names.length === 1 ? <>{names[0]}</> : (
+    <ul className="govuk-list">
+      {names.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}
+    </ul>
+  )
+);
+
 /** SYEIA-3001: one objection to the CPO, with its status, withdrawal, contact details and documents. */
 const CpoObjectionPage: React.FC = () => {
   const applicationId = useCpoApplicationId();
@@ -67,11 +76,14 @@ const CpoObjectionPage: React.FC = () => {
           { label: 'Email address', value: objection.email },
           { label: 'Postal address', value: <AddressLines address={objection.address} /> },
           { label: 'Objector type', value: OBJECTOR_TYPE_LABELS[objection.objectorType] },
-          ...(organisation ? [{ label: 'Organisation name', value: objection.organisationName || objection.objectorName }] : []),
+          ...(organisation ? [{ label: 'Organisation name', value: objection.organisationName || NO_VALUE }] : []),
         ]} />
         <ObjectionSummaryCard title="The objection" rows={[
           // An organisation objects in its own name, which is shown in the contact details instead.
-          ...(organisation ? [] : [{ label: 'Objector', value: objection.objectorName }]),
+          ...(organisation ? [] : [{
+            label: objection.objectorNames.length === 1 ? 'Objector' : 'Objectors',
+            value: <ObjectorNames names={objection.objectorNames} />,
+          }]),
           { label: 'Objection summary', value: objection.objectionDetails || NO_VALUE },
           {
             label: 'Documents',
