@@ -21,7 +21,10 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
   const uploadRefs = useRef<Record<string, FileUploadHandle | null>>({});
   // FileUpload reports rejected files (wrong type, too large, password protected, infected) via
   // onValidationErrors and renders nothing itself, so they must be held in state to be shown.
-  const [uploadErrors, setUploadErrors] = useState<Record<string, string[]>>({});
+  // They stay until the applicant chooses another file in that section.
+  const [fileErrors, setFileErrors] = useState<Record<string, string[]>>({});
+  // Worked out again on every submit: a section with no document, or a virus scan still running.
+  const [submitErrors, setSubmitErrors] = useState<Record<string, string[]>>({});
   const [comment, setComment] = useState('');
   const [documents, setDocuments] = useState<ApplicationDocument[]>([]);
   const [uploadedFilesByCategory, setUploadedFilesByCategory] = useState<Record<string, UploadedFile[]>>({});
@@ -43,18 +46,40 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
   };
 
   const uploadSectionId = (category: string) => `fir-upload-${category}`;
+  const categoryLabel = (category: string) => FIR_CATEGORY_LABELS[category] || category;
+  const errorsFor = (category: string) => [...(fileErrors[category] || []), ...(submitErrors[category] || [])];
   const fieldErrors: FirFieldError[] = selectedCategories.flatMap((category) =>
-    (uploadErrors[category] || []).map((message) => ({ href: `#${uploadSectionId(category)}`, message })),
+    errorsFor(category).map((message) => ({ href: `#${uploadSectionId(category)}`, message })),
   );
+  const clearSubmitError = (category: string) =>
+    setSubmitErrors((current) => {
+      if (!current[category]) return current;
+      const next = { ...current };
+      delete next[category];
+      return next;
+    });
+  const showSectionErrors = (errors: Record<string, string[]>) => {
+    setSubmitErrors(errors);
+    window.scrollTo(0, 0);
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
+    setSubmitErrors({});
 
     // A rejected file is still on screen - make the applicant deal with it before submitting.
-    if (fieldErrors.length > 0) {
+    if (selectedCategories.some((category) => (fileErrors[category] || []).length > 0)) {
       window.scrollTo(0, 0);
       return;
+    }
+
+    if (acceptsDocuments) {
+      const scanning = selectedCategories.filter((category) => uploadRefs.current[category]?.isBusy());
+      if (scanning.length > 0) {
+        showSectionErrors(Object.fromEntries(scanning.map((category) => [category, [FIR_MESSAGES.SCAN_IN_PROGRESS]])));
+        return;
+      }
     }
 
     const uploadResults = acceptsDocuments
@@ -66,8 +91,7 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
         .filter(([, messages]) => messages.length > 0),
     );
     if (Object.keys(scanErrorsByCategory).length > 0) {
-      setUploadErrors((current) => ({ ...current, ...scanErrorsByCategory }));
-      window.scrollTo(0, 0);
+      showSectionErrors(scanErrorsByCategory);
       return;
     }
 
@@ -75,6 +99,16 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
       ...documents,
       ...uploadResults.flatMap((result) => result?.applicationDocuments || []),
     ];
+
+    // Every document type the applicant said they would provide needs at least one document.
+    if (acceptsDocuments) {
+      const missing = selectedCategories.filter((category) => !uploadedDocuments.some((document) => document.category === category));
+      if (missing.length > 0) {
+        showSectionErrors(Object.fromEntries(missing.map((category) => [category, [FIR_MESSAGES.SECTION_DOCUMENT_REQUIRED(categoryLabel(category))]])));
+        return;
+      }
+    }
+
     if (!comment.trim() && uploadedDocuments.length === 0) {
       setError(FIR_MESSAGES.RESPONSE_REQUIRED);
       return;
@@ -104,20 +138,11 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
       {request && (
         <form onSubmit={submit} noValidate>
           {acceptsDocuments && selectedCategories.map((category) => {
-            const categoryErrors = uploadErrors[category] || [];
+            const categoryErrors = errorsFor(category);
             return (
-            <div
-              className={`govuk-!-margin-bottom-6${categoryErrors.length > 0 ? ' govuk-form-group--error' : ''}`}
-              id={uploadSectionId(category)}
-              key={category}
-            >
+            <div className="govuk-!-margin-bottom-6" key={category}>
               <div className="govuk-section-break govuk-section-break--visible govuk-!-margin-bottom-4" aria-hidden="true" />
-              <h2 className="govuk-heading-m govuk-!-margin-bottom-2">Upload {FIR_CATEGORY_LABELS[category] || category}</h2>
-              {categoryErrors.map((message, index) => (
-                <p className="govuk-error-message" id={`${uploadSectionId(category)}-error-${index}`} key={index}>
-                  <span className="govuk-visually-hidden">Error:</span> {message}
-                </p>
-              ))}
+              <h2 className="govuk-heading-m govuk-!-margin-bottom-2">Upload {categoryLabel(category)}</h2>
               <details
                 className="govuk-details"
                 data-module="govuk-details"
@@ -127,6 +152,16 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
                   <span className="govuk-details__summary-text">View or add documents</span>
                 </summary>
                 <div className="govuk-details__text">
+                  {/* Same error markup as the NWL / S37 document upload pages */}
+                  <div
+                    className={`govuk-form-group${categoryErrors.length > 0 ? ' govuk-form-group--error' : ''}`}
+                    id={uploadSectionId(category)}
+                  >
+                  {categoryErrors.map((message, index) => (
+                    <p className="govuk-error-message" id={`${uploadSectionId(category)}-error-${index}`} key={index}>
+                      <span className="govuk-visually-hidden">Error:</span> {message}
+                    </p>
+                  ))}
                   <FileUpload
                     ref={(instance) => { uploadRefs.current[category] = instance; }}
                     title="Upload documents"
@@ -143,10 +178,11 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
                         [category]: [...(current[category] || []), ...newFiles],
                       }));
                       setDocuments((current) => [...current, ...newDocuments]);
+                      if (newDocuments.length > 0) clearSubmitError(category);
                     }}
                     onDeleteFile={(fileId) => handleDeleteFile(category, fileId)}
                     onValidationErrors={(errors) => {
-                      setUploadErrors((current) => {
+                      setFileErrors((current) => {
                         if (errors.length === 0 && !current[category]) return current;
                         const next = { ...current };
                         if (errors.length > 0) next[category] = errors;
@@ -155,6 +191,7 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
                       });
                     }}
                   />
+                  </div>
                 </div>
               </details>
             </div>
