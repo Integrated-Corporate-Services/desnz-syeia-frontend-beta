@@ -5,7 +5,7 @@ import type { ApplicationDocument, UploadedFile } from '../../../types/fileUploa
 import { FIR_CATEGORY_LABELS, FIR_MESSAGES } from '../constants/fir.constants';
 import { useFirRequest, useFirRoute } from '../hooks';
 import { firUploadEndpoints, submitFurtherInformationResponse } from '../services';
-import { FirErrorSummary } from './FirErrorSummary';
+import { FirErrorSummary, type FirFieldError } from './FirErrorSummary';
 import { FirRequestDetails } from './FirRequestDetails';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
 
@@ -19,8 +19,9 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
   const navigate = useNavigate();
   const selectedCategories = request?.selectedDocumentCategories ?? [];
   const uploadRefs = useRef<Record<string, FileUploadHandle | null>>({});
-  // Captures errors from FileUpload's catch path, which resolves triggerUpload with empty scanErrors
-  const uploadErrorsRef = useRef<Record<string, string[]>>({});
+  // FileUpload reports rejected files (wrong type, too large, password protected, infected) via
+  // onValidationErrors and renders nothing itself, so they must be held in state to be shown.
+  const [uploadErrors, setUploadErrors] = useState<Record<string, string[]>>({});
   const [comment, setComment] = useState('');
   const [documents, setDocuments] = useState<ApplicationDocument[]>([]);
   const [uploadedFilesByCategory, setUploadedFilesByCategory] = useState<Record<string, UploadedFile[]>>({});
@@ -41,18 +42,32 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
     setDocuments((current) => current.filter((document) => document.fileId !== fileId));
   };
 
+  const uploadSectionId = (category: string) => `fir-upload-${category}`;
+  const fieldErrors: FirFieldError[] = selectedCategories.flatMap((category) =>
+    (uploadErrors[category] || []).map((message) => ({ href: `#${uploadSectionId(category)}`, message })),
+  );
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
-    uploadErrorsRef.current = {};
+
+    // A rejected file is still on screen - make the applicant deal with it before submitting.
+    if (fieldErrors.length > 0) {
+      window.scrollTo(0, 0);
+      return;
+    }
 
     const uploadResults = acceptsDocuments
       ? await Promise.all(selectedCategories.map((category) => uploadRefs.current[category]?.triggerUpload()))
       : [];
-    const scanError = uploadResults.flatMap((result) => result?.scanErrors || [])[0];
-    const validationError = Object.values(uploadErrorsRef.current).flat().find(Boolean);
-    if (scanError || validationError) {
-      setError(scanError || validationError || FIR_MESSAGES.RESPONSE_FAILED);
+    const scanErrorsByCategory = Object.fromEntries(
+      selectedCategories
+        .map((category, index) => [category, uploadResults[index]?.scanErrors || []] as const)
+        .filter(([, messages]) => messages.length > 0),
+    );
+    if (Object.keys(scanErrorsByCategory).length > 0) {
+      setUploadErrors((current) => ({ ...current, ...scanErrorsByCategory }));
+      window.scrollTo(0, 0);
       return;
     }
 
@@ -85,14 +100,29 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
       <div className="govuk-grid-column-three-quarters">
       {request && <span className="govuk-caption-l">{request.desnzRef}</span>}
       <h1 className="govuk-heading-l">Provide the information requested</h1>
-      <FirErrorSummary error={error} />
+      <FirErrorSummary error={error} fieldErrors={fieldErrors} />
       {request && (
         <form onSubmit={submit} noValidate>
-          {acceptsDocuments && selectedCategories.map((category) => (
-            <div className="govuk-!-margin-bottom-6" key={category}>
+          {acceptsDocuments && selectedCategories.map((category) => {
+            const categoryErrors = uploadErrors[category] || [];
+            return (
+            <div
+              className={`govuk-!-margin-bottom-6${categoryErrors.length > 0 ? ' govuk-form-group--error' : ''}`}
+              id={uploadSectionId(category)}
+              key={category}
+            >
               <div className="govuk-section-break govuk-section-break--visible govuk-!-margin-bottom-4" aria-hidden="true" />
               <h2 className="govuk-heading-m govuk-!-margin-bottom-2">Upload {FIR_CATEGORY_LABELS[category] || category}</h2>
-              <details className="govuk-details" data-module="govuk-details" open={(uploadedFilesByCategory[category]?.length ?? 0) > 0}>
+              {categoryErrors.map((message, index) => (
+                <p className="govuk-error-message" id={`${uploadSectionId(category)}-error-${index}`} key={index}>
+                  <span className="govuk-visually-hidden">Error:</span> {message}
+                </p>
+              ))}
+              <details
+                className="govuk-details"
+                data-module="govuk-details"
+                open={(uploadedFilesByCategory[category]?.length ?? 0) > 0 || categoryErrors.length > 0}
+              >
                 <summary className="govuk-details__summary">
                   <span className="govuk-details__summary-text">View or add documents</span>
                 </summary>
@@ -116,13 +146,20 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
                     }}
                     onDeleteFile={(fileId) => handleDeleteFile(category, fileId)}
                     onValidationErrors={(errors) => {
-                      uploadErrorsRef.current[category] = errors;
+                      setUploadErrors((current) => {
+                        if (errors.length === 0 && !current[category]) return current;
+                        const next = { ...current };
+                        if (errors.length > 0) next[category] = errors;
+                        else delete next[category];
+                        return next;
+                      });
                     }}
                   />
                 </div>
               </details>
             </div>
-          ))}
+            );
+          })}
           {acceptsDocuments && selectedCategories.length > 0 && (
             <div className="govuk-section-break govuk-section-break--visible govuk-!-margin-bottom-6" aria-hidden="true" />
           )}
