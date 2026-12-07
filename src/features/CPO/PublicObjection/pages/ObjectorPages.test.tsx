@@ -61,6 +61,22 @@ describe('Objector pages', () => {
       expect(screen.getByLabelText('Enter the organisation name')).toHaveAccessibleDescription('Error: Enter the organisation name');
     });
 
+    it('clears the organisation name error when another option is chosen', async () => {
+      vi.spyOn(publicObjectionService, 'get').mockResolvedValue(journeyFixture());
+      vi.spyOn(publicObjectionService, 'chooseObjectorType').mockRejectedValue(new ObjectionFieldErrors([
+        { field: 'objectorOrganisationName', message: 'Enter the organisation name' },
+      ]));
+      renderPage(<WhoIsObjectingPage />);
+
+      fireEvent.click(await screen.findByLabelText('An organisation I own or work for'));
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+      expect(await screen.findByRole('link', { name: 'Enter the organisation name' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByLabelText('Myself'));
+      expect(screen.queryByRole('link', { name: 'Enter the organisation name' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Enter the organisation name')).not.toBeInTheDocument();
+    });
+
     it('needs a choice (AC5)', async () => {
       vi.spyOn(publicObjectionService, 'get').mockResolvedValue(journeyFixture());
       vi.spyOn(publicObjectionService, 'chooseObjectorType').mockRejectedValue(new ObjectionFieldErrors([

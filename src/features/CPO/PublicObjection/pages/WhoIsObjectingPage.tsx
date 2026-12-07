@@ -68,7 +68,12 @@ const WhoIsObjectingPage: React.FC = () => {
                       value={option.value}
                       aria-describedby={`${option.id}-hint`}
                       checked={objectorType === option.value}
-                      onChange={() => { setObjectorType(option.value); clearError('objector-type'); }}
+                      onChange={() => {
+                        setObjectorType(option.value);
+                        clearError('objector-type');
+                        // The organisation name input is only shown for the organisation option, so its error goes with it.
+                        if (option.value !== 'organisation') clearError('objector-organisation-name');
+                      }}
                     />
                     <label className="govuk-label govuk-radios__label" htmlFor={option.id}>{option.label}</label>
                     <div className="govuk-hint govuk-radios__hint" id={`${option.id}-hint`}>{option.hint}</div>
