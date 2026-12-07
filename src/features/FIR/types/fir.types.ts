@@ -17,6 +17,8 @@ export interface FurtherInformationRequest {
   status: FirStatus;
   requestedDocumentCategories: string[];
   desnzRef: string;
+  uploadsDocuments?: boolean | null;
+  selectedDocumentCategories?: string[];
   response?: {
     furtherInformationResponseId: string;
     responseText: string | null;

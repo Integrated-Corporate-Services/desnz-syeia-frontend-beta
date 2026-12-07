@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import FileUpload, { FileUploadHandle } from '../../../components/FileUpload';
 import type { ApplicationDocument, UploadedFile } from '../../../types/fileUpload';
 import { FIR_CATEGORY_LABELS, FIR_MESSAGES } from '../constants/fir.constants';
-import { useFirRequest, useFirRoute, useFirSelectedCategories } from '../hooks';
+import { useFirRequest, useFirRoute } from '../hooks';
 import { firUploadEndpoints, submitFurtherInformationResponse } from '../services';
 import { FirErrorSummary } from './FirErrorSummary';
 import { FirRequestDetails } from './FirRequestDetails';
@@ -17,7 +17,7 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
   const { applicationId, requestId, requestPath } = useFirRoute();
   const { request, error, setError } = useFirRequest(applicationId, requestId);
   const navigate = useNavigate();
-  const { selectedCategories, clearSelectedCategories } = useFirSelectedCategories(applicationId, requestId);
+  const selectedCategories = request?.selectedDocumentCategories ?? [];
   const uploadRefs = useRef<Record<string, FileUploadHandle | null>>({});
   // Captures errors from FileUpload's catch path, which resolves triggerUpload with empty scanErrors
   const uploadErrorsRef = useRef<Record<string, string[]>>({});
@@ -74,7 +74,6 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
           documentCategory: document.category,
         })),
       });
-      clearSelectedCategories();
       navigate(`${requestPath}/${requestId}/submitted`);
     } catch {
       setError(FIR_MESSAGES.RESPONSE_FAILED);

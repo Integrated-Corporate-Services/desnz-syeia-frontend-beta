@@ -2,20 +2,21 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FirErrorSummary, FirRequestDetails } from '../components';
 import { CPO_FIR_CATEGORY_GROUPS, NWL_FIR_CATEGORY_GROUPS, S37_FIR_CATEGORY_GROUPS, FIR_CATEGORY_LABELS, FIR_MESSAGES } from '../constants/fir.constants';
-import { useFirRequest, useFirRoute, useFirSelectedCategories } from '../hooks';
+import { useFirRequest, useFirRoute } from '../hooks';
+import { saveFurtherInformationUploadChoice } from '../services';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
 
 export const FirDocumentTypesPage: React.FC = () => {
   const { applicationId, requestId, requestPath, location } = useFirRoute();
   const { request, error, setError } = useFirRequest(applicationId, requestId);
   const navigate = useNavigate();
-  const { selectedCategories: savedCategories, saveSelectedCategories } = useFirSelectedCategories(applicationId, requestId);
   // Ticks are held locally and only persisted on "Save and continue"
-  const [selected, setSelected] = React.useState<string[]>(savedCategories);
+  const [selected, setSelected] = React.useState<string[]>([]);
 
+  // Restore the types saved on the request so Back shows what the applicant ticked
   React.useEffect(() => {
-    setSelected(savedCategories);
-  }, [savedCategories]);
+    setSelected(request?.selectedDocumentCategories ?? []);
+  }, [request]);
 
   useBreadcrumb(
     <Link className="govuk-back-link" to={`${requestPath}/${requestId}/upload-decision`}>Back</Link>
@@ -42,13 +43,18 @@ export const FirDocumentTypesPage: React.FC = () => {
       ? narrowToRequested(CPO_FIR_CATEGORY_GROUPS)
       : S37_FIR_CATEGORY_GROUPS;
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!selected.length) {
       setError(FIR_MESSAGES.DOCUMENT_TYPE_REQUIRED);
       return;
     }
-    saveSelectedCategories(selected);
+    try {
+      await saveFurtherInformationUploadChoice(applicationId, requestId, true, selected);
+    } catch {
+      setError(FIR_MESSAGES.UPLOAD_CHOICE_FAILED);
+      return;
+    }
     navigate(`${requestPath}/${requestId}/provide-documents`);
   };
 
