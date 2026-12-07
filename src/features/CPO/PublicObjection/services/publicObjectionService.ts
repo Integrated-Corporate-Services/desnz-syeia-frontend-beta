@@ -6,6 +6,7 @@ import type {
   ObjectionAction,
   ObjectionFieldError,
   ObjectionJourney,
+  ObjectionJourneyResponse,
   ObjectionSubmission,
   ObjectorType,
   WithdrawableObjections,
@@ -79,7 +80,7 @@ const withCsrf = async (request: (csrfHeaders: Record<string, string>) => Promis
   return request(getCsrfHeaders());
 };
 
-const send = async <T = ObjectionJourney>(method: 'POST' | 'PUT' | 'DELETE', path: string, body: Record<string, unknown> = {}) =>
+const send = async <T = ObjectionJourney>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body: Record<string, unknown> = {}) =>
   readJourney<T>(await withCsrf((csrfHeaders) => call(endpoint(path), {
     method,
     credentials: 'include',
@@ -101,21 +102,42 @@ const sendFile = async (file: File) =>
     body: file,
   })));
 
+/** GET /journey also carries the last submit and withdrawal; a response without a revision has no journey in progress. */
+const readResponse = () => read<ObjectionJourneyResponse>(endpoint());
+
+const requireJourney = (response: ObjectionJourneyResponse): ObjectionJourney => {
+  if (!response.revision) throw new ObjectionJourneyMissing();
+  return response as ObjectionJourney;
+};
+
+const requireOutcome = (outcome: ObjectionSubmission | null | undefined): ObjectionSubmission => {
+  if (!outcome) throw new ObjectionJourneyMissing();
+  return outcome;
+};
+
+/** Saves the answers in the body (PATCH /journey); the journey comes back with a new revision. */
+const saveAnswers = (answers: Record<string, unknown>) => send('PATCH', '', answers);
+
+const requireWithdrawable = (journey: ObjectionJourney): WithdrawableObjections => {
+  if (!journey.withdrawable) throw new ObjectionJourneyMissing();
+  return journey.withdrawable;
+};
+
 export const publicObjectionService = {
-  get: () => read(endpoint()),
+  get: async () => requireJourney(await readResponse()),
   start: (reference: string) => send('POST', '', { reference }),
-  chooseAction: (action: ObjectionAction | null) => send('PUT', '/action', { action }),
-  saveFullName: (fullName: string) => send('PUT', '/full-name', { fullName }),
-  saveEmail: (email: string) => send('PUT', '/email', { email }),
-  verifySecurityCode: (securityCode: string) => send('POST', '/security-code', { securityCode }),
-  resendSecurityCode: () => send('POST', '/security-code/resend'),
+  chooseAction: (action: ObjectionAction | null) => saveAnswers({ action }),
+  saveFullName: (fullName: string) => saveAnswers({ fullName }),
+  saveEmail: (email: string) => send('POST', '/security-code', { email }),
+  verifySecurityCode: (securityCode: string) => send('POST', '/security-code/verify', { securityCode }),
+  resendSecurityCode: () => send('POST', '/security-code'),
   searchAddress: (postcode: string, property: string) => send('POST', '/address/search', { postcode, property }),
-  selectAddress: (addressId: string) => send('PUT', '/address/select', { addressId }),
+  selectAddress: (addressId: string) => saveAnswers({ addressId }),
   saveAddress: (address: { addressLine1: string; addressLine2: string; town: string; county: string; postcode: string }) =>
-    send('PUT', '/address', address),
+    saveAnswers({ address }),
   chooseObjectorType: (objectorType: ObjectorType | null, objectorOrganisationName?: string) =>
-    send('PUT', '/objector-type', { objectorType, ...(objectorOrganisationName !== undefined ? { objectorOrganisationName } : {}) }),
-  saveObjectionDetails: (objectionDetails: string) => send('PUT', '/objection', { objectionDetails }),
+    saveAnswers({ objectorType, ...(objectorOrganisationName !== undefined ? { objectorOrganisationName } : {}) }),
+  saveObjectionDetails: (objectionDetails: string) => saveAnswers({ objectionDetails }),
   uploadDocument: async (file: File) => {
     if (file.size > DOCUMENT_MAX_BYTES) {
       throw new ObjectionFieldErrors([{ field: 'document', message: OBJECTION_MESSAGES.DOCUMENT_TOO_LARGE }]);
@@ -125,14 +147,14 @@ export const publicObjectionService = {
   removeDocument: (fileId: string) => send('DELETE', `/documents/${encodeURIComponent(fileId)}`),
   /** Download of a document uploaded in this journey; the backend only serves files of this session's journey. */
   documentDownloadUrl: (fileId: string) => endpoint(`/documents/${encodeURIComponent(fileId)}/download`),
-  saveObjectorNames: (objectorNames: string[]) => send('PUT', '/objector-names', { objectorNames }),
+  saveObjectorNames: (objectorNames: string[]) => saveAnswers({ objectorNames }),
   /** `revision` is the journey the user checked, so the backend can refuse answers changed since then. */
   submit: (revision: string) => send<ObjectionSubmission>('POST', '/submit', { revision }),
-  getSubmission: () => read<ObjectionSubmission>(buildBackendUrl(`${BASE_PATH}/submitted`)),
-  getWithdrawable: () => read<WithdrawableObjections>(endpoint('/withdrawable')),
-  selectForWithdrawal: (objectionIds: string[], reason: string) =>
-    send<{ selected: string[]; reason: string }>('PUT', '/withdraw-selection', { objectionIds, reason }),
-  /** `objectionIds` are the objections the confirm page showed; the backend withdraws only if they are still the selection. */
-  withdraw: (confirmed: boolean, objectionIds: string[]) => send<ObjectionSubmission>('POST', '/withdraw', { confirmed, objectionIds }),
-  getWithdrawn: () => read<ObjectionSubmission>(buildBackendUrl(`${BASE_PATH}/withdrawn`)),
+  getSubmission: async () => requireOutcome((await readResponse()).submitted),
+  getWithdrawable: async () => requireWithdrawable(requireJourney(await readResponse())),
+  selectForWithdrawal: async (objectorIds: string[], reason: string) =>
+    requireWithdrawable(await saveAnswers({ withdrawal: { objectorIds, reason } })),
+  /** `objectorIds` are the objectors the confirm page showed; the backend withdraws only if they are still the selection. */
+  withdraw: (confirmed: boolean, objectorIds: string[]) => send<ObjectionSubmission>('POST', '/withdraw', { confirmed, objectorIds }),
+  getWithdrawn: async () => requireOutcome((await readResponse()).withdrawn),
 };

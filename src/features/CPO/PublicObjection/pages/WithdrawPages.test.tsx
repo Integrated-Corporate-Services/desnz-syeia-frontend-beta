@@ -17,7 +17,7 @@ vi.mock('react-router-dom', async () => {
 
 const journey = journeyFixture({ action: 'withdraw', email: 'priya@example.com', emailVerified: true });
 const objection = (id: string, reference: string, objectorName: string): WithdrawableObjection => ({
-  objectionId: id,
+  objectorId: id,
   objectionReference: reference,
   objectorName,
   objectionDetails: 'The route crosses our farm.',
@@ -40,7 +40,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
   describe('WithdrawSelectPage', () => {
     it('lets the user choose from several objections and give one reason (SYEIA-2958 AC1 to AC4)', async () => {
       vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second, third]));
-      const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue({ selected: ['o1', 'o3'], reason: 'Agreed terms.' });
+      const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue(withdrawable([first, second, third], ['o1', 'o3'], 'Agreed terms.'));
       renderPage(<WithdrawSelectPage />);
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Select all objections to be withdrawn' })).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
 
     it('only asks for the reason when there is one objection', async () => {
       vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([third]));
-      const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue({ selected: ['o3'], reason: '' });
+      const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue(withdrawable([first, second, third], ['o3'], ''));
       renderPage(<WithdrawSelectPage />);
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Enter a reason for withdrawal (optional)' })).toBeInTheDocument();
@@ -163,7 +163,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
 
     it('removes an objection from the withdrawal, keeping the reason (SYEIA-2959 AC5)', async () => {
       vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second], ['o1', 'o2'], 'Agreed terms.'));
-      const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue({ selected: ['o2'], reason: 'Agreed terms.' });
+      const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue(withdrawable([first, second, third], ['o2'], 'Agreed terms.'));
       renderPage(<WithdrawConfirmPage />);
 
       fireEvent.click(await screen.findByRole('button', { name: 'Remove OBJ-000108' }));

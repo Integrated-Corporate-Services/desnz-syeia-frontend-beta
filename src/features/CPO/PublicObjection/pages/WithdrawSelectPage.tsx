@@ -27,13 +27,13 @@ const WithdrawSelectPage: React.FC = () => {
   const [typedReason, setTypedReason] = useState<string | null>(null);
   const objections = withdrawable?.objections ?? [];
   const single = objections.length === 1 ? objections[0] : undefined;
-  const selected = single ? [single.objectionId] : picked ?? withdrawable?.selected ?? [];
+  const selected = single ? [single.objectorId] : picked ?? withdrawable?.selected ?? [];
   const reason = typedReason ?? withdrawable?.reason ?? '';
   const selectionError = errorFor(SELECTION_ID);
   const heading = single ? SINGLE_HEADING : HEADING;
 
-  const toggle = (objectionId: string) =>
-    setPicked(selected.includes(objectionId) ? selected.filter((id) => id !== objectionId) : [...selected, objectionId]);
+  const toggle = (objectorId: string) =>
+    setPicked(selected.includes(objectorId) ? selected.filter((id) => id !== objectorId) : [...selected, objectorId]);
 
   const changeReason = (value: string) => {
     setTypedReason(value);
@@ -105,15 +105,15 @@ const WithdrawSelectPage: React.FC = () => {
                   {objections.map((objection, index) => {
                     const id = index === 0 ? SELECTION_ID : `${SELECTION_ID}-${index}`;
                     return (
-                      <div className="govuk-checkboxes__item" key={objection.objectionId}>
+                      <div className="govuk-checkboxes__item" key={objection.objectorId}>
                         <input
                           className="govuk-checkboxes__input"
                           id={id}
                           name={SELECTION_ID}
                           type="checkbox"
-                          value={objection.objectionId}
-                          checked={selected.includes(objection.objectionId)}
-                          onChange={() => { toggle(objection.objectionId); clearError(SELECTION_ID); }}
+                          value={objection.objectorId}
+                          checked={selected.includes(objection.objectorId)}
+                          onChange={() => { toggle(objection.objectorId); clearError(SELECTION_ID); }}
                         />
                         <label className="govuk-label govuk-checkboxes__label" htmlFor={id}>
                           {objection.objectionReference}: {objection.objectorName}
