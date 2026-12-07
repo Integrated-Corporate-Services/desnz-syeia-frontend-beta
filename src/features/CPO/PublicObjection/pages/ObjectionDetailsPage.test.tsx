@@ -34,18 +34,18 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Provide the objection' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Read the guidance on objecting to a CPO (opens in a new tab)' }))
       .toHaveAttribute('target', '_blank');
-    expect(screen.getByText('You have 3,990 characters remaining')).toBeInTheDocument();
+    expect(screen.getByText('You have 4,990 characters remaining')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/check-your-answers'));
     expect(save).toHaveBeenCalledWith('Saved text');
   });
 
-  it('counts characters over the 4,000 limit', async () => {
+  it('counts characters over the 5,000 limit', async () => {
     vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified());
     renderPage(<ObjectionDetailsPage />);
 
-    fireEvent.change(await screen.findByLabelText('Enter the objection'), { target: { value: 'a'.repeat(4002) } });
+    fireEvent.change(await screen.findByLabelText('Enter the objection'), { target: { value: 'a'.repeat(5002) } });
     expect(screen.getByText('You have 2 characters too many')).toHaveClass('govuk-error-message');
   });
 
