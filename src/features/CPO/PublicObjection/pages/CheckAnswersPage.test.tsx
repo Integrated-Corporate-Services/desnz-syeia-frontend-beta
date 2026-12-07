@@ -62,6 +62,24 @@ describe('CheckAnswersPage (SYEIA-2933 / SYEIA-2939)', () => {
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/object-to-a-cpo/your-objection');
   });
 
+  it('says a rejected upload could not be uploaded, without a download link', async () => {
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValue({
+      ...answered,
+      documents: [
+        { fileId: 'f1', fileName: 'objection.pdf', status: 'ready' },
+        { fileId: 'f2', fileName: 'locked.pdf', status: 'rejected' },
+      ],
+    });
+    renderPage(<CheckAnswersPage />);
+
+    await screen.findByRole('heading', { level: 2, name: 'The objection' });
+    const objection = card('The objection');
+    expect(within(objection).getByRole('link', { name: /^objection\.pdf/ })).toBeInTheDocument();
+    expect(within(objection).queryByRole('link', { name: /locked\.pdf/ })).not.toBeInTheDocument();
+    expect(within(objection).getByText('locked.pdf')).toBeInTheDocument();
+    expect(within(objection).getByText('Could not be uploaded')).toHaveClass('govuk-error-message');
+  });
+
   it('shows the organisation name, and no objector names card, for an organisation', async () => {
     vi.spyOn(publicObjectionService, 'get').mockResolvedValue({ ...answered, objectorType: 'organisation', objectorOrganisationName: 'Sanders Co.' });
     renderPage(<CheckAnswersPage />);

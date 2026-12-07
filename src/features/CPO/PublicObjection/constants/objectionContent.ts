@@ -1,4 +1,4 @@
-import type { ObjectorType } from '../types/objectionJourney';
+import type { ObjectionDocumentStatus, ObjectorType } from '../types/objectionJourney';
 
 // Input IDs that each API field error links to from the error summary.
 export const OBJECTION_FIELD_IDS: Record<string, string> = {
@@ -52,6 +52,12 @@ export const WITHDRAWAL_REASON_MAX_LENGTH = 200;
 // and the longest it waits between checks after failures.
 export const DOCUMENT_SCAN_POLL_MS = 3000;
 export const DOCUMENT_SCAN_POLL_MAX_MS = 30000;
+
+// A finished, clean upload shows just its name, as in the design; only these states need words.
+export const DOCUMENT_STATUS_TEXT: Partial<Record<ObjectionDocumentStatus, string>> = {
+  checking: 'Checking for viruses',
+  rejected: 'Could not be uploaded',
+};
 
 // SYEIA-2923 AC5 gives this page; SYEIA-2932 links to it too until the BA confirms otherwise.
 export const OBJECTION_GUIDANCE_URL = 'https://www.gov.uk/government/publications/compulsory-purchase-process-guidance';

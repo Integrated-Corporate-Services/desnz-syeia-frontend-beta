@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { publicObjectionService } from '../services/publicObjectionService';
+import { DOCUMENT_STATUS_TEXT } from '../constants/objectionContent';
 import type { ObjectionDocument } from '../types/objectionJourney';
 import '../../styles/cpo.css';
 import '../../../../styles/Fileupload.css';
@@ -12,12 +13,6 @@ interface ObjectionDocumentsProps {
   onUpload: (files: File[]) => void;
   onRemove: (document: ObjectionDocument) => void;
 }
-
-// A finished, clean upload shows just its name, as in the design; only these states need words.
-const STATUS_TEXT: Partial<Record<ObjectionDocument['status'], string>> = {
-  checking: 'Checking for viruses',
-  rejected: 'Could not be uploaded',
-};
 
 /**
  * SYEIA-2932: uploaded documents with Remove links, and the drop zone for adding more.
@@ -64,9 +59,9 @@ const ObjectionDocuments: React.FC<ObjectionDocumentsProps> = ({ documents, erro
                       {document.fileName}<span className="govuk-visually-hidden"> (opens in a new tab)</span>
                     </a>
                   )}
-                  {STATUS_TEXT[document.status] && (
+                  {DOCUMENT_STATUS_TEXT[document.status] && (
                     <span className={`govuk-task-list__hint${document.status === 'rejected' ? ' govuk-error-message govuk-!-margin-bottom-0' : ''}`}>
-                      {STATUS_TEXT[document.status]}
+                      {DOCUMENT_STATUS_TEXT[document.status]}
                     </span>
                   )}
                 </span>

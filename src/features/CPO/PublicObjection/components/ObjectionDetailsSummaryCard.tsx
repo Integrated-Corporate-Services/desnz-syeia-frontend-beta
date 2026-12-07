@@ -2,18 +2,26 @@ import React from 'react';
 import ObjectionSummaryCard from './ObjectionSummaryCard';
 import { NOT_PROVIDED } from './ObjectionAnswerValues';
 import { publicObjectionService } from '../services/publicObjectionService';
+import { DOCUMENT_STATUS_TEXT } from '../constants/objectionContent';
 import { changeLink, OBJECTION_ROUTES } from '../constants/objectionRoutes';
 import type { ObjectionJourney } from '../types/objectionJourney';
 
-/** Uploaded documents as download links (only this journey's session can download them), or "None". */
+/** Uploaded documents as download links (only this journey's session can download them), or "None". A rejected upload has no link and says why. */
 const DocumentLinks: React.FC<{ documents: ObjectionJourney['documents'] }> = ({ documents }) =>
   documents.length ? (
     <ul className="govuk-list">
       {documents.map((document) => (
         <li key={document.fileId}>
-          <a className="govuk-link" href={publicObjectionService.documentDownloadUrl(document.fileId)} target="_blank" rel="noopener noreferrer">
-            {document.fileName}<span className="govuk-visually-hidden"> (opens in a new tab)</span>
-          </a>
+          {document.status === 'rejected' ? (
+            <>
+              {document.fileName}
+              <span className="govuk-error-message govuk-!-margin-bottom-0">{DOCUMENT_STATUS_TEXT.rejected}</span>
+            </>
+          ) : (
+            <a className="govuk-link" href={publicObjectionService.documentDownloadUrl(document.fileId)} target="_blank" rel="noopener noreferrer">
+              {document.fileName}<span className="govuk-visually-hidden"> (opens in a new tab)</span>
+            </a>
+          )}
         </li>
       ))}
     </ul>
