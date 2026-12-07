@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import PageTitle from '../../../../components/PageTitle';
 import { CPO_BASE_URL, CPO_CASE_TYPE_LABEL } from '../../../../constants/cpo';
 import { getApplicationStatusDisplay } from '../../../../constants/status';
@@ -13,6 +13,7 @@ import { useCpoApplicationId } from '../../CheckAndSubmitApplication/hooks/useCp
 import CpoApplicationAnswers from '../../CheckAndSubmitApplication/components/CpoApplicationAnswers';
 import { useCpoApplicationAnswers } from '../../CheckAndSubmitApplication/hooks/useCpoApplicationAnswers';
 import { useCpoWithdrawalRequest } from '../hooks/useCpoWithdrawalRequest';
+import { objectionsUrl } from '../../ApplicantObjections/constants/applicantObjectionsContent';
 
 const HEADING = 'Application summary';
 
@@ -89,7 +90,7 @@ const CpoApplicationSummaryPage: React.FC = () => {
           <p className="govuk-body">We could not check if a withdrawal has been requested.</p>
           <button className="govuk-button govuk-button--secondary" type="button" onClick={retryWithdrawal}>Check again</button>
         </>}
-        {/* View objections is added once an objections page exists for CPO. */}
+        <p className="govuk-body"><Link className="govuk-link" to={objectionsUrl(applicationId)}>View objections</Link></p>
         <hr className="govuk-section-break govuk-section-break--l govuk-section-break--visible" />
         <CpoApplicationAnswers answers={data} applicationId={applicationId} editable={false}
           onDownloadError={() => setError('Unable to download the document. Try again.')} />
