@@ -39,7 +39,7 @@ export const OBJECTION_MESSAGES = {
   DOCUMENT_TOO_LARGE: 'The selected file must be 25MB or smaller',
 } as const;
 
-export const OBJECTION_DETAILS_MAX_LENGTH = 4000;
+export const OBJECTION_DETAILS_MAX_LENGTH = 5000;
 
 // SYEIA-2932: the backend limit, checked before uploading. The backend closes the connection on a larger
 // file, so the browser would only report a network failure instead of this message.

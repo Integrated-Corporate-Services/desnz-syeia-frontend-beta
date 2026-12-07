@@ -34,23 +34,23 @@ describe('ObjectionSubmittedPage', () => {
       .toHaveAttribute('href', '/object-to-a-cpo');
   });
 
-  it('shows a table of references for several objectors (SYEIA-2934)', async () => {
+  it('shows the one reference and every objector named on the objection (SYEIA-2934)', async () => {
     vi.spyOn(publicObjectionService, 'getSubmission').mockResolvedValue({
       reference: 'CPO00001',
       objections: [
         { objectorName: 'Chuck Sanders Snr', objectionReference: 'OBJ-000108' },
-        { objectorName: 'Chucky Sanders Jnr', objectionReference: 'OBJ-000109' },
+        { objectorName: 'Chucky Sanders Jnr', objectionReference: 'OBJ-000108' },
       ],
     });
     renderPage(<ObjectionSubmittedPage />);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Objections submitted' })).toBeInTheDocument();
-    expect(screen.getByText('Each objector has their own objection reference')).toBeInTheDocument();
+    expect(screen.getByText(/Your objection reference number is/)).toHaveTextContent('Your objection reference number isOBJ-000108');
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     expect(rows.map((row) => row.textContent)).toEqual([
       'ObjectorObjection reference',
       'Chuck Sanders SnrOBJ-000108',
-      'Chucky Sanders JnrOBJ-000109',
+      'Chucky Sanders JnrOBJ-000108',
     ]);
     expect(screen.getByText('You will receive an email to confirm these objections have been submitted.')).toBeInTheDocument();
     expect(screen.getByText('You can withdraw one or more objections at any time before a decision on the CPO is made.')).toBeInTheDocument();

@@ -23,8 +23,8 @@ describe('publicObjectionService', () => {
     await publicObjectionService.saveFullName('Priya Shah');
 
     const [url, init] = fetchSpy.mock.calls[0];
-    expect(String(url)).toContain('/api/cpo/public-objection/journey/full-name');
-    expect(init).toMatchObject({ method: 'PUT', credentials: 'include', body: JSON.stringify({ fullName: 'Priya Shah' }) });
+    expect(String(url)).toMatch(/\/api\/cpo\/public-objection\/journey$/);
+    expect(init).toMatchObject({ method: 'PATCH', credentials: 'include', body: JSON.stringify({ fullName: 'Priya Shah' }) });
     expect((init?.headers as Record<string, string>)['X-CSRF-Token']).toBe('token');
   });
 
@@ -55,6 +55,41 @@ describe('publicObjectionService', () => {
     await expect(publicObjectionService.get()).rejects.toBeInstanceOf(ObjectionJourneyMissing);
   });
 
+  it('reads the journey, the last submit and the last withdrawal from GET /journey', async () => {
+    const submitted = { reference: 'CPO00001', objections: [{ objectorName: 'A', objectionReference: 'OBJ-000108' }] };
+    const fetchSpy = respond(200, { submitted, withdrawn: null });
+
+    await expect(publicObjectionService.getSubmission()).resolves.toEqual(submitted);
+    // Only the result is left once the journey has ended.
+    await expect(publicObjectionService.get()).rejects.toBeInstanceOf(ObjectionJourneyMissing);
+    await expect(publicObjectionService.getWithdrawn()).rejects.toBeInstanceOf(ObjectionJourneyMissing);
+    expect(fetchSpy.mock.calls.every(([url]) => String(url).endsWith('/api/cpo/public-objection/journey'))).toBe(true);
+  });
+
+  it('reads the withdrawable objectors with the journey and saves the selection as an answer', async () => {
+    const withdrawable = { objections: [], selected: ['ob-1'], reason: 'Agreed' };
+    const fetchSpy = respond(200, { revision: 'r1', reference: 'CPO00001', withdrawable, submitted: null, withdrawn: null });
+
+    await expect(publicObjectionService.getWithdrawable()).resolves.toEqual(withdrawable);
+    await expect(publicObjectionService.selectForWithdrawal(['ob-1'], 'Agreed')).resolves.toEqual(withdrawable);
+    expect(fetchSpy.mock.calls[1][1]).toMatchObject({
+      method: 'PATCH',
+      body: JSON.stringify({ withdrawal: { objectorIds: ['ob-1'], reason: 'Agreed' } }),
+    });
+  });
+
+  it('sends the security code to a new email, again to the saved email, and checks it', async () => {
+    const fetchSpy = respond(200, { revision: 'r1' });
+    await publicObjectionService.saveEmail('priya@example.com');
+    await publicObjectionService.resendSecurityCode();
+    await publicObjectionService.verifySecurityCode('482916');
+    expect(String(fetchSpy.mock.calls[0][0])).toMatch(/\/journey\/security-code$/);
+    expect(fetchSpy.mock.calls[0][1]?.body).toBe(JSON.stringify({ email: 'priya@example.com' }));
+    expect(String(fetchSpy.mock.calls[1][0])).toMatch(/\/journey\/security-code$/);
+    expect(fetchSpy.mock.calls[1][1]?.body).toBe(JSON.stringify({}));
+    expect(String(fetchSpy.mock.calls[2][0])).toMatch(/\/journey\/security-code\/verify$/);
+  });
+
   it('fetches a new CSRF token after a 403 and tries once more, for answers and files', async () => {
     vi.mocked(fetchCsrfToken).mockImplementation(async () => {
       csrfToken = 'fresh-token';
@@ -83,12 +118,12 @@ describe('publicObjectionService', () => {
     await expect(publicObjectionService.saveFullName('Priya Shah')).rejects.toThrow('Sorry, there is a problem with the service. Try again later.');
   });
 
-  it('sends the checked revision with the submit, and the shown objections with the withdrawal', async () => {
+  it('sends the checked revision with the submit, and the shown objectors with the withdrawal', async () => {
     const fetchSpy = respond(200, { reference: 'CPO00001', objections: [] });
     await publicObjectionService.submit('revision-1');
     await publicObjectionService.withdraw(true, ['o1', 'o2']);
     expect(fetchSpy.mock.calls[0][1]?.body).toBe(JSON.stringify({ revision: 'revision-1' }));
-    expect(fetchSpy.mock.calls[1][1]?.body).toBe(JSON.stringify({ confirmed: true, objectionIds: ['o1', 'o2'] }));
+    expect(fetchSpy.mock.calls[1][1]?.body).toBe(JSON.stringify({ confirmed: true, objectorIds: ['o1', 'o2'] }));
   });
 
   it('explains rate limiting and hides other server errors', async () => {

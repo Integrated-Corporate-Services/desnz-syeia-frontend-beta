@@ -7,7 +7,7 @@ import { OBJECTION_MESSAGES } from '../constants/objectionContent';
 import { ObjectionJourneyMissing, publicObjectionService } from '../services/publicObjectionService';
 import type { ObjectionSubmission } from '../types/objectionJourney';
 
-// Approved copy: SYEIA-2942 (one objection) and SYEIA-2934 (one objection per objector).
+// Approved copy: SYEIA-2942 (one objector) and SYEIA-2934 (several objectors named on the objection).
 const COPY = {
   single: {
     title: 'Objection submitted',
@@ -25,7 +25,7 @@ const COPY = {
   },
 };
 
-/** SYEIA-2942 / SYEIA-2934: confirmation with the objection reference(s) and what happens next. */
+/** SYEIA-2942 / SYEIA-2934: confirmation with the objection reference, the objectors named on it, and what happens next. */
 const ObjectionSubmittedPage: React.FC = () => {
   const navigate = useNavigate();
   const [submission, setSubmission] = useState<ObjectionSubmission | null>(null);
@@ -57,9 +57,8 @@ const ObjectionSubmittedPage: React.FC = () => {
           <div className="govuk-panel govuk-panel--confirmation govuk-!-margin-top-6">
             <h1 className="govuk-panel__title">{copy.title}</h1>
             <div className="govuk-panel__body">
-              {multiple ? 'Each objector has their own objection reference' : (
-                <>Your objection reference number is<br />{submission.objections[0]?.objectionReference}</>
-              )}
+              {/* One objection, with one reference shared by everyone it is made for. */}
+              <>Your objection reference number is<br />{submission.objections[0]?.objectionReference}</>
             </div>
           </div>
           {multiple && <ObjectionReferencesTable objections={submission.objections} />}

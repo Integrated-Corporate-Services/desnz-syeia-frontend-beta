@@ -39,6 +39,8 @@ export interface ObjectionJourney {
   objectionDetails: string;
   documents: ObjectionDocument[];
   objectorNames: string[];
+  /** Only once someone withdrawing has verified their email (SYEIA-2943). */
+  withdrawable?: WithdrawableObjections;
 }
 
 export interface ObjectionFieldError {
@@ -59,18 +61,27 @@ export interface ObjectionSubmission {
   objections: SubmittedObjection[];
 }
 
-/** An objection the verified email address can withdraw (SYEIA-2943 / SYEIA-2946). */
+/** A named objector the verified email address can withdraw, with the objection they are on (SYEIA-2943 / SYEIA-2946). */
 export interface WithdrawableObjection {
-  objectionId: string;
+  objectorId: string;
   objectionReference: string;
   objectorName: string;
   objectionDetails: string;
   documentNames: string[];
 }
 
-/** The objections the verified email can withdraw, which ones are chosen, and the reason given (SYEIA-2958). */
+/** The objectors the verified email can withdraw, which ones are chosen, and the reason given (SYEIA-2958). */
 export interface WithdrawableObjections {
   objections: WithdrawableObjection[];
   selected: string[];
   reason: string;
 }
+
+/**
+ * GET /journey: the journey in progress (when there is one) and the result of the last submit and withdrawal
+ * in this session, for the confirmation pages.
+ */
+export type ObjectionJourneyResponse = Partial<ObjectionJourney> & {
+  submitted: ObjectionSubmission | null;
+  withdrawn: ObjectionSubmission | null;
+};
