@@ -82,10 +82,15 @@ export const FIR_CATEGORY_GROUPS = [
 
 export const FIR_MESSAGES = {
   REQUEST_LOAD_FAILED: 'The further information request could not be loaded.',
-  UPLOAD_CHOICE_REQUIRED: 'Select whether you are uploading documents.',
-  DOCUMENT_TYPE_REQUIRED: 'Select at least one type of document.',
+  UPLOAD_CHOICE_REQUIRED: 'You must select an option',
+  UPLOAD_CHOICE_FAILED: 'Your answer could not be saved. Try again shortly.',
+  DOCUMENT_TYPE_REQUIRED: 'You must select at least one type of document',
   RESPONSE_REQUIRED: 'You must provide the information requested',
   RESPONSE_FAILED: 'The information could not be submitted. Try again shortly.',
+  // Same wording as the NWL / S37 document upload pages
+  SCAN_IN_PROGRESS: 'File scan is in progress. Wait for the scan to finish before continuing.',
+  SECTION_DOCUMENT_REQUIRED: (sectionName: string) => `Upload at least one document for ${sectionName}`,
+  SCAN_FAILED: (filename: string) => `${filename} could not be checked for viruses. Delete it and upload it again.`,
 } as const;
 
 // NWL and TL applications share the same application team mailbox
