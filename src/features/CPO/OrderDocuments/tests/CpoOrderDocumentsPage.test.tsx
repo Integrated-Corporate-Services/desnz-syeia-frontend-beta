@@ -62,7 +62,6 @@ describe('CPO order documents journey', () => {
     renderStep();
     await ready();
     expect(screen.getByText(/Form 1 applies because/)).toBeInTheDocument();
-    expect(screen.getByText('Upload them as separate files.')).toBeInTheDocument();
   });
   it('does not guess a form number when special land is included', async () => {
     stored.orderDetails.includesSpecialLand = true;
@@ -109,13 +108,11 @@ describe('CPO order documents journey', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('contains a virus'));
     expect(navigateMock).not.toHaveBeenCalled();
   });
-  it('saves unfinished uploads for later without completing them', async () => {
+  it('does not show Save for later', async () => {
     stored.documents = [];
     renderStep();
     await ready();
-    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/application-dashboard'));
-    expect(cpoOrderDocumentsService.save).toHaveBeenCalledWith('application-id', 'order', true, null);
+    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
   });
   it('returns a changed document group directly to review', async () => {
     renderStep('maps', '?from=check');
@@ -124,15 +121,23 @@ describe('CPO order documents journey', () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/order-documents/check'));
   });
   it('preserves the full application return path while checking changed documents', async () => {
-    renderStep('maps', '?from=application-review'); await ready();
+    renderStep('maps', '?from=check-and-submit'); await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/order-documents/check?from=application-review'));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/order-documents/check?from=check-and-submit'));
   });
   it('returns confirmed documents to the full application review', async () => {
-    renderStep('check', '?from=application-review'); await ready();
-    expect(screen.getByRole('link', { name: 'Change the order documents' })).toHaveAttribute('href', '/cpo/application-id/order-documents/order?from=application-review');
+    renderStep('check', '?from=check-and-submit'); await ready();
+    expect(screen.getByRole('link', { name: 'Change the order documents' })).toHaveAttribute('href', '/cpo/application-id/order-documents/order?from=check-and-submit');
     fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/check-and-submit'));
+  });
+  it('links Back on the check page to the full application review when opened from it', async () => {
+    renderStep('check', '?from=check-and-submit'); await ready();
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/cpo/application-id/check-and-submit');
+  });
+  it('links Back on the check page to the last document step in the section journey', async () => {
+    renderStep('check'); await ready();
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/cpo/application-id/order-documents/additional');
   });
   it('reviews three document groups with downloadable files and Change links', async () => {
     renderStep('check');

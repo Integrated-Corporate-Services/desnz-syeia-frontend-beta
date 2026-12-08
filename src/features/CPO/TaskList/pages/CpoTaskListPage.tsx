@@ -46,7 +46,7 @@ const CpoTaskListPage: React.FC = () => {
             </>}
           </div>
         </div>
-        <div className="govuk-grid-row">
+        <div className="govuk-grid-row govuk-!-margin-top-6">
           <div className="govuk-grid-column-two-thirds">
             <button
               className="govuk-button govuk-button--warning"

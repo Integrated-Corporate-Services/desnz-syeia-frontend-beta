@@ -27,7 +27,7 @@ const CpoOrderDetailsPage: React.FC<Props> = ({ fixedStep }) => {
   const step: OrderStep = fixedStep ?? (ORDER_STEPS.includes(orderStep as OrderStep) ? orderStep as OrderStep : 'name');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const fromApplicationReview = searchParams.get('from') === 'application-review';
+  const fromApplicationReview = searchParams.get('from') === 'check-and-submit';
   const fromOrderDocuments = searchParams.get('from') === 'order-documents';
   const fromCheck = searchParams.get('from') === 'check' || fromApplicationReview;
   const editId = searchParams.get('edit');
@@ -46,10 +46,12 @@ const CpoOrderDetailsPage: React.FC<Props> = ({ fixedStep }) => {
     ? `You have added ${details.relatedApplications.length} related application${details.relatedApplications.length === 1 ? '' : 's'}`
     : COPY[step].heading;
 
-  const documentsUrl = `${CPO_BASE_URL}/${applicationId}/order-documents${searchParams.get('return') === 'application-review' ? '?from=application-review' : ''}`;
-  const backUrl = fromOrderDocuments ? documentsUrl : fromCheck && step !== 'check' ? `${base}/check${fromApplicationReview ? '?from=application-review' : ''}`
-    : step === 'purpose' ? base : step === 'check' ? `${base}/purpose${fromApplicationReview ? '?from=application-review' : ''}`
-      : `${CPO_BASE_URL}/${applicationId}/task-list`;
+  const documentsUrl = `${CPO_BASE_URL}/${applicationId}/order-documents${searchParams.get('return') === 'check-and-submit' ? '?from=check-and-submit' : ''}`;
+  const backUrl = fromOrderDocuments ? documentsUrl
+    : step === 'check' && fromApplicationReview ? `${CPO_BASE_URL}/${applicationId}/check-and-submit`
+      : fromCheck && step !== 'check' ? `${base}/check${fromApplicationReview ? '?from=check-and-submit' : ''}`
+        : step === 'purpose' ? base : step === 'check' ? `${base}/purpose`
+          : `${CPO_BASE_URL}/${applicationId}/task-list`;
 
   useBreadcrumb(<Link className="govuk-back-link" to={backUrl}>Back</Link>);
 
@@ -88,7 +90,7 @@ const CpoOrderDetailsPage: React.FC<Props> = ({ fixedStep }) => {
   const update = (changes: Partial<OrderDetails>) => setDetails((current) => ({ ...current, ...changes }));
   const errorFor = (id: string) => errors.find((error) => error.id === id)?.message;
   const inlineError = (id: string) => errorFor(id) && <p className="govuk-error-message" id={`${id}-error`}><span className="govuk-visually-hidden">Error:</span> {errorFor(id)}</p>;
-  const changeUrl = (target: OrderStep) => `${base}/${target}?from=${fromApplicationReview ? 'application-review' : 'check'}`;
+  const changeUrl = (target: OrderStep) => `${base}/${target}?from=${fromApplicationReview ? 'check-and-submit' : 'check'}`;
 
   const choices = (id: string, value: boolean | null, onChange: (answer: boolean) => void, title: string, visibleLegend = false) => (
     <div className={`govuk-form-group${errorFor(`${id}-yes`) ? ' govuk-form-group--error' : ''}`}>
@@ -115,8 +117,8 @@ const CpoOrderDetailsPage: React.FC<Props> = ({ fixedStep }) => {
   );
 
   const validate = (): FormError[] => {
-    if ((step === 'name' || step === 'check') && !details.orderName.trim()) return [{ id: step === 'check' ? 'order-heading' : 'orderName', message: 'Enter the title of the order' }];
-    if ((step === 'purpose' || step === 'check') && (!details.purpose.trim() || details.purpose.length > 4000)) return [{ id: step === 'check' ? 'order-heading' : 'purpose', message: details.purpose.length > 4000 ? 'What the order is for must be 4,000 characters or fewer' : 'Enter an explanation of what the order is for' }];
+    if ((step === 'name' || step === 'check') && !details.orderName.trim()) return [{ id: step === 'check' ? 'order-heading' : 'orderName', message: 'Enter the order title' }];
+    if ((step === 'purpose' || step === 'check') && (!details.purpose.trim() || details.purpose.length > 4000)) return [{ id: step === 'check' ? 'order-heading' : 'purpose', message: details.purpose.length > 4000 ? 'What the order is for must be 4,000 characters or fewer' : 'Explain what the order is for' }];
     if (step === 'special-land' && details.includesSpecialLand === null) return [{ id: 'special-land-yes', message: 'Select yes or no for common land, open space or allotment' }];
     if (step === 'exchange-land' && details.exchangeLand === null) return [{ id: 'exchange-land-yes', message: 'Select yes or no for exchange land' }];
     if (step === 'related-applications' && details.hasRelatedApplications === null) return [{ id: 'related-applications-yes', message: 'Select yes or no for related applications' }];
@@ -169,7 +171,7 @@ const CpoOrderDetailsPage: React.FC<Props> = ({ fixedStep }) => {
       if (fromCheck && !['related-applications', 'add-related-application', 'related-applications-list', 'check'].includes(step)) {
         next = step === 'special-land' && result.details.includesSpecialLand === true && result.details.exchangeLand === null ? 'exchange-land' : 'check';
       }
-      const returnQuery = fromApplicationReview ? '?from=application-review' : fromCheck && next !== 'check' ? '?from=check' : '';
+      const returnQuery = fromApplicationReview ? '?from=check-and-submit' : fromCheck && next !== 'check' ? '?from=check' : '';
       navigate(next ? `${base}/${next}${returnQuery}` : `${CPO_BASE_URL}/${applicationId}/${fromApplicationReview ? 'check-and-submit' : 'task-list'}`);
     } catch (error) {
       const fieldId = step === 'name' ? 'orderName' : step === 'purpose' ? 'purpose' : step === 'special-land' ? 'special-land-yes' : step === 'related-applications' ? 'related-applications-yes' : 'order-heading';
@@ -228,17 +230,17 @@ const CpoOrderDetailsPage: React.FC<Props> = ({ fixedStep }) => {
             <dl className="govuk-summary-list">{details.relatedApplications.map((entry) => <div className="govuk-summary-list__row" key={entry.id}>
               <dt className="govuk-summary-list__key">{entry.type === 'OTHER' ? entry.otherType || 'Other' : RELATED_TYPE_LABELS[entry.type]}</dt>
               <dd className="govuk-summary-list__value">{[entry.reference, entry.siteAddress, entry.relationship].filter(Boolean).join(' - ') || 'Not answered'}</dd>
-              <dd className="govuk-summary-list__actions"><Link className="govuk-link" to={`${base}/add-related-application?edit=${entry.id}${fromCheck ? `&from=${fromApplicationReview ? 'application-review' : 'check'}` : ''}`}>Change<span className="govuk-visually-hidden"> related application {entry.reference || entry.type}</span></Link></dd>
+              <dd className="govuk-summary-list__actions"><Link className="govuk-link" to={`${base}/add-related-application?edit=${entry.id}${fromCheck ? `&from=${fromApplicationReview ? 'check-and-submit' : 'check'}` : ''}`}>Change<span className="govuk-visually-hidden"> related application {entry.reference || entry.type}</span></Link></dd>
             </div>)}</dl>
             {choices('add-another', addAnother, setAddAnother, 'Do you need to add another related application?', true)}
           </>}
           {step === 'check' && <>
             <dl className="govuk-summary-list">
-              {summaryRow('Enter the title of the order', details.orderName || 'Not answered', 'name')}
-              {summaryRow('Enter an explanation of what the order is for', details.purpose || 'Not answered', 'purpose')}
+              {summaryRow('Enter the order title', details.orderName || 'Not answered', 'name')}
+              {summaryRow('Explain what the order is for', details.purpose || 'Not answered', 'purpose')}
             </dl>
           </>}
-          <div className="govuk-button-group govuk-!-margin-top-6"><button className="govuk-button" type="submit">Save and continue</button><button className="govuk-button govuk-button--secondary" type="button" onClick={() => void save(true)}>Save for later</button></div>
+          <div className="govuk-button-group govuk-!-margin-top-6"><button className="govuk-button" type="submit">Save and continue</button>{/* SYEIA-2918: Save for later hidden until functionality is built. Uncomment to restore. */}{/* <button className="govuk-button govuk-button--secondary" type="button" onClick={() => void save(true)}>Save for later</button> */}</div>
         </fieldset>
       </form>
       {saving && <p className="govuk-body" role="status">Saving order details...</p>}

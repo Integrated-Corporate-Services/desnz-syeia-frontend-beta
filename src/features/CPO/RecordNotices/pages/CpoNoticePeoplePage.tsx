@@ -25,7 +25,7 @@ type FormError = { id: string; message: string };
 const CpoNoticePeoplePage: React.FC = () => {
   const applicationId = useCpoApplicationId();
   const [searchParams] = useSearchParams();
-  const fromApplicationReview = searchParams.get('from') === 'application-review';
+  const fromApplicationReview = searchParams.get('from') === 'check-and-submit';
   const navigate = useNavigate();
   const location = useLocation();
   const legacyRequirements = location.pathname.endsWith('/notice-requirements');
@@ -53,7 +53,7 @@ const CpoNoticePeoplePage: React.FC = () => {
     if (legacyRequirements) navigate(`${base}/requirements${location.search}`, { replace: true });
   }, [legacyRequirements, base, location.search, navigate]);
   const backUrl = searchParams.get('from') === 'check' || fromApplicationReview
-    ? `${base}/check${fromApplicationReview ? '?from=application-review' : ''}`
+    ? `${base}/check${fromApplicationReview ? '?from=check-and-submit' : ''}`
     : step === 'requirements' ? `${CPO_BASE_URL}/${applicationId}/task-list` : `${base}/${step === 'website' ? 'online' : NOTICE_STEPS[NOTICE_STEPS.indexOf(step) - 1]}`;
   useEffect(() => {
     let active = true;
@@ -115,7 +115,7 @@ const CpoNoticePeoplePage: React.FC = () => {
       setData({ ...result }); setAnswer(nextAnswer);
       if (saveForLater) { navigate('/application-dashboard'); return; }
       if (step === 'check') navigate(`${CPO_BASE_URL}/${applicationId}/${fromApplicationReview ? 'check-and-submit' : 'task-list'}`);
-      else navigate(`${base}/${searchParams.get('from') === 'check' || fromApplicationReview ? 'check' : step === 'website' ? 'site' : NOTICE_STEPS[NOTICE_STEPS.indexOf(step) + 1]}${fromApplicationReview ? '?from=application-review' : ''}`);
+      else navigate(`${base}/${searchParams.get('from') === 'check' || fromApplicationReview ? 'check' : step === 'website' ? 'site' : NOTICE_STEPS[NOTICE_STEPS.indexOf(step) + 1]}${fromApplicationReview ? '?from=check-and-submit' : ''}`);
     } catch (failure) { const message = failure instanceof Error ? failure.message : 'Unable to save your publicity record. Try again.'; setErrors([{ id: noticeErrorField(step, message, !!category), message }]); }
     finally { setSaving(false); }
   };
@@ -124,7 +124,7 @@ const CpoNoticePeoplePage: React.FC = () => {
     {errorFor('notice-location') && <p className="govuk-error-message" id="notice-location-error">{errorFor('notice-location')}</p>}
     <input className={`govuk-input${errorFor('notice-location') ? ' govuk-input--error' : ''}`} id="notice-location" type={key === 'url' ? 'url' : 'text'} maxLength={key === 'url' ? 2000 : 1000} aria-describedby={errorFor('notice-location') ? 'notice-location-error' : undefined} value={answer[key] || ''} onChange={(event) => update(key, event.target.value)} />
   </div>;
-  const dateInput = (key: 'from' | 'until' | 'liveDate' | 'completionDate' | 'firstDate' | 'secondDate', label: string, example?: string) => <DateInput id={key} label={label} example={example} value={answer[key]} onChange={(value) => update(key, value)} error={errorFor(`${key}-day`)} />;
+  const dateInput = (key: 'from' | 'until' | 'liveDate' | 'completionDate' | 'firstDate' | 'secondDate', label: string, example?: string, hintClassName?: string) => <DateInput id={key} label={label} example={example} value={answer[key]} onChange={(value) => update(key, value)} error={errorFor(`${key}-day`)} hintClassName={hintClassName} />;
   const removeDocument = async (documentId: string, fileId: string) => {
     if (blocked) return;
     setSaving(true); setErrors([]);
@@ -237,15 +237,15 @@ const CpoNoticePeoplePage: React.FC = () => {
               onDeleteFile={(id) => { setData((current) => ({ ...current, documents: current.documents.filter((file) => file.file_id !== id) })); setAnswer((current) => ({ ...current, evidence: (current.evidence || []).filter((item) => item.fileId !== id) })); }}
               onValidationErrors={(messages) => { setFileErrors(messages); setErrors(messages.map((message) => ({ id: 'file-upload-input', message }))); }} />
           </>}
-          {step === 'newspapers' ? <>{dateInput('firstDate', 'First date it appeared')}{dateInput('secondDate', 'Second date it appeared', '3 4 2026')}</> : dateInput('completionDate', step === 'site' ? 'Enter the date you displayed the most recent notice' : 'Enter the date the last person was served a notice (optional)')}
+          {step === 'newspapers' ? <>{dateInput('firstDate', 'First date it appeared')}{dateInput('secondDate', 'Second date it appeared', '3 4 2026')}</> : dateInput('completionDate', step === 'site' ? 'Enter the date you displayed the most recent notice' : 'Enter the date the last person was served a notice (optional)', undefined, 'govuk-!-margin-bottom-6')}
         </>}
         {step === 'check' && <>
           <dl className="govuk-summary-list">
-            {inspectionAddresses(data.record.inspection).map((address, index) => <div className="govuk-summary-list__row" key={address.id}><dt className="govuk-summary-list__key">Inspection address {index + 1}</dt><dd className="govuk-summary-list__value" style={{ overflowWrap: 'anywhere' }}>{inspectionAddressText(address)}<br />Available from {noticeDateText(address.from)}</dd><dd className="govuk-summary-list__actions"><Link className="govuk-link" to={`${base}/inspection?from=${fromApplicationReview ? 'application-review' : 'check'}`}>Change<span className="govuk-visually-hidden"> inspection address {index + 1}</span></Link></dd></div>)}
-            {NOTICE_STEPS.filter(target => !['check', 'requirements', 'inspection'].includes(target)).map(target => <div className="govuk-summary-list__row" key={target}><dt className="govuk-summary-list__key">{NOTICE_LABELS[target]}</dt><dd className="govuk-summary-list__value" style={{ overflowWrap: 'anywhere' }}>{reviewValue(target)}</dd><dd className="govuk-summary-list__actions"><Link className="govuk-link" to={`${base}/${target}?from=${fromApplicationReview ? 'application-review' : 'check'}`}>Change<span className="govuk-visually-hidden"> {NOTICE_LABELS[target]?.toLowerCase()}</span></Link></dd></div>)}
+            {inspectionAddresses(data.record.inspection).map((address, index) => <div className="govuk-summary-list__row" key={address.id}><dt className="govuk-summary-list__key">Inspection address {index + 1}</dt><dd className="govuk-summary-list__value" style={{ overflowWrap: 'anywhere' }}>{inspectionAddressText(address)}<br />Available from {noticeDateText(address.from)}</dd><dd className="govuk-summary-list__actions"><Link className="govuk-link" to={`${base}/inspection?from=${fromApplicationReview ? 'check-and-submit' : 'check'}`}>Change<span className="govuk-visually-hidden"> inspection address {index + 1}</span></Link></dd></div>)}
+            {NOTICE_STEPS.filter(target => !['check', 'requirements', 'inspection'].includes(target)).map(target => <div className="govuk-summary-list__row" key={target}><dt className="govuk-summary-list__key">{NOTICE_LABELS[target]}</dt><dd className="govuk-summary-list__value" style={{ overflowWrap: 'anywhere' }}>{reviewValue(target)}</dd><dd className="govuk-summary-list__actions"><Link className="govuk-link" to={`${base}/${target}?from=${fromApplicationReview ? 'check-and-submit' : 'check'}`}>Change<span className="govuk-visually-hidden"> {NOTICE_LABELS[target]?.toLowerCase()}</span></Link></dd></div>)}
           </dl>
         </>}
-        {editable && <div className="govuk-button-group"><button className="govuk-button" type="submit">Save and continue</button><button className="govuk-button govuk-button--secondary" type="button" onClick={() => void submit(true)}>Save for later</button></div>}
+        {editable && <div className="govuk-button-group"><button className="govuk-button" type="submit">Save and continue</button>{/* SYEIA-2918: Save for later hidden until functionality is built. Uncomment to restore. */}{/* <button className="govuk-button govuk-button--secondary" type="button" onClick={() => void submit(true)}>Save for later</button> */}</div>}
       </fieldset></form>
       {saving && <p className="govuk-body" role="status">Saving publicity record...</p>}
     </div></div></div>

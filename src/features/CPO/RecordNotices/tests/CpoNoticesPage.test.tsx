@@ -29,7 +29,6 @@ const renderStep = (step: string, query = '') => render(<BreadcrumbProvider><Mem
   <Route path="/cpo/:applicationId/record-notices/:noticeStep" element={<CpoNoticesPage />} />
 </Routes></MemoryRouter></BreadcrumbProvider>);
 const ready = () => waitFor(() => expect(screen.getByRole('button', { name: 'Save and continue' })).toBeEnabled());
-const readyLater = () => waitFor(() => expect(screen.getByRole('button', { name: 'Save for later' })).toBeEnabled());
 const setDate = (id: string, day = '7', month = '10', year = '2026') => {
   for (const [part, value] of [['day', day], ['month', month], ['year', year]]) fireEvent.change(document.getElementById(`${id}-${part}`)!, { target: { value } });
 };
@@ -55,19 +54,23 @@ describe('CPO notices journey', () => {
     await waitFor(() => expect(cpoNoticesService.save).toHaveBeenCalledWith('app', 'requirements', { format: 'reference', acknowledged: true }, false));
     expect(navigate).toHaveBeenCalledWith('/cpo/app/record-notices/inspection');
   });
+  it('links to the 2004 regulations schedule and the 2024 amendment', async () => {
+    renderStep('requirements'); await ready();
+    expect(screen.getByRole('link', { name: 'The Compulsory Purchase of Land Regulations 2004 (opens in a new tab)' })).toHaveAttribute('href', 'https://www.legislation.gov.uk/uksi/2004/2595/schedule/made');
+    expect(screen.getByRole('link', { name: 'as amended in 2024 (opens in a new tab)' })).toHaveAttribute('href', 'https://www.legislation.gov.uk/uksi/2024/473/schedule/made');
+  });
   it('opens the single task at notice requirements', async () => {
     renderStep(''); await ready();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('What your public notices must include');
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/cpo/app/task-list');
   });
   it('redirects a legacy requirements URL into the combined journey', async () => {
-    renderStep('legacy', '?from=application-review'); await ready();
-    expect(navigate).toHaveBeenCalledWith('/cpo/app/record-notices/requirements?from=application-review', { replace: true });
+    renderStep('legacy', '?from=check-and-submit'); await ready();
+    expect(navigate).toHaveBeenCalledWith('/cpo/app/record-notices/requirements?from=check-and-submit', { replace: true });
   });
-  it('preserves requirements acknowledgement when saving for later', async () => {
+  it('does not show Save for later on the notice requirements step', async () => {
     renderStep('requirements'); await ready();
-    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
-    await waitFor(() => expect(cpoNoticesService.save).toHaveBeenCalledWith('app', 'requirements', { format: 'reference', acknowledged: true }, true));
+    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
   });
   it('returns a changed requirement acknowledgement to combined review', async () => {
     renderStep('requirements', '?from=check'); await ready();
@@ -89,11 +92,17 @@ describe('CPO notices journey', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
     await waitFor(() => expect(cpoNoticesService.save).toHaveBeenCalledWith('app', 'website', expect.objectContaining({ liveDate: '2026-10-14' }), false));
   });
-  it('saves partial forms for later without completing the section', async () => {
+  it('rejects a site notice date in the future without saving', async () => {
+    renderStep('site'); await ready(); setDate('completionDate', '1', '1', '2099');
+    fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+    expect(await screen.findAllByText('Date the site notices were displayed cannot be in the future')).not.toHaveLength(0);
+    expect(cpoNoticesService.save).not.toHaveBeenCalled();
+  });
+  it('does not show Save for later on an incomplete inspection list', async () => {
     stored.record.inspection = { format: 'reference', addresses: [] };
-    renderStep('inspection'); await readyLater(); fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/application-dashboard'));
-    expect(cpoNoticesService.save).toHaveBeenCalledWith('app', 'inspection', expect.objectContaining({ format: 'reference', addresses: [] }), true);
+    renderStep('inspection');
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Record order inspection addresses' })).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
   });
   it('uses immediate uploads without a separate Upload document action', async () => {
     renderStep('newspapers'); await ready();
@@ -116,15 +125,42 @@ describe('CPO notices journey', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app/record-notices/check'));
   });
   it('preserves the application review return path through publicity rechecking', async () => {
-    renderStep('website', '?from=application-review'); await ready();
+    renderStep('website', '?from=check-and-submit'); await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app/record-notices/check?from=application-review'));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app/record-notices/check?from=check-and-submit'));
   });
   it('returns a confirmed publicity review to the whole application', async () => {
-    renderStep('check', '?from=application-review'); await ready();
-    expect(screen.getByRole('link', { name: 'Change enter the website address' })).toHaveAttribute('href', '/cpo/app/record-notices/online?from=application-review');
+    renderStep('check', '?from=check-and-submit'); await ready();
+    expect(screen.getByRole('link', { name: 'Change enter the website address' })).toHaveAttribute('href', '/cpo/app/record-notices/online?from=check-and-submit');
     fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app/check-and-submit'));
+  });
+  it('shows the statement of service label and the last-served date under each file on review', async () => {
+    const doc = (id: string, filename: string) => ({ document_id: `doc-${id}`, file_id: id, filename, category: 'CPO_QUALIFYING_PERSON_NOTICES' });
+    stored.documents = [doc('s1', 'statement-of-service.pdf'), doc('s2', 'second.pdf')] as unknown as NoticesResponse['documents'];
+    stored.record.people = { completionDate: '2026-10-07', evidence: [{ fileId: 's1', date: '2026-10-07' }, { fileId: 's2', date: '2026-10-07' }] };
+    renderStep('check'); await ready();
+    expect(screen.getByText('Upload a statement of service (optional)')).toHaveClass('govuk-summary-list__key');
+    expect(screen.queryByText('Statement of service')).not.toBeInTheDocument();
+    const servedLines = screen.getAllByText('Last notice served 7 October 2026');
+    expect(servedLines).toHaveLength(2);
+    expect(servedLines[0]).toContainElement(screen.getByRole('link', { name: 'statement-of-service.pdf' }));
+    expect(servedLines[1]).toContainElement(screen.getByRole('link', { name: 'second.pdf' }));
+    expect(screen.queryByText(/^Served /)).not.toBeInTheDocument();
+    expect(screen.getByText('Inspection address 1')).toHaveClass('cpo-notice-check__key--nowrap');
+  });
+  it('keeps an explicitly cleared last-served date empty on review', async () => {
+    stored.documents = [{ document_id: 'doc-s1', file_id: 's1', filename: 'statement-of-service.pdf', category: 'CPO_QUALIFYING_PERSON_NOTICES' }] as unknown as NoticesResponse['documents'];
+    stored.record.people = { completionDate: '', evidence: [{ fileId: 's1', date: '2026-10-07' }] };
+    renderStep('check'); await ready();
+    expect(screen.getByText('statement-of-service.pdf')).toBeInTheDocument();
+    expect(screen.queryByText(/Last notice served/)).not.toBeInTheDocument();
+  });
+  it('falls back to the evidence date when no last-served date was ever recorded', async () => {
+    stored.documents = [{ document_id: 'doc-s1', file_id: 's1', filename: 'statement-of-service.pdf', category: 'CPO_QUALIFYING_PERSON_NOTICES' }] as unknown as NoticesResponse['documents'];
+    stored.record.people = { evidence: [{ fileId: 's1', date: '2026-10-07' }] };
+    renderStep('check'); await ready();
+    expect(screen.getByText('Last notice served 7 October 2026')).toBeInTheDocument();
   });
   it('confirms review through Save and continue and returns to the task list', async () => {
     renderStep('check'); await ready();
@@ -137,7 +173,7 @@ describe('CPO notices journey', () => {
     vi.mocked(cpoNoticesService.get).mockRejectedValue(new Error('Unable to load publicity'));
     renderStep('inspection'); await screen.findByRole('alert');
     await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
-    expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
   });
   it('removes the document through the existing API and saves the updated evidence list', async () => {
     stored.documents = [{ document_id: 'doc', file_id: 'file', category: 'CPO_NEWSPAPER_NOTICES', filename: 'notice.pdf', s3_key: 'path/notice.pdf' } as NoticesResponse['documents'][number]];
@@ -167,7 +203,8 @@ describe('CPO notices journey', () => {
   });
   it('hides Save and continue on the inspection list until an address is added', async () => {
     stored.record.inspection = { format: 'reference', addresses: [] };
-    renderStep('inspection'); await readyLater();
+    renderStep('inspection');
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Add an address' })).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'Save and continue' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add an address' })).toBeInTheDocument();
   });

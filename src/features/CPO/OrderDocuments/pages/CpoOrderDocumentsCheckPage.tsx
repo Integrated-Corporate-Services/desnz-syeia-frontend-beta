@@ -41,7 +41,7 @@ const CpoOrderDocumentsCheckPage: React.FC = () => {
   let step: (typeof DOCUMENT_STEPS)[number] = 'check' as any;
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const fromApplicationReview = searchParams.get('from') === 'application-review';
+  const fromApplicationReview = searchParams.get('from') === 'check-and-submit';
   const fromCheck = searchParams.get('from') === 'check' || fromApplicationReview;
   const [data, setData] = useState<OrderDocumentsResponse>({ orderDetails: {}, documents: [] });
   const [loading, setLoading] = useState(true);
@@ -57,8 +57,9 @@ const CpoOrderDocumentsCheckPage: React.FC = () => {
   const editable = true;
   const category = step === 'check' ? '' : DOCUMENT_CATEGORIES[step];
   const pageDocuments = data.documents.filter(document => step !== 'check' && DOCUMENT_GROUP_CATEGORIES[step].includes(document.category));
-  const backUrl = fromCheck && step !== 'check' ? `${base}/check${fromApplicationReview ? '?from=application-review' : ''}`
-    : step === 'order' ? `${CPO_BASE_URL}/${applicationId}/task-list` : `${base}/${DOCUMENT_STEPS[DOCUMENT_STEPS.indexOf(step) - 1]}${fromApplicationReview ? '?from=application-review' : ''}`;
+  const backUrl = step === 'check' && fromApplicationReview ? `${CPO_BASE_URL}/${applicationId}/check-and-submit`
+    : fromCheck && step !== 'check' ? `${base}/check${fromApplicationReview ? '?from=check-and-submit' : ''}`
+    : step === 'order' ? `${CPO_BASE_URL}/${applicationId}/task-list` : `${base}/${DOCUMENT_STEPS[DOCUMENT_STEPS.indexOf(step) - 1]}${fromApplicationReview ? '?from=check-and-submit' : ''}`;
   useBreadcrumb(<Link className="govuk-back-link" to={backUrl}>Back</Link>);
 
   useEffect(() => {
@@ -100,7 +101,7 @@ const CpoOrderDocumentsCheckPage: React.FC = () => {
       setData((current) => result);
       if (saveForLater) { navigate('/application-dashboard'); return; }
       const next = fromCheck ? 'check' : DOCUMENT_STEPS[DOCUMENT_STEPS.indexOf(step) + 1];
-      navigate(step === 'check' ? `${CPO_BASE_URL}/${applicationId}/${fromApplicationReview ? 'check-and-submit' : 'task-list'}` : `${base}/${next}${fromApplicationReview ? '?from=application-review' : ''}`);
+      navigate(step === 'check' ? `${CPO_BASE_URL}/${applicationId}/${fromApplicationReview ? 'check-and-submit' : 'task-list'}` : `${base}/${next}${fromApplicationReview ? '?from=check-and-submit' : ''}`);
     } catch (failure) {
       setErrors([{ id: step === 'check' ? 'documents-heading' : 'file-upload-input', message: failure instanceof Error ? failure.message : 'Unable to save documents. Try again.' }]);
     } finally { setSaving(false); }
@@ -121,7 +122,7 @@ const CpoOrderDocumentsCheckPage: React.FC = () => {
   return <>
     <PageTitle title={`${errors.length ? 'Error: ' : ''}${heading}`} />
     <div className="govuk-width-container cpo-order-details cpo-document-uploads">
-    <div className="govuk-grid-row"><div className="govuk-grid-column-two-thirds">
+    <div className="govuk-grid-row"><div className="govuk-grid-column-three-quarters">
       {errors.length > 0 && <div className="govuk-error-summary" ref={errorSummary} tabIndex={-1} role="alert" aria-labelledby="documents-error-title">
         <h2 className="govuk-error-summary__title" id="documents-error-title">There is a problem</h2>
         <div className="govuk-error-summary__body"><ul className="govuk-list govuk-error-summary__list">{errors.map((error, index) => <li key={`${error.id}-${index}`}><a href={`#${error.id}`}>{error.message}</a></li>)}</ul></div>
@@ -139,6 +140,7 @@ const CpoOrderDocumentsCheckPage: React.FC = () => {
             {(step === 'order' || step === 'additional') && <ul className="govuk-list govuk-list--bullet">{COPY[step].points.map(point => <li key={point}>{point}</li>)}</ul>}
             {step === 'order' && <div className="govuk-inset-text">If your file is larger than 25MB and cannot be uploaded, please contact our team at <a className="govuk-link" href="mailto:compulsorypurchaseorders@energysecurity.gov.uk">compulsorypurchaseorders@energysecurity.gov.uk</a> to arrange another way to send the file. Remember to include this application's DESNZ reference number in your email.</div>}
             {errors.filter((error) => error.id === 'file-upload-input').map((error, index) => <p className="govuk-error-message" id={`documents-upload-error-${index}`} key={index}><span className="govuk-visually-hidden">Error:</span> {error.message}</p>)}
+            {pageDocuments.length > 0 && <h2 className="govuk-heading-s">Documents uploaded</h2>}
             {editable ? <FileUpload key={step} ref={uploadRef} title={COPY[step].uploadTitle} titleHeadingLevel="h2" category={category} subCategory={step.toUpperCase()} applicationId={applicationId} prefix={`${applicationId}/${category}`}
               uploadImmediately
               uploadedFiles={pageDocuments.map((document) => ({ id: document.file_id, storageProvider: 'aws_s3', s3Key: document.s3_key, bucketName: '', virtualFolder: document.s3_key ? document.s3_key.split('/').slice(0, -1).join('/') : '', filename: document.filename, fileContentType: document.file_content_type, fileSizeBytes: document.file_size_bytes, uploadedAtTimestamp: document.uploaded_at_timestamp }))}
@@ -151,7 +153,7 @@ const CpoOrderDocumentsCheckPage: React.FC = () => {
                 {step === 'order' && (data.orderDetails.includesSpecialLand === false
                   ? <p className="govuk-body">Form 1 applies because the order does not include common land, open space or an allotment. Section 10(2) of the Acquisition of Land Act 1981 and regulation 3 of SI 2004/2595 set the form.</p>
                   : <p className="govuk-body">Your order includes common land, open space or allotment. Check the prescribed form and the certificate requirements under section 19 of the Acquisition of Land Act 1981 before uploading.</p>)}
-                  {step === 'order' && data.orderDetails.includesSpecialLand === true && typeof data.orderDetails.exchangeLand !== 'boolean' && <p className="govuk-body">Complete the <Link className="govuk-link" to={`${CPO_BASE_URL}/${applicationId}/order-details/exchange-land?from=order-documents${fromApplicationReview ? '&return=application-review' : ''}`}>exchange land question</Link> before continuing.</p>}
+                  {step === 'order' && data.orderDetails.includesSpecialLand === true && typeof data.orderDetails.exchangeLand !== 'boolean' && <p className="govuk-body">Complete the <Link className="govuk-link" to={`${CPO_BASE_URL}/${applicationId}/order-details/exchange-land?from=order-documents${fromApplicationReview ? '&return=check-and-submit' : ''}`}>exchange land question</Link> before continuing.</p>}
               </div>
             </details>}
           </> : <>
@@ -159,11 +161,11 @@ const CpoOrderDocumentsCheckPage: React.FC = () => {
               const files = data.documents.filter(document => DOCUMENT_GROUP_CATEGORIES[target].includes(document.category));
               return <div className="govuk-summary-list__row" key={target}><dt className="govuk-summary-list__key">{SUMMARY_LABELS[target]}</dt>
                 <dd className="govuk-summary-list__value" style={{ overflowWrap: 'anywhere' }}>{files.length ? readOnlyDocuments(files) : target === 'additional' ? 'None uploaded' : 'Not uploaded'}</dd>
-                <dd className="govuk-summary-list__actions"><Link className="govuk-link" to={`${base}/${target}?from=${fromApplicationReview ? 'application-review' : 'check'}`}>Change<span className="govuk-visually-hidden"> {SUMMARY_LABELS[target].toLowerCase()}</span></Link></dd>
+                <dd className="govuk-summary-list__actions"><Link className="govuk-link" to={`${base}/${target}?from=${fromApplicationReview ? 'check-and-submit' : 'check'}`}>Change<span className="govuk-visually-hidden"> {SUMMARY_LABELS[target].toLowerCase()}</span></Link></dd>
               </div>;
             })}</dl>
           </>}
-          <div className="govuk-button-group"><button className="govuk-button" type="submit">Save and continue</button><button className="govuk-button govuk-button--secondary" type="button" onClick={() => void save(true)}>Save for later</button></div>
+          <div className="govuk-button-group"><button className="govuk-button" type="submit">Save and continue</button>{/* SYEIA-2918: Save for later hidden until functionality is built. Uncomment to restore. */}{/* <button className="govuk-button govuk-button--secondary" type="button" onClick={() => void save(true)}>Save for later</button> */}</div>
         </fieldset>
       </form>
       {saving && <p className="govuk-body" role="status">Saving order documents...</p>}

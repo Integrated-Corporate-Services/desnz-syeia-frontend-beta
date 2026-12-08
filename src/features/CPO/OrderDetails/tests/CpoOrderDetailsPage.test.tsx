@@ -64,12 +64,10 @@ describe('CPO order details journey', () => {
     expect(cpoOrderDetailsService.save).toHaveBeenCalledWith('application-id', 'name', { orderName: 'North Ridge CPO' }, false);
   });
 
-  it('saves an unfinished name for later', async () => {
+  it('does not show Save for later on the order title step', async () => {
     renderStep();
     await ready();
-    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/application-dashboard'));
-    expect(cpoOrderDetailsService.save).toHaveBeenCalledWith('application-id', 'name', { orderName: '' }, true);
+    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
   });
 
   it('restores a saved purpose and rejects more than 4000 characters', async () => {
@@ -161,12 +159,10 @@ describe('CPO order details journey', () => {
     await waitFor(() => expect(stored.relatedApplications[0].relationship).toBe('Depends on this order'));
   });
 
-  it('preserves an unfinished related application when saving for later', async () => {
+  it('does not show Save for later on the add related application step', async () => {
     renderStep('add-related-application');
     await ready();
-    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/application-dashboard'));
-    expect(stored.relatedApplications[0]).toMatchObject({ type: '', relationship: '' });
+    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
   });
 
   it('shows only Change actions for related applications', async () => {
@@ -233,17 +229,29 @@ describe('CPO order details journey', () => {
 
   it('preserves the full application review path after changing the purpose', async () => {
     stored.purpose = 'Existing purpose';
-    renderStep('purpose', '?from=application-review'); await ready();
+    renderStep('purpose', '?from=check-and-submit'); await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/order-details/check?from=application-review'));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/order-details/check?from=check-and-submit'));
   });
 
   it('returns confirmed order details to the full application review', async () => {
     stored.orderName = 'North Ridge CPO'; stored.purpose = 'Acquire land and rights';
-    renderStep('check', '?from=application-review'); await ready();
-    expect(screen.getByRole('link', { name: 'Change enter the order title' })).toHaveAttribute('href', '/cpo/application-id/order-details/name?from=application-review');
+    renderStep('check', '?from=check-and-submit'); await ready();
+    expect(screen.getByRole('link', { name: 'Change enter the order title' })).toHaveAttribute('href', '/cpo/application-id/order-details/name?from=check-and-submit');
     fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/check-and-submit'));
+  });
+
+  it('links Back on the check page to the full application review when opened from it', async () => {
+    stored.orderName = 'North Ridge CPO'; stored.purpose = 'Acquire land and rights';
+    renderStep('check', '?from=check-and-submit'); await ready();
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/cpo/application-id/check-and-submit');
+  });
+
+  it('links Back on the check page to the purpose question in the section journey', async () => {
+    stored.orderName = 'North Ridge CPO'; stored.purpose = 'Acquire land and rights';
+    renderStep('check'); await ready();
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/cpo/application-id/order-details/purpose');
   });
 
   it('keeps the user on the page when saving fails', async () => {
@@ -272,10 +280,9 @@ describe('CPO order details journey', () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/order-details/check'));
   });
 
-  it('keeps an unfinished order review incomplete when saving for later', async () => {
+  it('does not show Save for later on the order review step', async () => {
     renderStep('check'); await ready();
-    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
-    await waitFor(() => expect(cpoOrderDetailsService.save).toHaveBeenCalledWith('application-id', 'check', {}, true));
+    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
   });
 
   it('returns a completed common-land answer to the document journey', async () => {
@@ -286,9 +293,9 @@ describe('CPO order details journey', () => {
   });
 
   it('preserves the document return path through the exchange-land question', async () => {
-    renderStep('special-land', '?from=order-documents&return=application-review'); await ready();
+    renderStep('special-land', '?from=order-documents&return=check-and-submit'); await ready();
     fireEvent.click(screen.getByLabelText('Yes'));
     fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/order-details/exchange-land?from=order-documents&return=application-review'));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/order-details/exchange-land?from=order-documents&return=check-and-submit'));
   });
 });

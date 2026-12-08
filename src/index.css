@@ -104,6 +104,23 @@ body {
   }
 }
 
+/* Widen the key (label) column of the inspection address summary list so longer
+   labels such as "Available to inspect from" have more room on desktop. */
+@media (min-width: 40.0625em) {
+  .cpo-notice-inspection-summary-list .govuk-summary-list__key {
+    width: 35%;
+  }
+}
+
+/* SYEIA-2891: keep CPO contact detail labels such as "Applicant contact name" on one line on desktop.
+   Only from full page width (960px + 30px gutters = 1020px): below that the one-third key column is too narrow,
+   so labels wrap as standard instead of overlapping the value. */
+@media (min-width: 63.75em) {
+  .cpo-contact-summary-list .govuk-summary-list__key {
+    white-space: nowrap;
+  }
+}
+
 a:focus,
 button:focus,
 [tabindex]:focus {

@@ -20,6 +20,10 @@ export const USER_DETAILS_CONSTANTS = {
     PHONE_NUMBER: 'Phone number',
     ROLE: 'Role',
     AGENCY_NAME: 'Agency name',
+    AGENT_OR_EMPLOYEE: 'Agent or Employee',
+    APPLICANT_TYPE: 'Applicant type',
+    AGENT: 'Agent',
+    EMPLOYEE: 'Employee',
     STATUS: 'Status',
     STATUS_ACTIVE: 'Active',
     LAST_LOGIN: 'Last login',
@@ -105,7 +109,7 @@ export const TEAM_COORDINATORS_CONSTANTS = {
 };
 
 export const MANAGE_USER_CONSTANTS = {
-    TITLE: 'Manage user',
+    TITLE: 'Manage user access',
     NOT_FOUND_MESSAGE: 'The user you are trying to manage could not be found.',
     CHANGE: 'Change',
     CHANGE_ROLE_HIDDEN: ' role',
@@ -131,8 +135,19 @@ export const CHANGE_USER_ROLE_CONSTANTS = {
 export const REVOKE_USER_ACCESS_CONSTANTS = {
     TITLE: 'Revoke access',
     NOT_FOUND_MESSAGE: 'The user you are trying to revoke access for could not be found.',
-    WARNING: "This action cannot be undone. This user will no longer be able to coordinate access requests for this organisation and will no longer be able to submit applications on the organisation's behalf.",
+    WARNING: 'This user will no longer be able to view, change or submit applications for this organisation.',
     REVOKING: 'Revoking access...',
+};
+
+export const ACCESS_REVOKED_CONSTANTS = {
+    TITLE: 'Access revoked',
+    // SYEIA-2936: banner and What happens next copy match the USU Access revoked Figma frames.
+    PANEL_BODY: (userName: string) => `${userName} no longer has access to this service for your organisation.`,
+    DEFAULT_USER_NAME: 'the user',
+    WHAT_HAPPENS_NEXT: 'What happens next',
+    NOTIFIED: 'We have sent the user an email to let them know their access to this service has been revoked.',
+    REINSTATE_WINDOW: 'If their access needs to be reinstated within 180 days, you or another team coordinator in your organisation can do this from the User Management Dashboard.',
+    REINSTATE: 'After 180 days they will need to register for a new account to access the service again.',
 };
 
 export const REVIEW_REQUEST_PAGE_CONSTANTS = {

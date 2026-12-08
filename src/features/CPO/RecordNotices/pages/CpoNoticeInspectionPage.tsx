@@ -7,6 +7,7 @@ import { useCpoApplicationId } from '../hooks/useCpoApplicationId';
 import { cpoNoticesService } from '../services/cpoNoticesService';
 import type { InspectionAddress, NoticesResponse } from '../types/notices';
 import { inspectionAddresses, inspectionAddressText, inspectionErrorField, noticeDateText, validNoticeDate } from '../utils/noticeRecord';
+import '../../styles/cpo.css';
 
 const emptyAddress = (): InspectionAddress => ({ id: crypto.randomUUID(), line1: '', line2: '', townCity: '', county: '', postcode: '', from: '' });
 type FormError = { id: string; message: string };
@@ -73,7 +74,7 @@ const CpoNoticeInspectionPage: React.FC = () => {
       if (later) navigate('/application-dashboard');
       else if (addressPage) navigate(entryUrl('inspection-date', address.id));
       else if (datePage) navigate(`${base}/inspection${returnQuery}`);
-      else navigate(`${base}/${params.get('from') ? 'check' : 'online'}${params.get('from') === 'application-review' ? '?from=application-review' : ''}`);
+      else navigate(`${base}/${params.get('from') ? 'check' : 'online'}${params.get('from') === 'check-and-submit' ? '?from=check-and-submit' : ''}`);
     } catch (failure) { const message = failure instanceof Error ? failure.message : 'Unable to save the inspection address. Try again.'; setErrors([{ id: inspectionErrorField(message, addressPage, datePage), message }]); }
     finally { setSaving(false); }
   };
@@ -100,7 +101,7 @@ const CpoNoticeInspectionPage: React.FC = () => {
         {addressPage ? <>{field('line1', 'Address line 1')}{field('line2', 'Address line 2 (optional)')}{field('townCity', 'Town or city', 'govuk-input--width-20')}{field('county', 'County (optional)', 'govuk-input--width-20')}{field('postcode', 'Postcode', 'govuk-input--width-10')}</>
           : datePage ? <><p className="govuk-body">{inspectionAddressText(address)}</p><DateInput id="inspection-date" hideLabel label="Available to inspect from" value={address.from} onChange={from => setAddress(current => ({ ...current, from }))} error={errors.find(error => error.id === 'inspection-date-day')?.message} /></>
             : <><p className="govuk-body">Your public notices must list at least one place where people can inspect the order and maps.</p>
-              {list.map((item, index) => <section className="govuk-summary-card govuk-!-margin-bottom-4" key={item.id}><div className="govuk-summary-card__title-wrapper"><h2 className="govuk-summary-card__title">Inspection address {index + 1}</h2>{canEdit && <button type="button" className="govuk-link cpo-notice-text-action" onClick={() => void remove(item.id)}>Remove<span className="govuk-visually-hidden"> inspection address {index + 1}</span></button>}</div><div className="govuk-summary-card__content"><dl className="govuk-summary-list">
+              {list.map((item, index) => <section className="govuk-summary-card govuk-!-margin-bottom-4" key={item.id}><div className="govuk-summary-card__title-wrapper"><h2 className="govuk-summary-card__title">Inspection address {index + 1}</h2>{canEdit && <button type="button" className="govuk-link govuk-!-font-size-19 govuk-!-font-weight-bold cpo-notice-text-action" onClick={() => void remove(item.id)}>Remove<span className="govuk-visually-hidden"> inspection address {index + 1}</span></button>}</div><div className="govuk-summary-card__content"><dl className="govuk-summary-list cpo-notice-inspection-summary-list">
                 <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Address</dt><dd className="govuk-summary-list__value" style={{ overflowWrap: 'anywhere' }}>{inspectionAddressText(item)}</dd>{canEdit && <dd className="govuk-summary-list__actions"><Link className="govuk-link" to={entryUrl('inspection-address', item.id)}>Change<span className="govuk-visually-hidden"> inspection address {index + 1}</span></Link></dd>}</div>
                 <div className="govuk-summary-list__row"><dt className="govuk-summary-list__key">Available to inspect from</dt><dd className="govuk-summary-list__value">{noticeDateText(item.from)}</dd>{canEdit && <dd className="govuk-summary-list__actions"><Link className="govuk-link" to={entryUrl('inspection-date', item.id)}>Change<span className="govuk-visually-hidden"> availability date for inspection address {index + 1}</span></Link></dd>}</div>
               </dl></div></section>)}
@@ -108,7 +109,7 @@ const CpoNoticeInspectionPage: React.FC = () => {
             </>}
         {canEdit && (addressPage || datePage
           ? <div className="govuk-button-group"><button className="govuk-button" type="submit">Continue</button></div>
-          : <div className="govuk-button-group">{!!list.length && <button className="govuk-button" type="submit">Save and continue</button>}<button className="govuk-button govuk-button--secondary" type="button" onClick={() => void save(true)}>Save for later</button></div>)}
+          : <div className="govuk-button-group">{!!list.length && <button className="govuk-button" type="submit">Save and continue</button>}{/* SYEIA-2918: Save for later hidden until functionality is built. Uncomment to restore. */}{/* <button className="govuk-button govuk-button--secondary" type="button" onClick={() => void save(true)}>Save for later</button> */}</div>)}
       </fieldset></form>
     </div></div></div>
   </>;

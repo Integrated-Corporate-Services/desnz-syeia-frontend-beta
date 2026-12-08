@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import FileUpload, { FileUploadHandle } from '../../../components/FileUpload';
 import type { ApplicationDocument, UploadedFile } from '../../../types/fileUpload';
 import { FIR_CATEGORY_LABELS, FIR_MESSAGES } from '../constants/fir.constants';
-import { useFirRequest, useFirRoute, useFirSelectedCategories } from '../hooks';
+import { useFirRequest, useFirRoute } from '../hooks';
 import { firUploadEndpoints, submitFurtherInformationResponse } from '../services';
 import { FirErrorSummary } from './FirErrorSummary';
 import { FirRequestDetails } from './FirRequestDetails';
@@ -17,7 +17,7 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
   const { applicationId, requestId, requestPath } = useFirRoute();
   const { request, error, setError } = useFirRequest(applicationId, requestId);
   const navigate = useNavigate();
-  const { selectedCategories, clearSelectedCategories } = useFirSelectedCategories(applicationId, requestId);
+  const selectedCategories = request?.selectedDocumentCategories ?? [];
   const uploadRefs = useRef<Record<string, FileUploadHandle | null>>({});
   // Captures errors from FileUpload's catch path, which resolves triggerUpload with empty scanErrors
   const uploadErrorsRef = useRef<Record<string, string[]>>({});
@@ -74,7 +74,6 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
           documentCategory: document.category,
         })),
       });
-      clearSelectedCategories();
       navigate(`${requestPath}/${requestId}/submitted`);
     } catch {
       setError(FIR_MESSAGES.RESPONSE_FAILED);
@@ -91,6 +90,7 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
         <form onSubmit={submit} noValidate>
           {acceptsDocuments && selectedCategories.map((category) => (
             <div className="govuk-!-margin-bottom-6" key={category}>
+              <div className="govuk-section-break govuk-section-break--visible govuk-!-margin-bottom-4" aria-hidden="true" />
               <h2 className="govuk-heading-m govuk-!-margin-bottom-2">Upload {FIR_CATEGORY_LABELS[category] || category}</h2>
               <details className="govuk-details" data-module="govuk-details" open={(uploadedFilesByCategory[category]?.length ?? 0) > 0}>
                 <summary className="govuk-details__summary">
@@ -123,22 +123,39 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
               </details>
             </div>
           ))}
+          {acceptsDocuments && selectedCategories.length > 0 && (
+            <div className="govuk-section-break govuk-section-break--visible govuk-!-margin-bottom-6" aria-hidden="true" />
+          )}
           <div className="govuk-form-group">
-            <label className="govuk-label govuk-label--s" htmlFor="additional-information">
-              Additional information{acceptsDocuments ? ' (optional)' : ''}
-            </label>
-            <textarea
-              className="govuk-textarea"
-              id="additional-information"
-              rows={5}
-              maxLength={4000}
-              value={comment}
-              onChange={(event) => setComment(event.target.value)}
-              aria-describedby="additional-information-hint"
-            />
-            <div id="additional-information-hint" className="govuk-hint" aria-live="polite">
+            {acceptsDocuments ? (
+              <>
+                <h2 className="govuk-heading-m govuk-!-margin-bottom-2">Additional information (optional)</h2>
+                <p className="govuk-hint govuk-!-margin-bottom-4">You can provide additional information not included in your uploaded documents.</p>
+                <textarea
+                  className="govuk-textarea"
+                  id="additional-information"
+                  rows={5}
+                  maxLength={4000}
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                />
+              </>
+            ) : (
+              <>
+                <p className="govuk-body">You must provide the requested information here if you have not uploaded any documents.</p>
+                <textarea
+                  className="govuk-textarea"
+                  id="additional-information"
+                  rows={5}
+                  maxLength={4000}
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                />
+              </>
+            )}
+            <p id="additional-information-hint" className="govuk-hint" aria-live="polite">
               You can enter up to {(4000 - comment.length).toLocaleString()} characters.
-            </div>
+            </p>
           </div>
           <button className="govuk-button" type="submit">Submit</button>
         </form>

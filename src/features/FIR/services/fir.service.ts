@@ -18,6 +18,8 @@ export const getFurtherInformationRequest = (applicationId: string, requestId: s
 
 export const submitFurtherInformationResponse = (applicationId: string, requestId: string, body: { responseText?: string; documentCategories: string[]; documentLinks: Array<{ documentId: string; documentCategory: string }> }) => request<{ furtherInformationResponseId: string }>(`${endpoint(applicationId)}/${requestId}/responses`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() }, body: JSON.stringify(body) });
 
+export const saveFurtherInformationUploadChoice = (applicationId: string, requestId: string, uploadsDocuments: boolean, selectedDocumentCategories?: string[]) => request<void>(`${endpoint(applicationId)}/${requestId}/upload-choice`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() }, body: JSON.stringify({ uploadsDocuments, selectedDocumentCategories }) });
+
 export const firUploadEndpoints = (applicationId: string, requestId: string) => ({
   presignedUrl: `${endpoint(applicationId)}/${requestId}/documents/presigned-url`,
   confirm: `${endpoint(applicationId)}/${requestId}/documents/confirm`,

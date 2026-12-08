@@ -103,3 +103,8 @@ it.each([
   expect(screen.getByText('Cannot start yet')).toHaveClass('govuk-tag--grey');
   expect(screen.queryByRole('link', { name: 'Check and submit your application' })).not.toBeInTheDocument();
 });
+it('spaces the Delete application button away from the last task list section', async () => {
+  renderPage();
+  const button = await screen.findByRole('button', { name: 'Delete application' });
+  expect(button.closest('.govuk-grid-row')).toHaveClass('govuk-!-margin-top-6');
+});

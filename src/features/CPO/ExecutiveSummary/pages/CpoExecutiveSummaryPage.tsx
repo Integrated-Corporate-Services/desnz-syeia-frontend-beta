@@ -16,7 +16,7 @@ const CpoExecutiveSummaryPage: React.FC = () => {
   const applicationId = useCpoApplicationId();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const exitUrl = getExecutiveSummaryExitUrl(applicationId, searchParams.get('from') === 'application-review');
+  const exitUrl = getExecutiveSummaryExitUrl(applicationId, searchParams.get('from') === 'check-and-submit');
   const { documents, setDocuments, loading, loadFailed, loadError, refreshDocuments } = useExecutiveSummary(applicationId);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<ExecutiveSummaryFormError[]>([]);
@@ -103,7 +103,7 @@ const CpoExecutiveSummaryPage: React.FC = () => {
               onDeleteFile={(id) => setDocuments((current) => current.filter((document) => document.file_id !== id))}
               onUploaded={() => { void refreshDocuments().catch(() => setErrors(toUploadErrors(['Unable to refresh uploaded documents. Refresh the page.']))); }}
             />
-            <div className="govuk-button-group govuk-!-margin-top-6"><button className="govuk-button" type="submit">Save and continue</button><button className="govuk-button govuk-button--secondary" type="button" onClick={() => void save(true)}>Save for later</button></div>
+            <div className="govuk-button-group govuk-!-margin-top-6"><button className="govuk-button" type="submit">Save and continue</button>{/* SYEIA-2918: Save for later hidden until functionality is built. Uncomment to restore. */}{/* <button className="govuk-button govuk-button--secondary" type="button" onClick={() => void save(true)}>Save for later</button> */}</div>
           </fieldset>
         </form>
         {saving && <p className="govuk-body" role="status">Saving executive summary...</p>}
