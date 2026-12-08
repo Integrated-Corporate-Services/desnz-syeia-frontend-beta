@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getFurtherInformationRequest, submitFurtherInformationResponse } from '../services';
 import type { FurtherInformationRequest } from '../types';
@@ -69,8 +69,10 @@ const renderForm = async (basePath = '/s-37') => {
 };
 
 const reject = (category: string, errors: string[]) => act(() => fileUploads[category].onValidationErrors?.(errors));
+// Like the real FileUpload: a file is handed over together with its document once its scan completed clean
+const cleanFile = (id: string) => ({ id: `file-${id}`, filename: `${id}.pdf`, scanStatus: 'COMPLETED', scanResult: 'CLEAN' });
 const upload = (category: string, id: string) =>
-  act(() => fileUploads[category].onUploaded?.([], [{ documentId: `doc-${id}`, fileId: `file-${id}`, category }]));
+  act(() => fileUploads[category].onUploaded?.([cleanFile(id)], [{ documentId: `doc-${id}`, fileId: `file-${id}`, category }]));
 const clickSubmit = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Submit' })); });
 const formGroup = (category: string) => document.getElementById(`fir-upload-${category}`)!;
 const draftsShownIn = (category: string) => waitFor(() => expect(formGroup(category).closest('details')).toHaveAttribute('open'));
@@ -238,6 +240,115 @@ describe('FirResponseForm', () => {
       expect(within(formGroup('FIR_SUPPORTING_DOCUMENTS')).getByText(missing('Supporting documents'))).toBeInTheDocument();
     });
   });
+
+  describe('PR review round 2: restored drafts', () => {
+    const restored = (id: string, category: string, scanStatus: string, scanResult: string | null = null) => ({
+      uploadedFile: { id: `file-${id}`, storageProvider: 'aws_s3', s3Key: `key-${id}`, bucketName: 'bucket', virtualFolder: 'folder', filename: `${id}.pdf`, fileContentType: 'application/pdf', fileSizeBytes: 10, uploadedAtTimestamp: '2026-12-07T00:00:00Z', scanStatus, scanResult },
+      applicationDocument: { documentId: `doc-${id}`, applicationId: 'application-id', fileId: `file-${id}`, category, addedBy: 'user', addedAt: '2026-12-07T00:00:00Z' },
+    });
+    const withDrafts = (...drafts: ReturnType<typeof restored>[]) =>
+      ({ ...request, selectedDocumentCategories: ['FIR_PLAN_INFORMATION'], draftDocuments: drafts }) as unknown as FurtherInformationRequest;
+
+    it('does not submit a restored file whose virus scan has not finished, and submits it once it is clean', async () => {
+      vi.mocked(getFurtherInformationRequest).mockResolvedValue(withDrafts(restored('plan', 'FIR_PLAN_INFORMATION', 'PENDING')));
+      await renderForm();
+      await draftsShownIn('FIR_PLAN_INFORMATION');
+
+      await clickSubmit();
+      expect(submitFurtherInformationResponse).not.toHaveBeenCalled();
+      expect(within(formGroup('FIR_PLAN_INFORMATION')).getByText(SCAN_IN_PROGRESS)).toBeInTheDocument();
+
+      // the scan finishes clean - the status is refreshed on the next Submit
+      vi.mocked(getFurtherInformationRequest).mockResolvedValue(withDrafts(restored('plan', 'FIR_PLAN_INFORMATION', 'COMPLETED', 'CLEAN')));
+      await clickSubmit();
+      expect(submitFurtherInformationResponse).toHaveBeenCalledWith('application-id', 'request-id', expect.objectContaining({
+        documentLinks: [{ documentId: 'doc-plan', documentCategory: 'FIR_PLAN_INFORMATION' }],
+      }));
+    });
+
+    it('shows a failed scan on a restored file, blocks Submit, and clears the message once the file is deleted', async () => {
+      vi.mocked(getFurtherInformationRequest).mockResolvedValue(withDrafts(restored('plan', 'FIR_PLAN_INFORMATION', 'FAILED')));
+      await renderForm();
+      await draftsShownIn('FIR_PLAN_INFORMATION');
+
+      await clickSubmit();
+      expect(submitFurtherInformationResponse).not.toHaveBeenCalled();
+      expect(within(formGroup('FIR_PLAN_INFORMATION')).getByText('plan.pdf could not be checked for viruses. Delete it and upload it again.')).toBeInTheDocument();
+
+      act(() => (fileUploads.FIR_PLAN_INFORMATION as unknown as { onDeleteFile: (id: string) => void }).onDeleteFile('file-plan'));
+      expect(screen.queryByText(/could not be checked for viruses/)).not.toBeInTheDocument();
+    });
+
+    it('does not count or submit a restored infected file', async () => {
+      vi.mocked(getFurtherInformationRequest).mockResolvedValue(withDrafts(restored('plan', 'FIR_PLAN_INFORMATION', 'COMPLETED', 'INFECTED')));
+      await renderForm();
+      await draftsShownIn('FIR_PLAN_INFORMATION');
+
+      await clickSubmit();
+      expect(submitFurtherInformationResponse).not.toHaveBeenCalled();
+      expect(within(formGroup('FIR_PLAN_INFORMATION')).getByText(missing('Plan information'))).toBeInTheDocument();
+    });
+
+    it('shows the same virus message only once when FileUpload and Submit both report it', async () => {
+      const message = 'virus.pdf contains a virus and could not be uploaded. Remove the file and try again.';
+      await renderForm();
+      upload('FIR_SUPPORTING_DOCUMENTS', '2');
+      reject('FIR_PLAN_INFORMATION', [message]);
+      scanErrorsFor.FIR_PLAN_INFORMATION = [message];
+
+      await clickSubmit();
+
+      expect(within(screen.getByRole('alert')).getAllByRole('link', { name: message })).toHaveLength(1);
+      expect(within(formGroup('FIR_PLAN_INFORMATION')).getAllByText(message)).toHaveLength(1);
+    });
+
+    it('does not restore attachments on the text-only page - text is still required and no files are sent', async () => {
+      vi.mocked(getFurtherInformationRequest).mockResolvedValue(withDrafts(restored('plan', 'FIR_PLAN_INFORMATION', 'COMPLETED', 'CLEAN')));
+      render(
+        <MemoryRouter initialEntries={['/nwl/application-id/further-information-requests/request-id/provide-information']}>
+          <Routes>
+            <Route path="/nwl/:applicationId/further-information-requests/:requestId/provide-information" element={<FirResponseForm acceptsDocuments={false} />} />
+            <Route path="/nwl/:applicationId/further-information-requests/:requestId/submitted" element={<h1>Submitted</h1>} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await screen.findByText('You must provide the requested information here if you have not uploaded any documents.');
+
+      await clickSubmit();
+      expect(submitFurtherInformationResponse).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent('You must provide the information requested');
+
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Text answer' } });
+      await clickSubmit();
+      expect(submitFurtherInformationResponse).toHaveBeenCalledWith('application-id', 'request-id', { responseText: 'Text answer', documentCategories: [], documentLinks: [] });
+    });
+
+    it('does not carry files over when the page is reused for another request with no drafts', async () => {
+      vi.mocked(getFurtherInformationRequest).mockImplementation(async (_app, requestId) => (requestId === 'request-1'
+        ? withDrafts(restored('plan', 'FIR_PLAN_INFORMATION', 'COMPLETED', 'CLEAN'))
+        : ({ ...request, furtherInformationRequestId: 'request-2', selectedDocumentCategories: ['FIR_PLAN_INFORMATION'], draftDocuments: [] } as unknown as FurtherInformationRequest)));
+      render(
+        <MemoryRouter initialEntries={['/nwl/application-id/further-information-requests/request-1/provide-documents']}>
+          <Link to="/nwl/application-id/further-information-requests/request-2/provide-documents">next request</Link>
+          <Routes>
+            <Route path="/nwl/:applicationId/further-information-requests/:requestId/provide-documents" element={<FirResponseForm acceptsDocuments />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await screen.findByText('Upload Plan information');
+      await draftsShownIn('FIR_PLAN_INFORMATION');
+
+      await act(async () => { fireEvent.click(screen.getByRole('link', { name: 'next request' })); });
+      await waitFor(() => expect(getFurtherInformationRequest).toHaveBeenCalledWith('application-id', 'request-2'));
+      await screen.findByText('Upload Plan information');
+      await waitFor(() => expect(formGroup('FIR_PLAN_INFORMATION').closest('details')).not.toHaveAttribute('open'));
+
+      await clickSubmit();
+      expect(submitFurtherInformationResponse).not.toHaveBeenCalled();
+      expect(within(formGroup('FIR_PLAN_INFORMATION')).getByText(missing('Plan information'))).toBeInTheDocument();
+    });
+  });
+
 
   describe('every selected document type needs a document (SYEIA-3016)', () => {
     it('shows a named error for each empty section even when additional information is entered', async () => {
