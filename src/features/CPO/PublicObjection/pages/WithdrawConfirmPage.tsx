@@ -25,7 +25,7 @@ const WithdrawConfirmPage: React.FC = () => {
   const available = withdrawable?.objections ?? [];
   const selected = withdrawable?.selected ?? [];
   const reason = withdrawable?.reason ?? '';
-  const objections = available.filter((objection) => selected.includes(objection.objectorId));
+  const objections = available.filter((objection) => selected.includes(objection.objectionId));
   const heading = objections.length > 1 ? MULTIPLE_HEADING : SINGLE_HEADING;
 
   useEffect(() => {
@@ -34,8 +34,8 @@ const WithdrawConfirmPage: React.FC = () => {
   }, [withdrawable, objections.length, navigate]);
 
   // AC5: Remove saves the smaller selection, keeping the reason, and the card disappears.
-  const remove = async (objectorId: string) => {
-    const remaining = selected.filter((id) => id !== objectorId);
+  const remove = async (objectionId: string) => {
+    const remaining = selected.filter((id) => id !== objectionId);
     if (withdrawable && await act(() => publicObjectionService.selectForWithdrawal(remaining, reason))) {
       setWithdrawable({ ...withdrawable, selected: remaining });
     }
@@ -43,7 +43,7 @@ const WithdrawConfirmPage: React.FC = () => {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    const shown = objections.map((objection) => objection.objectorId);
+    const shown = objections.map((objection) => objection.objectionId);
     if (await act(() => publicObjectionService.withdraw(confirmed, shown))) navigate(OBJECTION_ROUTES.WITHDRAWN);
   };
 
@@ -65,9 +65,9 @@ const WithdrawConfirmPage: React.FC = () => {
       <CpoOrderSummaryCard title={journey.title} />
       {objections.map((objection) => (
         <WithdrawableObjectionSummaryCard
-          key={objection.objectorId}
+          key={objection.objectionId}
           objection={objection}
-          onRemove={objections.length > 1 ? () => remove(objection.objectorId) : undefined}
+          onRemove={objections.length > 1 ? () => remove(objection.objectionId) : undefined}
           removeDisabled={saving}
         />
       ))}

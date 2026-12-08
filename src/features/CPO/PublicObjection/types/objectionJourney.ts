@@ -61,16 +61,16 @@ export interface ObjectionSubmission {
   objections: SubmittedObjection[];
 }
 
-/** A named objector the verified email address can withdraw, with the objection they are on (SYEIA-2943 / SYEIA-2946). */
+/** An objection the verified email address can withdraw, with its reference and objector (SYEIA-2943 / SYEIA-2946 / SYEIA-2958). */
 export interface WithdrawableObjection {
-  objectorId: string;
+  objectionId: string;
   objectionReference: string;
   objectorName: string;
   objectionDetails: string;
   documentNames: string[];
 }
 
-/** The objectors the verified email can withdraw, which ones are chosen, and the reason given (SYEIA-2958). */
+/** The objections the verified email can withdraw, which ones are chosen, and the reason given (SYEIA-2958). */
 export interface WithdrawableObjections {
   objections: WithdrawableObjection[];
   selected: string[];

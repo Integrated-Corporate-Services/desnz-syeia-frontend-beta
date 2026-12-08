@@ -66,7 +66,7 @@ describe('publicObjectionService', () => {
     expect(fetchSpy.mock.calls.every(([url]) => String(url).endsWith('/api/cpo/public-objection/journey'))).toBe(true);
   });
 
-  it('reads the withdrawable objectors with the journey and saves the selection as an answer', async () => {
+  it('reads the withdrawable objections with the journey and saves the selection as an answer', async () => {
     const withdrawable = { objections: [], selected: ['ob-1'], reason: 'Agreed' };
     const fetchSpy = respond(200, { revision: 'r1', reference: 'CPO00001', withdrawable, submitted: null, withdrawn: null });
 
@@ -74,7 +74,7 @@ describe('publicObjectionService', () => {
     await expect(publicObjectionService.selectForWithdrawal(['ob-1'], 'Agreed')).resolves.toEqual(withdrawable);
     expect(fetchSpy.mock.calls[1][1]).toMatchObject({
       method: 'PATCH',
-      body: JSON.stringify({ withdrawal: { objectorIds: ['ob-1'], reason: 'Agreed' } }),
+      body: JSON.stringify({ withdrawal: { objectionIds: ['ob-1'], reason: 'Agreed' } }),
     });
   });
 
@@ -118,12 +118,12 @@ describe('publicObjectionService', () => {
     await expect(publicObjectionService.saveFullName('Priya Shah')).rejects.toThrow('Sorry, there is a problem with the service. Try again later.');
   });
 
-  it('sends the checked revision with the submit, and the shown objectors with the withdrawal', async () => {
+  it('sends the checked revision with the submit, and the shown objections with the withdrawal', async () => {
     const fetchSpy = respond(200, { reference: 'CPO00001', objections: [] });
     await publicObjectionService.submit('revision-1');
     await publicObjectionService.withdraw(true, ['o1', 'o2']);
     expect(fetchSpy.mock.calls[0][1]?.body).toBe(JSON.stringify({ revision: 'revision-1' }));
-    expect(fetchSpy.mock.calls[1][1]?.body).toBe(JSON.stringify({ confirmed: true, objectorIds: ['o1', 'o2'] }));
+    expect(fetchSpy.mock.calls[1][1]?.body).toBe(JSON.stringify({ confirmed: true, objectionIds: ['o1', 'o2'] }));
   });
 
   it('explains rate limiting and hides other server errors', async () => {
