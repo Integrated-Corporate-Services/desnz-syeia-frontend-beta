@@ -131,6 +131,69 @@ describe('FirResponseForm', () => {
     });
   });
 
+  describe('documents uploaded earlier but not submitted', () => {
+    const draft = (id: string, category: string) => ({
+      uploadedFile: { id: `file-${id}`, storageProvider: 'aws_s3', s3Key: `key-${id}`, bucketName: 'bucket', virtualFolder: 'folder', filename: `${id}.pdf`, fileContentType: 'application/pdf', fileSizeBytes: 10, uploadedAtTimestamp: '2026-12-07T00:00:00Z', scanStatus: 'COMPLETED' as const, scanResult: 'CLEAN' as const },
+      applicationDocument: { documentId: `doc-${id}`, applicationId: 'application-id', fileId: `file-${id}`, category, addedBy: 'user', addedAt: '2026-12-07T00:00:00Z' },
+    });
+
+    it('shows them again in their section and submits them without re-uploading', async () => {
+      vi.mocked(getFurtherInformationRequest).mockResolvedValue({
+        ...request,
+        draftDocuments: [draft('plan', 'FIR_PLAN_INFORMATION'), draft('support', 'FIR_SUPPORTING_DOCUMENTS')],
+      } as FurtherInformationRequest);
+      await renderForm('/nwl');
+
+      expect(screen.getByTestId('upload-FIR_PLAN_INFORMATION')).toBeInTheDocument();
+      const planGroup = formGroup('FIR_PLAN_INFORMATION');
+      expect(planGroup.closest('details')).toHaveAttribute('open');
+
+      await clickSubmit();
+
+      expect(submitFurtherInformationResponse).toHaveBeenCalledWith('application-id', 'request-id', expect.objectContaining({
+        documentLinks: [
+          { documentId: 'doc-plan', documentCategory: 'FIR_PLAN_INFORMATION' },
+          { documentId: 'doc-support', documentCategory: 'FIR_SUPPORTING_DOCUMENTS' },
+        ],
+      }));
+    });
+
+    it('ignores documents of a section that is no longer ticked', async () => {
+      vi.mocked(getFurtherInformationRequest).mockResolvedValue({
+        ...request,
+        selectedDocumentCategories: ['FIR_SUPPORTING_DOCUMENTS'],
+        draftDocuments: [draft('plan', 'FIR_PLAN_INFORMATION'), draft('support', 'FIR_SUPPORTING_DOCUMENTS')],
+      } as FurtherInformationRequest);
+      render(
+        <MemoryRouter initialEntries={['/nwl/application-id/further-information-requests/request-id/provide-documents']}>
+          <Routes>
+            <Route path="/nwl/:applicationId/further-information-requests/:requestId/provide-documents" element={<FirResponseForm acceptsDocuments />} />
+            <Route path="/nwl/:applicationId/further-information-requests/:requestId/submitted" element={<h1>Submitted</h1>} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await screen.findByText('Upload Supporting documents');
+
+      expect(screen.queryByText('Upload Plan information')).not.toBeInTheDocument();
+      await clickSubmit();
+      expect(submitFurtherInformationResponse).toHaveBeenCalledWith('application-id', 'request-id', expect.objectContaining({
+        documentCategories: ['FIR_SUPPORTING_DOCUMENTS'],
+        documentLinks: [{ documentId: 'doc-support', documentCategory: 'FIR_SUPPORTING_DOCUMENTS' }],
+      }));
+    });
+
+    it('still asks for a document in a ticked section that has no earlier upload', async () => {
+      vi.mocked(getFurtherInformationRequest).mockResolvedValue({ ...request, draftDocuments: [draft('plan', 'FIR_PLAN_INFORMATION')] } as FurtherInformationRequest);
+      await renderForm();
+
+      await clickSubmit();
+
+      expect(submitFurtherInformationResponse).not.toHaveBeenCalled();
+      expect(formGroup('FIR_PLAN_INFORMATION')).not.toHaveClass('govuk-form-group--error');
+      expect(within(formGroup('FIR_SUPPORTING_DOCUMENTS')).getByText(missing('Supporting documents'))).toBeInTheDocument();
+    });
+  });
+
   describe('every selected document type needs a document (SYEIA-3016)', () => {
     it('shows a named error for each empty section even when additional information is entered', async () => {
       await renderForm();

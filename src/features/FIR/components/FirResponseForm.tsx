@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import FileUpload, { FileUploadHandle } from '../../../components/FileUpload';
 import type { ApplicationDocument, UploadedFile } from '../../../types/fileUpload';
@@ -28,6 +28,24 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
   const [comment, setComment] = useState('');
   const [documents, setDocuments] = useState<ApplicationDocument[]>([]);
   const [uploadedFilesByCategory, setUploadedFilesByCategory] = useState<Record<string, UploadedFile[]>>({});
+
+  // Files uploaded earlier but not submitted (the applicant went back, refreshed or left the page) are
+  // kept by the backend for the ticked sections, so show them again instead of losing track of them.
+  const loadedDraftsFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!request || loadedDraftsFor.current === request.furtherInformationRequestId) return;
+    loadedDraftsFor.current = request.furtherInformationRequestId;
+    const selected = new Set(request.selectedDocumentCategories ?? []);
+    const drafts = (request.draftDocuments ?? []).filter((draft) => selected.has(draft.applicationDocument.category));
+    if (drafts.length === 0) return;
+    setDocuments(drafts.map((draft) => draft.applicationDocument));
+    setUploadedFilesByCategory(
+      drafts.reduce<Record<string, UploadedFile[]>>((byCategory, draft) => {
+        (byCategory[draft.applicationDocument.category] ??= []).push(draft.uploadedFile);
+        return byCategory;
+      }, {}),
+    );
+  }, [request]);
 
   const backPath = acceptsDocuments
     ? `${requestPath}/${requestId}/document-types`
