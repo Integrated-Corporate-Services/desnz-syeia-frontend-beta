@@ -17,7 +17,7 @@ vi.mock('react-router-dom', async () => {
 
 const journey = journeyFixture({ action: 'withdraw', email: 'priya@example.com', emailVerified: true });
 const objection = (id: string, reference: string, objectorName: string): WithdrawableObjection => ({
-  objectorId: id,
+  objectionId: id,
   objectionReference: reference,
   objectorName,
   objectionDetails: 'The route crosses our farm.',

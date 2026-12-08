@@ -152,9 +152,9 @@ export const publicObjectionService = {
   submit: (revision: string) => send<ObjectionSubmission>('POST', '/submit', { revision }),
   getSubmission: async () => requireOutcome((await readResponse()).submitted),
   getWithdrawable: async () => requireWithdrawable(requireJourney(await readResponse())),
-  selectForWithdrawal: async (objectorIds: string[], reason: string) =>
-    requireWithdrawable(await saveAnswers({ withdrawal: { objectorIds, reason } })),
-  /** `objectorIds` are the objectors the confirm page showed; the backend withdraws only if they are still the selection. */
-  withdraw: (confirmed: boolean, objectorIds: string[]) => send<ObjectionSubmission>('POST', '/withdraw', { confirmed, objectorIds }),
+  selectForWithdrawal: async (objectionIds: string[], reason: string) =>
+    requireWithdrawable(await saveAnswers({ withdrawal: { objectionIds, reason } })),
+  /** `objectionIds` are the objections the confirm page showed; the backend withdraws only if they are still the selection. */
+  withdraw: (confirmed: boolean, objectionIds: string[]) => send<ObjectionSubmission>('POST', '/withdraw', { confirmed, objectionIds }),
   getWithdrawn: async () => requireOutcome((await readResponse()).withdrawn),
 };
