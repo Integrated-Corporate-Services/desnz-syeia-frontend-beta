@@ -83,12 +83,13 @@ describe('CPO application summary', () => {
     vi.mocked(applicationApiService.getApplicationReview).mockImplementation(async () => review(answers));
   });
 
-  it('shows the reference, order title, case type and a status tag', async () => {
+  it('shows the reference, case type and a status tag, without the order title (Figma)', async () => {
     renderPage(); await ready();
     expect(screen.getByRole('heading', { level: 1, name: 'Application summary' })).toBeInTheDocument();
     const summary = within(card('Summary', 2));
     expect(summary.getByText('CPO000001')).toBeInTheDocument();
-    expect(summary.getByText('North Ridge CPO')).toBeInTheDocument();
+    expect(summary.queryByText('Order title')).not.toBeInTheDocument();
+    expect(summary.queryByText('North Ridge CPO')).not.toBeInTheDocument();
     expect(summary.getByText('Compulsory purchase order (CPO)')).toBeInTheDocument();
     expect(summary.getByText('Under review')).toHaveClass('govuk-tag');
   });
