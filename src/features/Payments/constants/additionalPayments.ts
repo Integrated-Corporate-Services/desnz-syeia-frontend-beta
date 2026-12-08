@@ -12,6 +12,7 @@ export const ADDITIONAL_PAYMENT_ERRORS = {
   amount: 'Payment amount is not available. Return to the application summary and try again.',
   withdrawn: 'This additional payment request has been withdrawn. No payment can be made.',
   completed: 'This additional payment is already paid or being processed. Return to the application summary.',
+  inProgress: 'A card payment for this request is already in progress. Wait for it to finish, then check the application summary.',
   invoice: 'Generate an invoice for this additional payment before confirming your bank transfer.',
   transaction: 'Transaction number must contain only letters and numbers.',
   scanning: 'File scan is in progress. Wait for the scan to finish before continuing.',

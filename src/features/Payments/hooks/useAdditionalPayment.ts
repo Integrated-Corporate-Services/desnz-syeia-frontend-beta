@@ -109,7 +109,8 @@ export function useAdditionalPayment() {
       setPayment(latest);
       setVerified(true);
       setCardOutcome(status.card_outcome);
-      if (latest.status !== 'NOT_PAID' || status.card_outcome && status.card_outcome !== 'FAILED' || step === 'result' && status.card_outcome !== 'FAILED') return;
+      if (latest.status !== 'NOT_PAID') throw new Error(ADDITIONAL_PAYMENT_ERRORS.completed);
+      if (status.card_outcome && status.card_outcome !== 'FAILED' || step === 'result' && status.card_outcome !== 'FAILED') throw new Error(ADDITIONAL_PAYMENT_ERRORS.inProgress);
       if (!validAdditionalAmount(latest.amount_pence)) throw new Error(ADDITIONAL_PAYMENT_ERRORS.amount);
       await action(latest, current);
     } catch (reason) {
