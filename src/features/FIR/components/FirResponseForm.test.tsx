@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +20,7 @@ interface MockUploadProps {
 // Capture each FileUpload's props so tests can simulate it rejecting or uploading a file.
 const fileUploads: Record<string, MockUploadProps> = {};
 const busy: Record<string, boolean> = {};
+const scanErrorsFor: Record<string, string[]> = {};
 
 vi.mock('../../../context/BreadcrumbContext', () => ({ useBreadcrumb: vi.fn() }));
 vi.mock('../services', () => ({
@@ -33,7 +34,7 @@ vi.mock('../../../components/FileUpload', async () => {
     default: ReactModule.forwardRef((props: MockUploadProps, ref) => {
       fileUploads[props.category] = props;
       ReactModule.useImperativeHandle(ref, () => ({
-        triggerUpload: async () => ({ uploadedFiles: [], applicationDocuments: [], scanErrors: [] }),
+        triggerUpload: async () => ({ uploadedFiles: [], applicationDocuments: [], scanErrors: scanErrorsFor[props.category] ?? [] }),
         getPendingFiles: () => [],
         isBusy: () => busy[props.category] === true,
       }));
@@ -72,12 +73,14 @@ const upload = (category: string, id: string) =>
   act(() => fileUploads[category].onUploaded?.([], [{ documentId: `doc-${id}`, fileId: `file-${id}`, category }]));
 const clickSubmit = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Submit' })); });
 const formGroup = (category: string) => document.getElementById(`fir-upload-${category}`)!;
+const draftsShownIn = (category: string) => waitFor(() => expect(formGroup(category).closest('details')).toHaveAttribute('open'));
 
 describe('FirResponseForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     for (const key of Object.keys(fileUploads)) delete fileUploads[key];
     for (const key of Object.keys(busy)) delete busy[key];
+    for (const key of Object.keys(scanErrorsFor)) delete scanErrorsFor[key];
     vi.mocked(getFurtherInformationRequest).mockResolvedValue(request);
     vi.mocked(submitFurtherInformationResponse).mockResolvedValue({ furtherInformationResponseId: 'response-id' });
     window.scrollTo = vi.fn();
@@ -109,16 +112,56 @@ describe('FirResponseForm', () => {
       expect(links.map((link) => link.textContent)).toEqual([PASSWORD_ERROR, SIZE_ERROR]);
     });
 
-    it('does not submit while a rejected file error is showing', async () => {
+    it('still submits the accepted files after an invalid file was discarded (PR review)', async () => {
       await renderForm();
       upload('FIR_PLAN_INFORMATION', '1');
       upload('FIR_SUPPORTING_DOCUMENTS', '2');
-      reject('FIR_PLAN_INFORMATION', [SIZE_ERROR]);
+      reject('FIR_PLAN_INFORMATION', [SIZE_ERROR]); // the 26MB file is never added - nothing to delete
+
+      await clickSubmit();
+
+      expect(submitFurtherInformationResponse).toHaveBeenCalledWith('application-id', 'request-id', expect.objectContaining({
+        documentLinks: [
+          { documentId: 'doc-1', documentCategory: 'FIR_PLAN_INFORMATION' },
+          { documentId: 'doc-2', documentCategory: 'FIR_SUPPORTING_DOCUMENTS' },
+        ],
+      }));
+    });
+
+    it('does not submit a section whose only file was discarded - it still needs a document', async () => {
+      await renderForm();
+      upload('FIR_SUPPORTING_DOCUMENTS', '2');
+      reject('FIR_PLAN_INFORMATION', [PASSWORD_ERROR]);
 
       await clickSubmit();
 
       expect(submitFurtherInformationResponse).not.toHaveBeenCalled();
-      expect(within(screen.getByRole('alert')).getByRole('link', { name: SIZE_ERROR })).toBeInTheDocument();
+      const group = formGroup('FIR_PLAN_INFORMATION');
+      expect(within(group).getByText(PASSWORD_ERROR)).toBeInTheDocument();
+      expect(within(group).getByText(missing('Plan information'))).toBeInTheDocument();
+    });
+
+    it('does not submit while a rejected file is still on the page (infected / failed scan)', async () => {
+      await renderForm();
+      upload('FIR_PLAN_INFORMATION', '1');
+      upload('FIR_SUPPORTING_DOCUMENTS', '2');
+      scanErrorsFor.FIR_PLAN_INFORMATION = ['virus.pdf contains a virus. Delete the file and upload a different one.'];
+
+      await clickSubmit();
+
+      expect(submitFurtherInformationResponse).not.toHaveBeenCalled();
+      expect(within(formGroup('FIR_PLAN_INFORMATION')).getByText(/contains a virus/)).toBeInTheDocument();
+    });
+
+    it('moves keyboard focus to the upload section when an error summary link is followed (PR review)', async () => {
+      await renderForm();
+      reject('FIR_PLAN_INFORMATION', [PASSWORD_ERROR]);
+
+      const link = within(screen.getByRole('alert')).getByRole('link', { name: PASSWORD_ERROR });
+      const target = document.getElementById(link.getAttribute('href')!.slice(1))!;
+      expect(target).toHaveAttribute('tabindex', '-1');
+      target.focus();
+      expect(document.activeElement).toBe(target);
     });
 
     it('clears the error when a valid file is chosen', async () => {
@@ -145,8 +188,8 @@ describe('FirResponseForm', () => {
       await renderForm('/nwl');
 
       expect(screen.getByTestId('upload-FIR_PLAN_INFORMATION')).toBeInTheDocument();
-      const planGroup = formGroup('FIR_PLAN_INFORMATION');
-      expect(planGroup.closest('details')).toHaveAttribute('open');
+      await draftsShownIn('FIR_PLAN_INFORMATION');
+      await draftsShownIn('FIR_SUPPORTING_DOCUMENTS');
 
       await clickSubmit();
 
@@ -173,6 +216,7 @@ describe('FirResponseForm', () => {
         </MemoryRouter>,
       );
       await screen.findByText('Upload Supporting documents');
+      await draftsShownIn('FIR_SUPPORTING_DOCUMENTS');
 
       expect(screen.queryByText('Upload Plan information')).not.toBeInTheDocument();
       await clickSubmit();
@@ -185,6 +229,7 @@ describe('FirResponseForm', () => {
     it('still asks for a document in a ticked section that has no earlier upload', async () => {
       vi.mocked(getFurtherInformationRequest).mockResolvedValue({ ...request, draftDocuments: [draft('plan', 'FIR_PLAN_INFORMATION')] } as FurtherInformationRequest);
       await renderForm();
+      await draftsShownIn('FIR_PLAN_INFORMATION');
 
       await clickSubmit();
 
@@ -241,6 +286,23 @@ describe('FirResponseForm', () => {
 
       expect(submitFurtherInformationResponse).not.toHaveBeenCalled();
       expect(within(formGroup('FIR_SUPPORTING_DOCUMENTS')).getByText(SCAN_IN_PROGRESS)).toBeInTheDocument();
+    });
+
+    it('clears "scan in progress" once that upload finishes, even when the file is rejected (PR review)', async () => {
+      await renderForm();
+      upload('FIR_PLAN_INFORMATION', '1');
+      busy.FIR_SUPPORTING_DOCUMENTS = true;
+      await clickSubmit();
+      expect(within(formGroup('FIR_SUPPORTING_DOCUMENTS')).getByText(SCAN_IN_PROGRESS)).toBeInTheDocument();
+
+      // scan completes: the file is infected, FileUpload reports it and returns no clean document
+      busy.FIR_SUPPORTING_DOCUMENTS = false;
+      act(() => fileUploads.FIR_SUPPORTING_DOCUMENTS.onUploaded?.([], []));
+      reject('FIR_SUPPORTING_DOCUMENTS', ['virus.pdf contains a virus. Delete the file and upload a different one.']);
+
+      const group = formGroup('FIR_SUPPORTING_DOCUMENTS');
+      expect(within(group).queryByText(SCAN_IN_PROGRESS)).not.toBeInTheDocument();
+      expect(within(group).getByText(/contains a virus/)).toBeInTheDocument();
     });
   });
 });

@@ -86,12 +86,10 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
     setError('');
     setSubmitErrors({});
 
-    // A rejected file is still on screen - make the applicant deal with it before submitting.
-    if (selectedCategories.some((category) => (fileErrors[category] || []).length > 0)) {
-      window.scrollTo(0, 0);
-      return;
-    }
-
+    // As on the NWL / S37 upload pages, a message about a file that was rejected and discarded on selection
+    // (wrong type, too large, password protected) does not block submitting the files that were accepted.
+    // Files that are still on screen and not usable (infected / failed scan) are reported by triggerUpload
+    // below, and a section left without any document is caught by the per-section check.
     if (acceptsDocuments) {
       const scanning = selectedCategories.filter((category) => uploadRefs.current[category]?.isBusy());
       if (scanning.length > 0) {
@@ -174,6 +172,8 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
                   <div
                     className={`govuk-form-group${categoryErrors.length > 0 ? ' govuk-form-group--error' : ''}`}
                     id={uploadSectionId(category)}
+                    // Target of the error summary links: focusable so following a link moves keyboard focus here
+                    tabIndex={-1}
                   >
                   {categoryErrors.map((message, index) => (
                     <p className="govuk-error-message" id={`${uploadSectionId(category)}-error-${index}`} key={index}>
@@ -196,7 +196,9 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
                         [category]: [...(current[category] || []), ...newFiles],
                       }));
                       setDocuments((current) => [...current, ...newDocuments]);
-                      if (newDocuments.length > 0) clearSubmitError(category);
+                      // The upload has finished (accepted or rejected), so "scan in progress" / "upload a
+                      // document" no longer applies; a rejection is shown through onValidationErrors.
+                      clearSubmitError(category);
                     }}
                     onDeleteFile={(fileId) => handleDeleteFile(category, fileId)}
                     onValidationErrors={(errors) => {
