@@ -4,7 +4,7 @@ import FileUpload, { FileUploadHandle } from '../../../components/FileUpload';
 import type { ApplicationDocument, UploadedFile } from '../../../types/fileUpload';
 import { FIR_CATEGORY_LABELS, FIR_MESSAGES } from '../constants/fir.constants';
 import { useFirRequest, useFirRoute } from '../hooks';
-import { firUploadEndpoints, submitFurtherInformationResponse } from '../services';
+import { firUploadEndpoints, getFurtherInformationRequest, submitFurtherInformationResponse } from '../services';
 import { FirErrorSummary, type FirFieldError } from './FirErrorSummary';
 import { FirRequestDetails } from './FirRequestDetails';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
@@ -31,13 +31,17 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
 
   // Files uploaded earlier but not submitted (the applicant went back, refreshed or left the page) are
   // kept by the backend for the ticked sections, so show them again instead of losing track of them.
+  // Runs once per request: React Router can reuse this page for another request, so the previous
+  // request's files and errors are always replaced (even when the new request has no drafts).
+  // The text-only page never restores attachments - it must not submit files the applicant cannot see.
   const loadedDraftsFor = useRef<string | null>(null);
   useEffect(() => {
     if (!request || loadedDraftsFor.current === request.furtherInformationRequestId) return;
     loadedDraftsFor.current = request.furtherInformationRequestId;
-    const selected = new Set(request.selectedDocumentCategories ?? []);
+    const selected = new Set(acceptsDocuments ? request.selectedDocumentCategories ?? [] : []);
     const drafts = (request.draftDocuments ?? []).filter((draft) => selected.has(draft.applicationDocument.category));
-    if (drafts.length === 0) return;
+    setFileErrors({});
+    setSubmitErrors({});
     setDocuments(drafts.map((draft) => draft.applicationDocument));
     setUploadedFilesByCategory(
       drafts.reduce<Record<string, UploadedFile[]>>((byCategory, draft) => {
@@ -45,7 +49,7 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
         return byCategory;
       }, {}),
     );
-  }, [request]);
+  }, [request, acceptsDocuments]);
 
   const backPath = acceptsDocuments
     ? `${requestPath}/${requestId}/document-types`
@@ -55,17 +59,35 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
 
   if (!applicationId || !requestId) return null;
 
+  const uploadSectionId = (category: string) => `fir-upload-${category}`;
+  const categoryLabel = (category: string) => FIR_CATEGORY_LABELS[category] || category;
+  // A file message shown on Submit (failed / infected scan) stops applying once the files change;
+  // "scan in progress" and "upload at least one document" are re-checked on the next Submit.
+  const pruneFileMessages = (category: string) =>
+    setSubmitErrors((current) => {
+      const messages = current[category];
+      if (!messages) return current;
+      const remaining = messages.filter((message) =>
+        message === FIR_MESSAGES.SCAN_IN_PROGRESS || message === FIR_MESSAGES.SECTION_DOCUMENT_REQUIRED(categoryLabel(category)),
+      );
+      if (remaining.length === messages.length) return current;
+      const next = { ...current };
+      if (remaining.length > 0) next[category] = remaining;
+      else delete next[category];
+      return next;
+    });
+
   const handleDeleteFile = (category: string, fileId: string) => {
     setUploadedFilesByCategory((current) => ({
       ...current,
       [category]: (current[category] || []).filter((file) => file.id !== fileId),
     }));
     setDocuments((current) => current.filter((document) => document.fileId !== fileId));
+    pruneFileMessages(category);
   };
 
-  const uploadSectionId = (category: string) => `fir-upload-${category}`;
-  const categoryLabel = (category: string) => FIR_CATEGORY_LABELS[category] || category;
-  const errorsFor = (category: string) => [...(fileErrors[category] || []), ...(submitErrors[category] || [])];
+  // The same failure can be reported by FileUpload and again by triggerUpload on Submit - show it once.
+  const errorsFor = (category: string) => [...new Set([...(fileErrors[category] || []), ...(submitErrors[category] || [])])];
   const fieldErrors: FirFieldError[] = selectedCategories.flatMap((category) =>
     errorsFor(category).map((message) => ({ href: `#${uploadSectionId(category)}`, message })),
   );
@@ -90,10 +112,37 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
     // (wrong type, too large, password protected) does not block submitting the files that were accepted.
     // Files that are still on screen and not usable (infected / failed scan) are reported by triggerUpload
     // below, and a section left without any document is caught by the per-section check.
+    // Restored files may not have finished (or passed) their virus scan. Refresh their status first,
+    // then only completed clean scans count. Files uploaded on this visit are only handed to the form
+    // by FileUpload once their scan has completed clean.
+    let filesByCategory = uploadedFilesByCategory;
     if (acceptsDocuments) {
-      const scanning = selectedCategories.filter((category) => uploadRefs.current[category]?.isBusy());
-      if (scanning.length > 0) {
-        showSectionErrors(Object.fromEntries(scanning.map((category) => [category, [FIR_MESSAGES.SCAN_IN_PROGRESS]])));
+      const unsettled = selectedCategories.some((category) => (filesByCategory[category] || []).some((file) => file.scanStatus !== 'COMPLETED'));
+      if (unsettled) {
+        try {
+          const fresh = await getFurtherInformationRequest(applicationId, requestId);
+          const freshById = new Map((fresh.draftDocuments ?? []).map((draft) => [draft.uploadedFile.id, draft.uploadedFile]));
+          filesByCategory = Object.fromEntries(
+            Object.entries(filesByCategory).map(([category, files]) => [category, files.map((file) => freshById.get(file.id) ?? file)]),
+          );
+          setUploadedFilesByCategory(filesByCategory);
+        } catch {
+          // keep the statuses we have - unsettled files will still block below
+        }
+      }
+
+      const sectionErrors: Record<string, string[]> = {};
+      for (const category of selectedCategories) {
+        const files = filesByCategory[category] || [];
+        if (uploadRefs.current[category]?.isBusy() || files.some((file) => !file.scanStatus || file.scanStatus === 'PENDING' || file.scanStatus === 'PROCESSING')) {
+          sectionErrors[category] = [FIR_MESSAGES.SCAN_IN_PROGRESS];
+          continue;
+        }
+        const failed = files.filter((file) => file.scanStatus === 'FAILED');
+        if (failed.length > 0) sectionErrors[category] = failed.map((file) => FIR_MESSAGES.SCAN_FAILED(file.filename));
+      }
+      if (Object.keys(sectionErrors).length > 0) {
+        showSectionErrors(sectionErrors);
         return;
       }
     }
@@ -111,10 +160,16 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
       return;
     }
 
-    const uploadedDocuments = [
-      ...documents,
-      ...uploadResults.flatMap((result) => result?.applicationDocuments || []),
-    ];
+    // Only documents whose file passed its virus scan can be submitted; the text-only page submits none.
+    const cleanFileIds = new Set(
+      Object.values(filesByCategory).flat().filter((file) => file.scanStatus === 'COMPLETED' && file.scanResult === 'CLEAN').map((file) => file.id),
+    );
+    const uploadedDocuments = acceptsDocuments
+      ? [
+        ...documents.filter((document) => cleanFileIds.has(document.fileId)),
+        ...uploadResults.flatMap((result) => result?.applicationDocuments || []),
+      ]
+      : [];
 
     // Every document type the applicant said they would provide needs at least one document.
     if (acceptsDocuments) {
@@ -133,7 +188,7 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
     try {
       await submitFurtherInformationResponse(applicationId, requestId, {
         responseText: comment,
-        documentCategories: selectedCategories,
+        documentCategories: acceptsDocuments ? selectedCategories : [],
         documentLinks: uploadedDocuments.map((document) => ({
           documentId: document.documentId,
           documentCategory: document.category,
@@ -202,6 +257,7 @@ export const FirResponseForm: React.FC<FirResponseFormProps> = ({ acceptsDocumen
                     }}
                     onDeleteFile={(fileId) => handleDeleteFile(category, fileId)}
                     onValidationErrors={(errors) => {
+                      pruneFileMessages(category);
                       setFileErrors((current) => {
                         if (errors.length === 0 && !current[category]) return current;
                         const next = { ...current };

@@ -90,6 +90,7 @@ export const FIR_MESSAGES = {
   // Same wording as the NWL / S37 document upload pages
   SCAN_IN_PROGRESS: 'File scan is in progress. Wait for the scan to finish before continuing.',
   SECTION_DOCUMENT_REQUIRED: (sectionName: string) => `Upload at least one document for ${sectionName}`,
+  SCAN_FAILED: (filename: string) => `${filename} could not be checked for viruses. Delete it and upload it again.`,
 } as const;
 
 // NWL and TL applications share the same application team mailbox
