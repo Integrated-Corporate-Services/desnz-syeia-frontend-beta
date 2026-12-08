@@ -40,8 +40,8 @@ export interface ApplicantObjection {
   address: ObjectionAddress;
   objectorType: ObjectorType;
   organisationName: string | null;
-  /** Everyone the objection is made for, in the order they were entered. */
-  objectorNames: string[];
+  /** The person or organisation making this objection. */
+  objectorName: string;
   objectionDetails: string;
   documents: ApplicantObjectionDocument[];
 }

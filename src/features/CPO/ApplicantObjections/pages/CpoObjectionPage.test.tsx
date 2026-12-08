@@ -30,7 +30,7 @@ const objection = (overrides: Partial<ApplicantObjection> = {}): ApplicantObject
   address: { line1: 'Ridge Cottage', line2: 'Ridge Lane', town: 'Northtown', county: '', postcode: 'NT4 2PL' },
   objectorType: 'representative',
   organisationName: null,
-  objectorNames: ['Chuck Sanders Snr'],
+  objectorName: 'Chuck Sanders Snr',
   objectionDetails: 'We object to the access track planned along Ridge Lane.',
   documents: [{ fileId: 'file-1', fileName: 'ridge-lane-photos.pdf', downloadable: true }],
   ...overrides,
@@ -97,22 +97,9 @@ describe('CpoObjectionPage (SYEIA-3001)', () => {
       .toHaveAttribute('href', '/api/cpo/app-1/objections/OBJ-000108/documents/file-1/download');
   });
 
-  it('lists every objector name on a representative objection', async () => {
-    vi.spyOn(applicantObjectionsService, 'get').mockResolvedValue(objection({
-      objectorNames: ['Chuck Sanders Snr', 'Chucky Sanders Jnr'],
-    }));
-    renderPage();
-
-    await screen.findByRole('heading', { level: 2, name: 'The objection' });
-    expect(within(card('The objection')).queryByText('Objector', { selector: 'dt' })).not.toBeInTheDocument();
-    const names = value('The objection', 'Objectors');
-    expect(names).toHaveTextContent('Chuck Sanders Snr');
-    expect(names).toHaveTextContent('Chucky Sanders Jnr');
-  });
-
   it('shows the organisation name instead of an objector for an organisation', async () => {
     vi.spyOn(applicantObjectionsService, 'get').mockResolvedValue(objection({
-      objectorType: 'organisation', organisationName: 'Sanders Co.', objectorNames: ['Sanders Co.'], fullName: 'Chuck Sanders Snr',
+      objectorType: 'organisation', organisationName: 'Sanders Co.', objectorName: 'Sanders Co.', fullName: 'Chuck Sanders Snr',
     }));
     renderPage();
 
