@@ -28,18 +28,11 @@ describe('publicObjectionService', () => {
     expect((init?.headers as Record<string, string>)['X-CSRF-Token']).toBe('token');
   });
 
-  it('sends a document as the request body with its name in a header', async () => {
-    const fetchSpy = respond(200, { reference: 'CPO00001' });
-    const file = new File(['%PDF'], 'ridge lane photos.pdf', { type: 'application/pdf' });
-    await publicObjectionService.uploadDocument(file);
-
-    const [url, init] = fetchSpy.mock.calls[0];
-    expect(String(url)).toContain('/api/cpo/public-objection/journey/documents/upload');
-    expect(init?.body).toBe(file);
-    expect(init?.headers).toMatchObject({
-      'Content-Type': 'application/pdf',
-      'X-File-Name': 'ridge%20lane%20photos.pdf',
-      'X-CSRF-Token': 'token',
+  it('gives the shared FileUpload the journey document endpoints', () => {
+    expect(publicObjectionService.uploadEndpoints).toEqual({
+      presignedUrl: '/api/cpo/public-objection/journey/documents/presigned-url',
+      confirm: '/api/cpo/public-objection/journey/documents/confirm',
+      scanStatus: '/api/cpo/public-objection/journey/documents/status',
     });
   });
 
@@ -90,7 +83,7 @@ describe('publicObjectionService', () => {
     expect(String(fetchSpy.mock.calls[2][0])).toMatch(/\/journey\/security-code\/verify$/);
   });
 
-  it('fetches a new CSRF token after a 403 and tries once more, for answers and files', async () => {
+  it('fetches a new CSRF token after a 403 and tries once more', async () => {
     vi.mocked(fetchCsrfToken).mockImplementation(async () => {
       csrfToken = 'fresh-token';
       return csrfToken;
@@ -104,11 +97,9 @@ describe('publicObjectionService', () => {
     expect((fetchSpy.mock.calls[1][1]?.headers as Record<string, string>)['X-CSRF-Token']).toBe('fresh-token');
 
     fetchSpy.mockResolvedValueOnce(new Response('{}', { status: 403 })).mockResolvedValueOnce(new Response('{}', { status: 403 }));
-    const file = new File(['%PDF'], 'a.pdf', { type: 'application/pdf' });
-    await expect(publicObjectionService.uploadDocument(file)).rejects.toThrow('Sorry, there is a problem with the service. Try again later.');
+    await expect(publicObjectionService.removeDocument('file-1')).rejects.toThrow('Sorry, there is a problem with the service. Try again later.');
     // One retry only.
     expect(fetchSpy).toHaveBeenCalledTimes(4);
-    expect(fetchSpy.mock.calls[3][1]?.body).toBe(file);
   });
 
   it('shows the service error when no answer comes back', async () => {

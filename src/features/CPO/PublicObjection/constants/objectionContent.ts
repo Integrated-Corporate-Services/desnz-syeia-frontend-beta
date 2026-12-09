@@ -36,14 +36,15 @@ export const MAX_OBJECTORS = 20;
 export const OBJECTION_MESSAGES = {
   TOO_MANY_REQUESTS: 'You have made too many requests. Try again in 15 minutes.',
   SERVICE_ERROR: 'Sorry, there is a problem with the service. Try again later.',
-  DOCUMENT_TOO_LARGE: 'The selected file must be 25MB or smaller',
+  DOCUMENT_TOO_MANY: 'You can upload up to 20 documents',
 } as const;
 
 export const OBJECTION_DETAILS_MAX_LENGTH = 5000;
 
-// SYEIA-2932: the backend limit, checked before uploading. The backend closes the connection on a larger
-// file, so the browser would only report a network failure instead of this message.
-export const DOCUMENT_MAX_BYTES = 25 * 1024 * 1024;
+// Objection documents in the shared FileUpload: its label, the category it counts files by, and the backend's limit.
+export const OBJECTION_DOCUMENTS_LABEL = 'Upload documents (optional)';
+export const OBJECTION_DOCUMENTS_CATEGORY = 'PUBLIC_OBJECTION';
+export const OBJECTION_MAX_DOCUMENTS = 20;
 
 // SYEIA-2958 AC6
 export const WITHDRAWAL_REASON_MAX_LENGTH = 200;

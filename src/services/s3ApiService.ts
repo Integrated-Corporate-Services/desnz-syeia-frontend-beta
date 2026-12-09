@@ -229,7 +229,7 @@ export interface FileScanStatusEntry {
   virusName: string | null;
 }
 
-export async function getFileScanStatuses(fileIds: string[]): Promise<{ statuses: FileScanStatusEntry[] }> {
+export async function getFileScanStatuses(fileIds: string[], endpoint = '/api/upload/status'): Promise<{ statuses: FileScanStatusEntry[] }> {
   logger.debug('[s3ApiService.ts][getFileScanStatuses] STARTs');
   if (fileIds.length === 0) {
     logger.debug('[s3ApiService.ts][getFileScanStatuses] ENDs');
@@ -237,7 +237,7 @@ export async function getFileScanStatuses(fileIds: string[]): Promise<{ statuses
   }
 
   const res = await fetch(
-    buildBackendUrl(`/api/upload/status?fileIds=${encodeURIComponent(fileIds.join(','))}`),
+    buildBackendUrl(`${endpoint}?fileIds=${encodeURIComponent(fileIds.join(','))}`),
     { credentials: 'include' }
   );
 

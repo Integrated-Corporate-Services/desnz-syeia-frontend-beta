@@ -5,9 +5,25 @@ import ObjectionDetailsPage from './ObjectionDetailsPage';
 import { ObjectionFieldErrors, publicObjectionService } from '../services/publicObjectionService';
 import { journeyFixture, renderPage } from '../utils/testUtils';
 import type { ObjectionDocument } from '../types/objectionJourney';
+import { confirmUpload, getPresignedUrls, uploadFileToS3 } from '../../../../services/s3ApiService';
+import { waitForScanResults } from '../../../../utils/fileScanPolling';
+import { validateFiles } from '../../../../utils/fileUploadValidation';
 
 const navigateMock = vi.fn();
 vi.mock('../../../../components/PageTitle', () => ({ default: () => null }));
+vi.mock('../../../../services/s3ApiService', () => ({
+  getPresignedUrls: vi.fn(),
+  uploadFileToS3: vi.fn(),
+  extractUploadEtag: vi.fn().mockResolvedValue('etag'),
+  confirmUpload: vi.fn(),
+  deleteFileCompletely: vi.fn(),
+  deleteDocument: vi.fn(),
+}));
+vi.mock('../../../../utils/fileScanPolling', () => ({ waitForScanResults: vi.fn() }));
+vi.mock('../../../../utils/fileUploadValidation', () => ({
+  validateFiles: vi.fn(async (files: File[]) => ({ validFiles: files, errors: [] })),
+  getMimeType: (file: File) => file.type,
+}));
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
   return { ...actual, useNavigate: () => navigateMock };
@@ -20,6 +36,7 @@ const photos: ObjectionDocument = { fileId: 'file-1', fileName: 'ridge-lane-phot
 describe('ObjectionDetailsPage (SYEIA-2932)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.clearAllMocks();
     navigateMock.mockClear();
   });
   afterEach(() => vi.useRealTimers());
@@ -62,73 +79,81 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
-  it('uploads a chosen file and lists it', async () => {
-    vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified());
-    const upload = vi.spyOn(publicObjectionService, 'uploadDocument').mockResolvedValue(verified([photos]));
+  const key = 'CPO/app/APPLICANT_DOCUMENTS/PUBLIC_OBJECTIONS/journey/file-1/ridge-lane-photos.pdf';
+  const mockUploadFlow = () => {
+    vi.mocked(getPresignedUrls).mockResolvedValue({ urls: [{ s3Key: key, url: `/api/upload/stream/public-objection/${key}` }] });
+    vi.mocked(uploadFileToS3).mockResolvedValue(new Response('{}', { status: 200 }));
+    vi.mocked(confirmUpload).mockResolvedValue({
+      documentId: 'file-1', fileId: 'file-1', fileName: 'ridge-lane-photos.pdf', s3Key: key, bucketName: 'bucket',
+      virtualFolder: '', contentType: 'application/pdf', fileSizeBytes: 4, uploadedAt: '', status: 'UPLOADED',
+    });
+  };
+  const scanResult = (scanResult: 'CLEAN' | 'INFECTED') =>
+    vi.mocked(waitForScanResults).mockResolvedValue(new Map([['file-1', { fileId: 'file-1', scanStatus: 'COMPLETED', scanResult, virusName: null }]]));
+
+  it('uploads a chosen file with the shared S37 and NWL upload and lists it', async () => {
+    const get = vi.spyOn(publicObjectionService, 'get').mockResolvedValueOnce(verified()).mockResolvedValue(verified([photos]));
+    mockUploadFlow();
+    scanResult('CLEAN');
     renderPage(<ObjectionDetailsPage />);
 
     const file = new File(['%PDF'], 'ridge-lane-photos.pdf', { type: 'application/pdf' });
-    fireEvent.change(await screen.findByLabelText('Upload documents (optional)'), { target: { files: [file] } });
+    expect(await screen.findByRole('heading', { level: 2, name: 'Upload documents (optional)' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Upload documents (optional)'), { target: { files: [file] } });
 
-    expect(await screen.findByRole('link', { name: /^ridge-lane-photos\.pdf/ }))
-      .toHaveAttribute('href', '/api/cpo/public-objection/journey/documents/file-1/download');
-    expect(screen.getByRole('heading', { name: 'Documents uploaded' })).toBeInTheDocument();
-    expect(screen.getByText('You can upload .pdf, .jpg, .jpeg, .png, .msg, .doc, .docx, .xls, and .xlsx files of up to 25MB each. Files cannot be password protected.')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'ridge-lane-photos.pdf' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Delete ridge-lane-photos.pdf' })).toBeInTheDocument();
+    expect(getPresignedUrls).toHaveBeenCalledWith(
+      [{ filename: 'ridge-lane-photos.pdf', contentType: 'application/pdf' }], undefined, '/api/cpo/public-objection/journey/documents/presigned-url',
+    );
+    expect(confirmUpload).toHaveBeenCalledWith(expect.objectContaining({ s3Key: key }), '/api/cpo/public-objection/journey/documents/confirm');
+    expect(waitForScanResults).toHaveBeenCalledWith(['file-1'], '/api/cpo/public-objection/journey/documents/status');
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/You can upload \.pdf, \.jpg, \.jpeg, \.png, \.msg, \.doc, \.docx, \.xls, and\s+\.xlsx files of up to 25MB each\. Files cannot be password protected\./)).toBeInTheDocument();
     expect(screen.getByLabelText('Upload documents (optional)')).toHaveAttribute('accept', '.pdf,.jpg,.jpeg,.png,.msg,.doc,.docx,.xls,.xlsx');
-    expect(upload).toHaveBeenCalledWith(file);
   });
 
   it('uploads a file dropped on the drop zone', async () => {
-    vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified());
-    const upload = vi.spyOn(publicObjectionService, 'uploadDocument').mockResolvedValue(verified([photos]));
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValueOnce(verified()).mockResolvedValue(verified([photos]));
+    mockUploadFlow();
+    scanResult('CLEAN');
     renderPage(<ObjectionDetailsPage />);
 
     const file = new File(['%PDF'], 'ridge-lane-photos.pdf', { type: 'application/pdf' });
     const dropZone = (await screen.findByText('or drop file')).closest('.gds-upload-dropzone') as HTMLElement;
     fireEvent.drop(dropZone, { dataTransfer: { files: [file] } });
 
-    await waitFor(() => expect(upload).toHaveBeenCalledWith(file));
-    expect(await screen.findByRole('link', { name: /^ridge-lane-photos\.pdf/ })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'ridge-lane-photos.pdf' })).toBeInTheDocument();
   });
 
-  it('shows why a file was refused', async () => {
+  it('shows the shared file validation errors in the error summary, linked to the upload', async () => {
     vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified());
-    vi.spyOn(publicObjectionService, 'uploadDocument').mockRejectedValue(new ObjectionFieldErrors([
-      { field: 'document', message: 'The selected file must be a PDF, Word, Excel, JPG or PNG file' },
-    ]));
+    vi.mocked(validateFiles).mockResolvedValueOnce({
+      validFiles: [],
+      errors: [{ fileName: 'map.gif', message: 'The selected file must be a PDF, JPG, JPEG, PNG, MSG, DOC, DOCX, XLS or XLSX' }],
+    } as never);
     renderPage(<ObjectionDetailsPage />);
 
     const file = new File(['gif'], 'map.gif', { type: 'image/gif' });
     fireEvent.change(await screen.findByLabelText('Upload documents (optional)'), { target: { files: [file] } });
 
-    expect(await screen.findByRole('link', { name: 'The selected file must be a PDF, Word, Excel, JPG or PNG file' }))
-      .toHaveAttribute('href', '#objection-documents');
+    expect(await screen.findByRole('link', { name: 'The selected file must be a PDF, JPG, JPEG, PNG, MSG, DOC, DOCX, XLS or XLSX' }))
+      .toHaveAttribute('href', '#file-upload-input');
+    expect(getPresignedUrls).not.toHaveBeenCalled();
   });
 
-  it('refuses a file over 25MB without sending it', async () => {
+  it('keeps a file that failed the virus scan in the list so it can be deleted', async () => {
     vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified());
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    mockUploadFlow();
+    scanResult('INFECTED');
     renderPage(<ObjectionDetailsPage />);
 
-    const file = new File(['%PDF'], 'site-survey.pdf', { type: 'application/pdf' });
-    Object.defineProperty(file, 'size', { value: 25 * 1024 * 1024 + 1 });
+    const file = new File(['%PDF'], 'ridge-lane-photos.pdf', { type: 'application/pdf' });
     fireEvent.change(await screen.findByLabelText('Upload documents (optional)'), { target: { files: [file] } });
 
-    expect(await screen.findByRole('link', { name: 'The selected file must be 25MB or smaller' }))
-      .toHaveAttribute('href', '#objection-documents');
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it('shows the service error, not "Failed to fetch", when the upload gets no answer', async () => {
-    vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified());
-    vi.spyOn(publicObjectionService, 'uploadDocument').mockRejectedValue(new TypeError('Failed to fetch'));
-    renderPage(<ObjectionDetailsPage />);
-
-    const file = new File(['%PDF'], 'site-survey.pdf', { type: 'application/pdf' });
-    fireEvent.change(await screen.findByLabelText('Upload documents (optional)'), { target: { files: [file] } });
-
-    expect(await screen.findByText('Sorry, there is a problem with the service. Try again later.')).toBeInTheDocument();
-    expect(screen.queryByText('Failed to fetch')).not.toBeInTheDocument();
+    expect(await screen.findByText('Infected')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Delete ridge-lane-photos.pdf' })).toBeInTheDocument();
+    expect(screen.getAllByText(/ridge-lane-photos\.pdf contains a virus/).length).toBeGreaterThan(0);
   });
 
   it('deletes a document', async () => {
@@ -138,21 +163,22 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
 
     fireEvent.click(await screen.findByRole('link', { name: 'Delete ridge-lane-photos.pdf' }));
 
-    await waitFor(() => expect(screen.queryByRole('link', { name: /^ridge-lane-photos\.pdf/ })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'ridge-lane-photos.pdf' })).not.toBeInTheDocument());
     expect(remove).toHaveBeenCalledWith('file-1');
   });
 
-  it('checks again until the virus scan has finished', async () => {
+  it('checks again until the virus scan has finished, then lists a rejected file as failed', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const get = vi.spyOn(publicObjectionService, 'get')
       .mockResolvedValueOnce(verified([{ ...photos, status: 'checking' }]))
       .mockResolvedValue(verified([{ ...photos, status: 'rejected' }]));
     renderPage(<ObjectionDetailsPage />);
 
-    expect(await screen.findByText('Checking for viruses')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'ridge-lane-photos.pdf' })).toBeInTheDocument();
     await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
 
-    expect(await screen.findByText('Could not be uploaded')).toHaveClass('govuk-error-message');
+    expect(await screen.findByText('Infected')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'ridge-lane-photos.pdf' })).not.toBeInTheDocument();
     expect(get).toHaveBeenCalledTimes(2);
   });
 });

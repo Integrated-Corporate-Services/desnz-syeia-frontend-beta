@@ -1,7 +1,7 @@
 import { buildBackendUrl } from '../../../../utils/apiConfig';
 import { generateCorrelationId } from '../../../../utils/correlationId';
 import { fetchCsrfToken, getCsrfHeaders } from '../../../../utils/csrf';
-import { DOCUMENT_MAX_BYTES, OBJECTION_MESSAGES } from '../constants/objectionContent';
+import { OBJECTION_MESSAGES } from '../constants/objectionContent';
 import type {
   ObjectionAction,
   ObjectionFieldError,
@@ -88,20 +88,6 @@ const send = async <T = ObjectionJourney>(method: 'POST' | 'PATCH' | 'DELETE', p
     body: JSON.stringify(body),
   })));
 
-// The file is the request body; its name travels in a header so the backend can stream it straight to storage.
-const sendFile = async (file: File) =>
-  readJourney(await withCsrf((csrfHeaders) => call(endpoint('/documents/upload'), {
-    method: 'POST',
-    credentials: 'include',
-    headers: {
-      'Content-Type': file.type || 'application/octet-stream',
-      'X-File-Name': encodeURIComponent(file.name),
-      'X-Correlation-ID': generateCorrelationId(),
-      ...csrfHeaders,
-    },
-    body: file,
-  })));
-
 /** GET /journey also carries the last submit and withdrawal; a response without a revision has no journey in progress. */
 const readResponse = () => read<ObjectionJourneyResponse>(endpoint());
 
@@ -138,11 +124,11 @@ export const publicObjectionService = {
   chooseObjectorType: (objectorType: ObjectorType | null, objectorOrganisationName?: string) =>
     saveAnswers({ objectorType, ...(objectorOrganisationName !== undefined ? { objectorOrganisationName } : {}) }),
   saveObjectionDetails: (objectionDetails: string) => saveAnswers({ objectionDetails }),
-  uploadDocument: async (file: File) => {
-    if (file.size > DOCUMENT_MAX_BYTES) {
-      throw new ObjectionFieldErrors([{ field: 'document', message: OBJECTION_MESSAGES.DOCUMENT_TOO_LARGE }]);
-    }
-    return sendFile(file);
+  /** The shared FileUpload sends documents through these, as S37 and NWL pages use /api/upload/presigned-url and confirm. */
+  uploadEndpoints: {
+    presignedUrl: `${BASE_PATH}/journey/documents/presigned-url`,
+    confirm: `${BASE_PATH}/journey/documents/confirm`,
+    scanStatus: `${BASE_PATH}/journey/documents/status`,
   },
   removeDocument: (fileId: string) => send('DELETE', `/documents/${encodeURIComponent(fileId)}`),
   /** Download of a document uploaded in this journey; the backend only serves files of this session's journey. */

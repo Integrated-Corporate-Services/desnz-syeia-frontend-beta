@@ -86,7 +86,9 @@ export interface FileUploadProps {
   ) => void;
   uploadImmediately?: boolean; // New prop to control upload timing
   onPendingFilesChange?: (files: File[]) => void; // New prop to notify parent of pending files
-  uploadEndpoints?: { presignedUrl: string; confirm: string };
+  uploadEndpoints?: { presignedUrl: string; confirm: string; scanStatus?: string };
+  // For files that are not application documents (for example a public objection): how to download and delete them.
+  fileActions?: { download: (file: UploadedFile) => void; delete: (fileId: string) => Promise<void> };
 }
 
 export interface FileUploadHandle {
@@ -124,6 +126,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
   uploadImmediately = false, // Changed: Wait for "Save and Continue" by default
   onPendingFilesChange,
   uploadEndpoints,
+  fileActions,
 }, ref) => {
   // Get user from auth context
   const { user } = useAuthUserContext();
@@ -531,7 +534,8 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       });
 
       const scanOutcomes = await waitForScanResults(
-        confirmedOutcomes.map(({ confirmResponse }) => confirmResponse.fileId)
+        confirmedOutcomes.map(({ confirmResponse }) => confirmResponse.fileId),
+        uploadEndpoints?.scanStatus
       );
 
       logger.debug('[FileUpload.tsx][uploadFiles] Scan wait phase completed', {
@@ -658,6 +662,12 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
   // Handle file deletion from S3
   const handleDeleteFile = async (fileId: string, s3Key: string) => {
     try {
+      if (fileActions) {
+        await fileActions.delete(fileId);
+        onDeleteFile?.(fileId);
+        onValidationErrorsRef.current?.([]);
+        return;
+      }
       if (!applicationId) {
         const msg = 'Application ID is required to delete files';
         onValidationErrors?.([msg]);
@@ -707,6 +717,12 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
   // Handle deletion of an infected/failed-scan file (same S3+DB delete as a clean file)
   const handleDeleteRejectedFile = async (fileId: string, s3Key: string) => {
     try {
+      if (fileActions) {
+        await fileActions.delete(fileId);
+        setRejectedFiles((prev) => prev.filter((f) => f.id !== fileId));
+        onValidationErrorsRef.current?.([]);
+        return;
+      }
       if (!applicationId) {
         const msg = 'Application ID is required to delete files';
         onValidationErrorsRef.current?.([msg]);
@@ -739,7 +755,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
         <div className="govuk-!-margin-bottom-6">
           <h3 className="govuk-visually-hidden">Documents uploaded</h3>
           <ul className="govuk-task-list">
-              {uploadedFiles.map((file: UploadedFile, idx: number) => (
+              {uploadedFiles.map((file: UploadedFile, idx: number) => file.scanResult === 'INFECTED' ? null : (
                 <li key={file.id} className="govuk-task-list__item">
                   <span className="govuk-task-list__name-and-hint">
                     <a
@@ -747,7 +763,9 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
                       className="govuk-link"
                       onClick={async (e) => {
                         e.preventDefault();
-                        if (file.s3Key) {
+                        if (fileActions) {
+                          fileActions.download(file);
+                        } else if (file.s3Key) {
                           try {
                             const documentId = applicationDocuments?.find((doc) => doc.fileId === file.id)?.documentId;
                             await downloadS3FileOnSameTab(file.s3Key, file.id, applicationId, documentId);
@@ -770,7 +788,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
                       className="govuk-link"
                       onClick={async (e) => {
                         e.preventDefault();
-                        if (onDeleteFile) {
+                        if (onDeleteFile || fileActions) {
                           await handleDeleteFile(file.id, file.s3Key);
                         } else if (onRemoveFile) {
                           onRemoveFile(idx);
