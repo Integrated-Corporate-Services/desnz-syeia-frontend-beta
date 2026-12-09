@@ -167,6 +167,31 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     expect(remove).toHaveBeenCalledWith('file-1');
   });
 
+  it('leaves focus in the text box while the user corrects it, with an upload error also shown', async () => {
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified());
+    vi.spyOn(publicObjectionService, 'saveObjectionDetails').mockRejectedValue(new ObjectionFieldErrors([
+      { field: 'objectionDetails', message: 'Enter the details of your objection or upload a supporting document' },
+    ]));
+    vi.mocked(validateFiles).mockResolvedValueOnce({
+      validFiles: [],
+      errors: [{ fileName: 'map.gif', message: 'The selected file must be a PDF, JPG, JPEG, PNG, MSG, DOC, DOCX, XLS or XLSX' }],
+    } as never);
+    renderPage(<ObjectionDetailsPage />);
+
+    const file = new File(['gif'], 'map.gif', { type: 'image/gif' });
+    fireEvent.change(await screen.findByLabelText('Upload documents (optional)'), { target: { files: [file] } });
+    await screen.findByRole('link', { name: 'The selected file must be a PDF, JPG, JPEG, PNG, MSG, DOC, DOCX, XLS or XLSX' });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('link', { name: 'Enter the details of your objection or upload a supporting document' });
+
+    const textarea = screen.getByLabelText('Enter the objection');
+    textarea.focus();
+    fireEvent.change(textarea, { target: { value: 'T' } });
+
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Enter the details of your objection or upload a supporting document' })).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(textarea);
+  });
+
   it('checks again until the virus scan has finished, then lists a rejected file as failed', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const get = vi.spyOn(publicObjectionService, 'get')

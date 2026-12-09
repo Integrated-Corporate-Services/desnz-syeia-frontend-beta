@@ -56,10 +56,9 @@ const ObjectionDetailsPage: React.FC = () => {
   const documents = journey?.documents;
   const uploadedFiles = useMemo(() => (documents ?? []).map(toUploadedFile), [documents]);
   const applicationDocuments = useMemo(() => (documents ?? []).map(toApplicationDocument), [documents]);
-  const summaryErrors = useMemo(
-    () => [...errors, ...fileErrors.map((message) => ({ fieldId: FILE_INPUT_ID, message }))],
-    [errors, fileErrors],
-  );
+  // Kept apart from the text errors, so clearing a text error does not make the upload errors look new (and move focus).
+  const fileSummaryErrors = useMemo(() => fileErrors.map((message) => ({ fieldId: FILE_INPUT_ID, message })), [fileErrors]);
+  const summaryErrors = useMemo(() => [...errors, ...fileSummaryErrors], [errors, fileSummaryErrors]);
 
   useEffect(() => {
     if (journey && !loaded) {
