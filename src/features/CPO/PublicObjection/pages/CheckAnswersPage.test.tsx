@@ -1,6 +1,6 @@
 import React from 'react';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CheckAnswersPage from './CheckAnswersPage';
 import ObjectorNamePage from './ObjectorNamePage';
 import WhoIsObjectingPage from './WhoIsObjectingPage';
@@ -35,6 +35,7 @@ describe('CheckAnswersPage (SYEIA-2933 / SYEIA-2939)', () => {
     vi.restoreAllMocks();
     navigateMock.mockClear();
   });
+  afterEach(() => vi.useRealTimers());
 
   it('shows every answer with Change links that return here', async () => {
     vi.spyOn(publicObjectionService, 'get').mockResolvedValue(answered);
@@ -78,6 +79,21 @@ describe('CheckAnswersPage (SYEIA-2933 / SYEIA-2939)', () => {
     expect(within(objection).queryByRole('link', { name: /locked\.pdf/ })).not.toBeInTheDocument();
     expect(within(objection).getByText('locked.pdf')).toBeInTheDocument();
     expect(within(objection).getByText('Could not be uploaded')).toHaveClass('govuk-error-message');
+  });
+
+  it('keeps checking a document that is still being virus scanned, then shows it could not be uploaded', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const get = vi.spyOn(publicObjectionService, 'get')
+      .mockResolvedValueOnce({ ...answered, documents: [{ fileId: 'f1', fileName: 'objection.pdf', status: 'checking' }] })
+      .mockResolvedValue({ ...answered, documents: [{ fileId: 'f1', fileName: 'objection.pdf', status: 'rejected' }] });
+    renderPage(<CheckAnswersPage />);
+
+    await screen.findByRole('heading', { level: 2, name: 'The objection' });
+    await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
+
+    expect(await within(card('The objection')).findByText('Could not be uploaded')).toBeInTheDocument();
+    expect(within(card('The objection')).queryByRole('link', { name: /objection\.pdf/ })).not.toBeInTheDocument();
+    expect(get).toHaveBeenCalledTimes(2);
   });
 
   it('shows the organisation name, and no objector names card, for an organisation', async () => {
