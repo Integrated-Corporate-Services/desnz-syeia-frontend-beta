@@ -88,8 +88,14 @@ const ReviewRequestPage: React.FC = () => {
     return (
       <>
                 <div className="govuk-width-container">
-            <h1 className="govuk-heading-l">{REVIEW_REQUEST_PAGE_CONSTANTS.NOT_FOUND_TITLE}</h1>
-            <p className="govuk-body">{REVIEW_REQUEST_PAGE_CONSTANTS.NOT_FOUND_MESSAGE}</p>
+            {errors.length > 0 ? (
+              <ErrorSummary errors={errors} />
+            ) : (
+              <>
+                <h1 className="govuk-heading-l">{REVIEW_REQUEST_PAGE_CONSTANTS.NOT_FOUND_TITLE}</h1>
+                <p className="govuk-body">{REVIEW_REQUEST_PAGE_CONSTANTS.NOT_FOUND_MESSAGE}</p>
+              </>
+            )}
                   </div>
       </>
     );
