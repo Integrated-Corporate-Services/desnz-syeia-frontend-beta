@@ -33,6 +33,7 @@ import { APPLICATION_SUMMARY_CONSTANTS as CONSTANTS } from '../../../Application
 import { FirSummaryCard } from '../../../FIR/components/FirSummaryCard';
 import { isFirFeatureDisabled } from '../../../../utils/disabledFormTypes';
 import { ApplicationReassignmentLinks } from '../../../ApplicationReassignment/components/ApplicationReassignmentLinks';
+import { AdditionalPaymentSummary } from '../../../Payments/components/AdditionalPaymentSummary';
 
 interface NWLApplicationSummaryContentProps {
     data: ApplicationReviewSummaryData;
@@ -163,6 +164,7 @@ export const NWLApplicationSummaryContent: React.FC<NWLApplicationSummaryContent
                 </div>
             )}
 
+            <AdditionalPaymentSummary applicationId={applicationId} baseUrl={NWL_BASE_URL} />
             {/* FirSummaryCard fetches its own FIR history and renders null when there is none,
                 so it must not be gated on the *current* status (a completed FIR should still
                 be reachable via "View all information requests" after status moves on). */}
