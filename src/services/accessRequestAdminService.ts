@@ -40,7 +40,7 @@ class RequestService {
         data: response.data
       };
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 403) {
+      if (axios.isAxiosError(error) && (error.response?.status === 403 || error.response?.status === 404)) {
         return { success: false };
       }
       if (axios.isAxiosError(error)) {
