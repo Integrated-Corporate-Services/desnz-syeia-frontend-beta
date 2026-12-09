@@ -15,7 +15,7 @@ interface ObjectionDocumentsProps {
 }
 
 /**
- * SYEIA-2932: uploaded documents with Remove links, and the drop zone for adding more.
+ * SYEIA-2932: uploaded documents with Delete links, and the drop zone for adding more.
  * Same markup and styles as the shared components/FileUpload (gds-upload-*), which cannot be reused here
  * because it uploads through presigned URLs for a signed-in applicant.
  */
@@ -66,9 +66,18 @@ const ObjectionDocuments: React.FC<ObjectionDocumentsProps> = ({ documents, erro
                   )}
                 </span>
                 <span className="govuk-task-list__status">
-                  <button className="govuk-link cpo-notice-text-action" type="button" disabled={busy} onClick={() => onRemove(document)}>
-                    Remove<span className="govuk-visually-hidden"> {document.fileName}</span>
-                  </button>
+                  {/* Same Delete link as the shared FileUpload in S37 and NWL. */}
+                  <a
+                    href="#"
+                    className="govuk-link"
+                    aria-disabled={busy}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      if (!busy) onRemove(document);
+                    }}
+                  >
+                    Delete<span className="govuk-visually-hidden"> {document.fileName}</span>
+                  </a>
                 </span>
               </li>
             ))}

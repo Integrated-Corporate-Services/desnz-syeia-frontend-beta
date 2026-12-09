@@ -131,12 +131,12 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     expect(screen.queryByText('Failed to fetch')).not.toBeInTheDocument();
   });
 
-  it('removes a document', async () => {
+  it('deletes a document', async () => {
     vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified([photos]));
     const remove = vi.spyOn(publicObjectionService, 'removeDocument').mockResolvedValue(verified());
     renderPage(<ObjectionDetailsPage />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove ridge-lane-photos.pdf' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Delete ridge-lane-photos.pdf' }));
 
     await waitFor(() => expect(screen.queryByRole('link', { name: /^ridge-lane-photos\.pdf/ })).not.toBeInTheDocument());
     expect(remove).toHaveBeenCalledWith('file-1');
