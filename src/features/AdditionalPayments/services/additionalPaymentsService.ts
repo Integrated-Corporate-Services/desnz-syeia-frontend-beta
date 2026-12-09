@@ -96,24 +96,71 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await response.json()) as T;
 }
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// The backend returns `{ requests: [...] }` with a camelCase DTO (requestId, amountPence, attempts[]).
+// Accept both that shape and the snake_case shape used by the UI types.
+function normalizeAttempt(raw: any, requestId: string): AdditionalPaymentAttempt {
+  return {
+    attempt_id: raw.attempt_id ?? raw.attemptId,
+    request_id: raw.request_id ?? requestId,
+    method: raw.method,
+    status: raw.status,
+    provider_payment_id: raw.provider_payment_id ?? raw.reference ?? null,
+    provider_reference: raw.provider_reference ?? raw.reference ?? null,
+    created_at: raw.created_at ?? raw.createdAt,
+    updated_at: raw.updated_at ?? raw.updatedAt,
+    next_url: raw.next_url ?? raw.nextUrl ?? null,
+  };
+}
+
+function normalizeRequest(raw: any): AdditionalPaymentRequest {
+  const requestId: string = raw.request_id ?? raw.requestId;
+  const items: AdditionalPaymentItem[] = (Array.isArray(raw.items) ? raw.items : []).map((item: any) => ({
+    description: item.description ?? '',
+    amount_pence: item.amount_pence ?? item.amountPence ?? 0,
+  }));
+  const attempts: any[] = Array.isArray(raw.attempts) ? raw.attempts : [];
+  const latestRaw = raw.latest_attempt ?? attempts[attempts.length - 1] ?? null;
+  const latest = latestRaw ? normalizeAttempt(latestRaw, requestId) : null;
+
+  return {
+    request_id: requestId,
+    application_id: raw.application_id ?? raw.applicationId,
+    description: raw.description ?? items[0]?.description ?? '',
+    amount_pence: raw.amount_pence ?? raw.amountPence,
+    items,
+    status: raw.status,
+    invoice_number: raw.invoice_number ?? raw.invoiceNumber ?? null,
+    requested_at: raw.requested_at ?? raw.requestedAt,
+    updated_at: raw.updated_at ?? raw.updatedAt,
+    latest_attempt: latest,
+    transaction_number:
+      raw.transaction_number ?? (latest?.method === 'BACS' ? latest.provider_reference ?? null : null),
+  };
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
 export async function listAdditionalPayments(applicationId: string): Promise<AdditionalPaymentRequest[]> {
-  return request<AdditionalPaymentRequest[]>(basePath(applicationId));
+  const body = await request<unknown>(basePath(applicationId));
+  const list = Array.isArray(body) ? body : (body as { requests?: unknown } | null)?.requests;
+  return Array.isArray(list) ? list.map(normalizeRequest) : [];
 }
 
 export async function getAdditionalPayment(
   applicationId: string,
   requestId: string
 ): Promise<AdditionalPaymentRequest> {
-  return request<AdditionalPaymentRequest>(requestPath(applicationId, requestId));
+  return normalizeRequest(await request<unknown>(requestPath(applicationId, requestId)));
 }
 
 export async function generateAdditionalInvoice(
   applicationId: string,
   requestId: string
 ): Promise<AdditionalPaymentRequest> {
-  return request<AdditionalPaymentRequest>(`${requestPath(applicationId, requestId)}/invoice`, {
+  await request<unknown>(`${requestPath(applicationId, requestId)}/invoice`, {
     method: 'POST',
   });
+  return getAdditionalPayment(applicationId, requestId);
 }
 
 export async function createAdditionalPaymentAttempt(
@@ -121,10 +168,11 @@ export async function createAdditionalPaymentAttempt(
   requestId: string,
   method: AdditionalPaymentMethod
 ): Promise<AdditionalPaymentAttempt> {
-  return request<AdditionalPaymentAttempt>(`${requestPath(applicationId, requestId)}/attempts`, {
+  const raw = await request<unknown>(`${requestPath(applicationId, requestId)}/attempts`, {
     method: 'POST',
     body: JSON.stringify({ method }),
   });
+  return normalizeAttempt(raw, requestId);
 }
 
 export async function reconcileAdditionalPaymentAttempt(
@@ -132,10 +180,11 @@ export async function reconcileAdditionalPaymentAttempt(
   requestId: string,
   attemptId: string
 ): Promise<AdditionalPaymentAttempt> {
-  return request<AdditionalPaymentAttempt>(
+  const raw = await request<unknown>(
     `${requestPath(applicationId, requestId)}/attempts/${encodeURIComponent(attemptId)}/reconcile`,
     { method: 'POST' }
   );
+  return normalizeAttempt(raw, requestId);
 }
 
 export async function confirmAdditionalBankTransfer(
@@ -144,20 +193,29 @@ export async function confirmAdditionalBankTransfer(
   attemptId: string,
   transactionNumber?: string
 ): Promise<AdditionalPaymentRequest> {
-  return request<AdditionalPaymentRequest>(
+  const raw = await request<unknown>(
     `${requestPath(applicationId, requestId)}/attempts/${encodeURIComponent(attemptId)}/confirm`,
     {
       method: 'POST',
       body: JSON.stringify(transactionNumber ? { transactionNumber } : {}),
     }
   );
+  return normalizeRequest(raw);
 }
 
 export async function getAdditionalEvidence(
   applicationId: string,
   requestId: string
 ): Promise<AdditionalPaymentEvidenceFile[]> {
-  return request<AdditionalPaymentEvidenceFile[]>(`${requestPath(applicationId, requestId)}/evidence`);
+  const body = await request<unknown>(`${requestPath(applicationId, requestId)}/evidence`);
+  const list = Array.isArray(body) ? body : (body as { evidence?: unknown } | null)?.evidence;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (Array.isArray(list) ? list : []).map((file: any) => ({
+    fileId: file.fileId,
+    filename: file.filename,
+    fileSizeBytes: file.fileSizeBytes ?? file.sizeBytes ?? 0,
+    uploadedAtTimestamp: file.uploadedAtTimestamp ?? file.uploadedAt ?? '',
+  }));
 }
 
 export async function removeAdditionalEvidence(

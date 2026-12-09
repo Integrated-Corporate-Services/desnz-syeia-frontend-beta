@@ -54,5 +54,5 @@ export function getAdditionalPaymentView({
   if (!request.invoice_number) {
     return 'invoice';
   }
-  return step;
+  return step || 'invoice';
 }

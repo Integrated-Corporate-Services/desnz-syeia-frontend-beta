@@ -22,6 +22,34 @@ const PaymentCallbackPage: React.FC = () => {
       let detectedBaseUrl = S37_BASE_URL; // Default to S37
       
       try {
+        // Additional (post-submission) payment card return
+        const additionalRequestId = searchParams.get('requestId');
+        if (additionalRequestId && searchParams.get('attemptId')) {
+          let additionalAppId = searchParams.get('applicationId');
+          if (!additionalAppId) {
+            const key = Object.keys(sessionStorage).find(
+              (k) => k.startsWith('additional-payment:') && k.endsWith(`:${additionalRequestId}`)
+            );
+            additionalAppId = key ? key.split(':')[1] : null;
+          }
+          if (!additionalAppId) {
+            navigate('/application-dashboard', { replace: true });
+            return;
+          }
+          let additionalBase = S37_BASE_URL;
+          try {
+            const appDetails = await applicationApiService.fetchApplicationDetails(additionalAppId);
+            additionalBase = appDetails.type === 'NWL' ? NWL_BASE_URL : S37_BASE_URL;
+          } catch (err) {
+            logger.warn('Failed to fetch application type, defaulting to S37:', err);
+          }
+          navigate(
+            `${additionalBase}/${encodeURIComponent(additionalAppId)}/additional-payments/${encodeURIComponent(additionalRequestId)}/result`,
+            { replace: true }
+          );
+          return;
+        }
+
         // Get payment details from URL and session
         const paymentId = searchParams.get('paymentId') || sessionStorage.getItem('paymentId');
         const applicationId = sessionStorage.getItem('applicationId');
@@ -32,7 +60,7 @@ const PaymentCallbackPage: React.FC = () => {
         logger.info('Payment callback - applicationId:', applicationId);
 
         if (!paymentId || !applicationId) {
-          navigate('/workbasket', { replace: true });
+          navigate('/application-dashboard', { replace: true });
           return;
         }
 
