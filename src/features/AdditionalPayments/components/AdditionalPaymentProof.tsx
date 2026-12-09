@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import FileUpload from '../../../components/FileUpload';
+import React, { useRef, useState } from 'react';
+import FileUpload, { FileUploadHandle } from '../../../components/FileUpload';
 import { FILE_CATEGORIES } from '../../../constants/fileCategoryConstants';
 import { UploadedFile, ApplicationDocument } from '../../../types/fileUpload';
+import { isValidTransactionNumber } from '../../../constants/payment';
 import {
   getAdditionalEvidenceConfirmPath,
   getAdditionalEvidencePresignedUrlPath,
@@ -24,15 +25,31 @@ const AdditionalPaymentProof: React.FC<AdditionalPaymentProofProps> = ({
   onConfirm,
 }) => {
   const [transactionNumber, setTransactionNumber] = useState('');
+  const [transactionNumberError, setTransactionNumberError] = useState('');
   const [fileValidationErrors, setFileValidationErrors] = useState<string[]>([]);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [applicationDocuments, setApplicationDocuments] = useState<ApplicationDocument[]>([]);
+
+  const fileUploadRef = useRef<FileUploadHandle>(null);
 
   const handleConfirm = () => {
     if (!attemptId) {
       return;
     }
-    onConfirm(attemptId, transactionNumber.trim() || undefined);
+
+    const trimmedTransactionNumber = transactionNumber.trim();
+    if (trimmedTransactionNumber && !isValidTransactionNumber(trimmedTransactionNumber)) {
+      setTransactionNumberError(ADDITIONAL_PAYMENT_COPY.TRANSACTION_NUMBER_INVALID);
+      return;
+    }
+    setTransactionNumberError('');
+
+    if (fileUploadRef.current?.isBusy()) {
+      setFileValidationErrors([ADDITIONAL_PAYMENT_COPY.FILE_SCAN_IN_PROGRESS]);
+      return;
+    }
+
+    onConfirm(attemptId, trimmedTransactionNumber || undefined);
   };
 
   return (
@@ -44,17 +61,27 @@ const AdditionalPaymentProof: React.FC<AdditionalPaymentProofProps> = ({
         continue without providing a transaction number or a document.
       </p>
 
-      <div className="govuk-form-group">
+      <div className={`govuk-form-group${transactionNumberError ? ' govuk-form-group--error' : ''}`}>
         <label className="govuk-label govuk-label--m" htmlFor="additional-payment-transaction-number">
           {ADDITIONAL_PAYMENT_COPY.TRANSACTION_NUMBER_LABEL}
         </label>
+        {transactionNumberError && (
+          <p id="additional-payment-transaction-number-error" className="govuk-error-message">
+            <span className="govuk-visually-hidden">Error:</span> {transactionNumberError}
+          </p>
+        )}
         <input
-          className="govuk-input govuk-input--width-20"
+          className={`govuk-input govuk-input--width-20${transactionNumberError ? ' govuk-input--error' : ''}`}
           id="additional-payment-transaction-number"
           name="additional-payment-transaction-number"
           type="text"
+          aria-invalid={transactionNumberError ? true : undefined}
+          aria-describedby={transactionNumberError ? 'additional-payment-transaction-number-error' : undefined}
           value={transactionNumber}
-          onChange={(e) => setTransactionNumber(e.target.value)}
+          onChange={(e) => {
+            setTransactionNumber(e.target.value);
+            setTransactionNumberError('');
+          }}
         />
       </div>
 
@@ -70,6 +97,7 @@ const AdditionalPaymentProof: React.FC<AdditionalPaymentProofProps> = ({
           </p>
         ))}
         <FileUpload
+          ref={fileUploadRef}
           showTitle={false}
           hasExternalLabel
           applicationId={applicationId}

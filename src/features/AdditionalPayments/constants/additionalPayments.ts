@@ -34,6 +34,8 @@ export const ADDITIONAL_PAYMENT_COPY = {
   NO_MONEY_TAKEN: 'No money has been taken from your account.',
   REQUEST_REMAINS_OPEN: 'This additional payment request remains open until payment is successfully completed.',
   TRANSACTION_NUMBER_LABEL: 'Transaction number (optional)',
+  TRANSACTION_NUMBER_INVALID: 'Transaction number must contain only letters, numbers, and hyphens',
+  FILE_SCAN_IN_PROGRESS: 'File scan is in progress. Wait for the scan to finish before continuing.',
   UPLOAD_LABEL: 'Upload a document showing full details of the bank transfer (optional)',
   TOTAL_AMOUNT_LABEL: 'Total amount payable',
   INVOICE_NUMBER_LABEL: 'Invoice number',

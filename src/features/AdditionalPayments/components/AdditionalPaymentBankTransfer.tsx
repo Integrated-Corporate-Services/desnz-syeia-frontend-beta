@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { additionalPaymentAmount, AdditionalPaymentRequest } from '../services/additionalPaymentsService';
 import { ADDITIONAL_PAYMENT_BUTTONS, ADDITIONAL_PAYMENT_TITLES } from '../constants/additionalPayments';
+import { BANK_DETAILS } from '../../../constants/payment';
 
 interface AdditionalPaymentBankTransferProps {
   request: AdditionalPaymentRequest;
@@ -19,19 +20,19 @@ const AdditionalPaymentBankTransfer: React.FC<AdditionalPaymentBankTransferProps
     <dl className="govuk-summary-list">
       <div className="govuk-summary-list__row">
         <dt className="govuk-summary-list__key">Account name</dt>
-        <dd className="govuk-summary-list__value">Department for Energy Security and Net Zero</dd>
+        <dd className="govuk-summary-list__value">{BANK_DETAILS.ACCOUNT_NAME}</dd>
       </div>
       <div className="govuk-summary-list__row">
         <dt className="govuk-summary-list__key">Sort code</dt>
-        <dd className="govuk-summary-list__value">60-70-80</dd>
+        <dd className="govuk-summary-list__value">{BANK_DETAILS.SORT_CODE}</dd>
       </div>
       <div className="govuk-summary-list__row">
         <dt className="govuk-summary-list__key">Account number</dt>
-        <dd className="govuk-summary-list__value">10027182</dd>
+        <dd className="govuk-summary-list__value">{BANK_DETAILS.ACCOUNT_NUMBER}</dd>
       </div>
       <div className="govuk-summary-list__row">
         <dt className="govuk-summary-list__key">Payment reference</dt>
-        <dd className="govuk-summary-list__value">{request.request_id}</dd>
+        <dd className="govuk-summary-list__value">{request.invoice_number || request.request_id}</dd>
       </div>
     </dl>
 
