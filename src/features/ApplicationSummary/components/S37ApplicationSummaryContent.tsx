@@ -4,7 +4,8 @@ import { S37_BASE_URL } from '../../../constants/s37';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { useInvoiceStatus, buildInvoiceDownloadUrl } from '../../../hooks';
 import { FirSummaryCard } from '../../FIR/components/FirSummaryCard';
-import { isFirFeatureDisabled } from '../../../utils/disabledFormTypes';
+import { isFirFeatureDisabled, isAdditionalPaymentsFeatureDisabled } from '../../../utils/disabledFormTypes';
+import AdditionalPaymentSummary from '../../AdditionalPayments/components/AdditionalPaymentSummary';
 import { SummaryCard } from '../../NWL/CheckYourAnswers/components';
 import { SummaryRow } from '../../NWL/CheckYourAnswers/types';
 import { ApplicationReviewSummaryData } from '../types/reviewSummary';
@@ -86,6 +87,13 @@ export const S37ApplicationSummaryContent: React.FC<S37ApplicationSummaryContent
                     applicationId={applicationId}
                     basePath={`${S37_BASE_URL}/${applicationId}/further-information-requests`}
                     placement="top"
+                />
+            )}
+
+            {!isAdditionalPaymentsFeatureDisabled() && (
+                <AdditionalPaymentSummary
+                    applicationId={applicationId}
+                    basePath={`${S37_BASE_URL}/${applicationId}/additional-payments`}
                 />
             )}
 

@@ -31,7 +31,8 @@ import {
 import { CHECK_YOUR_ANSWERS_CONSTANTS as CYA_CONSTANTS } from '../../CheckYourAnswers/constants';
 import { APPLICATION_SUMMARY_CONSTANTS as CONSTANTS } from '../../../ApplicationSummary/constants';
 import { FirSummaryCard } from '../../../FIR/components/FirSummaryCard';
-import { isFirFeatureDisabled } from '../../../../utils/disabledFormTypes';
+import { isFirFeatureDisabled, isAdditionalPaymentsFeatureDisabled } from '../../../../utils/disabledFormTypes';
+import AdditionalPaymentSummary from '../../../AdditionalPayments/components/AdditionalPaymentSummary';
 import { ApplicationReassignmentLinks } from '../../../ApplicationReassignment/components/ApplicationReassignmentLinks';
 
 interface NWLApplicationSummaryContentProps {
@@ -171,6 +172,13 @@ export const NWLApplicationSummaryContent: React.FC<NWLApplicationSummaryContent
                     applicationId={applicationId}
                     basePath={`${NWL_BASE_URL}/${applicationId}/further-information-requests`}
                     placement="top"
+                />
+            )}
+
+            {!isAdditionalPaymentsFeatureDisabled() && (
+                <AdditionalPaymentSummary
+                    applicationId={applicationId}
+                    basePath={`${NWL_BASE_URL}/${applicationId}/additional-payments`}
                 />
             )}
 

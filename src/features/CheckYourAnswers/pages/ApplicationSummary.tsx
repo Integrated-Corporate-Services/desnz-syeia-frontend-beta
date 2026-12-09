@@ -51,7 +51,8 @@ import {
 } from '../../../constants/payment';
 import PageTitle from '../../../components/PageTitle';
 import { FirSummaryCard } from '../../FIR/components/FirSummaryCard';
-import { isFirFeatureDisabled } from '../../../utils/disabledFormTypes';
+import { isFirFeatureDisabled, isAdditionalPaymentsFeatureDisabled } from '../../../utils/disabledFormTypes';
+import AdditionalPaymentSummary from '../../AdditionalPayments/components/AdditionalPaymentSummary';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
 import { ApplicationReassignmentLinks } from '../../ApplicationReassignment/components/ApplicationReassignmentLinks';
 import { ReassignmentSuccessBanner } from '../../ApplicationReassignment/components/ReassignmentSuccessBanner';
@@ -592,6 +593,13 @@ const ApplicationSummary: React.FC = () => {
                 applicationId={applicationId}
                 basePath={`${S37_BASE_URL}/${applicationId}/further-information-requests`}
                 placement="top"
+              />
+            )}
+
+            {!isAdditionalPaymentsFeatureDisabled() && (
+              <AdditionalPaymentSummary
+                applicationId={applicationId}
+                basePath={`${S37_BASE_URL}/${applicationId}/additional-payments`}
               />
             )}
 
