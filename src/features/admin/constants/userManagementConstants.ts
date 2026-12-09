@@ -154,7 +154,7 @@ export const REVIEW_REQUEST_PAGE_CONSTANTS = {
     TITLE: 'Review access request',
     LOADING: 'Loading request details...',
     NOT_FOUND_TITLE: 'Request not found',
-    NOT_FOUND_MESSAGE: 'The requested access request could not be found.',
+    NOT_FOUND_MESSAGE: 'This request has already been processed.',
     INTRO: "Review the applicant's details before approving or rejecting this request.",
 };
 
