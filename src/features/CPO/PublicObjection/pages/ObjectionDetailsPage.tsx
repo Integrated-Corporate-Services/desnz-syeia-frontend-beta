@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import FileUpload from '../../../../components/FileUpload';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import FileUpload, { type FileUploadHandle } from '../../../../components/FileUpload';
 import type { ApplicationDocument, UploadedFile } from '../../../../types/fileUpload';
 import ObjectionPage from '../components/ObjectionPage';
 import { OBJECTION_ROUTES } from '../constants/objectionRoutes';
@@ -52,6 +52,7 @@ const ObjectionDetailsPage: React.FC = () => {
   const [objectionDetails, setObjectionDetails] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [fileErrors, setFileErrors] = useState<string[]>([]);
+  const fileUploadRef = useRef<FileUploadHandle>(null);
   const detailsError = errorFor('objection-details');
   const documents = journey?.documents;
   const uploadedFiles = useMemo(() => (documents ?? []).map(toUploadedFile), [documents]);
@@ -70,7 +71,7 @@ const ObjectionDetailsPage: React.FC = () => {
   const updateJourney = useCallback((updated: ObjectionJourney) => setJourney(updated), [setJourney]);
   useDocumentScanPolling(journey, updateJourney, showFailure);
 
-  // FileUpload has uploaded, confirmed and scanned the files: read the journey again so they are listed.
+  // An upload batch has ended, even after a failed scan check: read the journey again so every stored file is listed.
   const refreshDocuments = () => {
     publicObjectionService.get().then(setJourney).catch(showFailure);
   };
@@ -85,6 +86,11 @@ const ObjectionDetailsPage: React.FC = () => {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    // A file still uploading or being scanned is not on the journey yet, so check your answers would leave it out.
+    if (fileUploadRef.current?.isBusy()) {
+      setFileErrors([OBJECTION_MESSAGES.UPLOAD_IN_PROGRESS]);
+      return;
+    }
     const saved = await save(() => publicObjectionService.saveObjectionDetails(objectionDetails));
     if (!saved) return;
     // Organisations and representatives name every objector next (SYEIA-2937).
@@ -147,6 +153,7 @@ const ObjectionDetailsPage: React.FC = () => {
               ))}
               {/* The shared upload of S37 and NWL, sending to this journey's endpoints. */}
               <FileUpload
+                ref={fileUploadRef}
                 title={OBJECTION_DOCUMENTS_LABEL}
                 titleHeadingLevel="h2"
                 category={OBJECTION_DOCUMENTS_CATEGORY}
@@ -159,7 +166,7 @@ const ObjectionDetailsPage: React.FC = () => {
                 uploadEndpoints={publicObjectionService.uploadEndpoints}
                 fileActions={fileActions}
                 onValidationErrors={setFileErrors}
-                onUploaded={refreshDocuments}
+                onUploadSettled={refreshDocuments}
               />
             </div>
             <button className="govuk-button" type="submit" disabled={saving}>Continue</button>

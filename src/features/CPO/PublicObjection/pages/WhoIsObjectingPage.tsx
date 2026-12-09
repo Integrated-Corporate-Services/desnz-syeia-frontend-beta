@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import RevealAnnouncement from '../../../../components/commonFormFields/RevealAnnouncement';
 import ObjectionPage from '../components/ObjectionPage';
 import { OBJECTION_ROUTES } from '../constants/objectionRoutes';
 import { OBJECTOR_TYPE_LABELS } from '../constants/objectionContent';
@@ -7,6 +8,9 @@ import { publicObjectionService } from '../services/publicObjectionService';
 import type { ObjectorType } from '../types/objectionJourney';
 
 const HEADING = 'Who are you submitting this objection for?';
+const ORGANISATION_CONDITIONAL_ID = 'conditional-objector-type-organisation';
+// The same announcement as the shared RadioGroup reveal.
+const REVEAL_MESSAGE = 'More information is needed. A new question is shown below.';
 
 const OPTIONS: { value: ObjectorType; id: string; label: string; hint: string }[] = [
   { value: 'myself', id: 'objector-type', label: OBJECTOR_TYPE_LABELS.myself, hint: 'You are submitting your own objection' },
@@ -67,6 +71,7 @@ const WhoIsObjectingPage: React.FC = () => {
                       type="radio"
                       value={option.value}
                       aria-describedby={`${option.id}-hint`}
+                      aria-controls={option.value === 'organisation' ? ORGANISATION_CONDITIONAL_ID : undefined}
                       checked={objectorType === option.value}
                       onChange={() => {
                         setObjectorType(option.value);
@@ -79,7 +84,7 @@ const WhoIsObjectingPage: React.FC = () => {
                     <div className="govuk-hint govuk-radios__hint" id={`${option.id}-hint`}>{option.hint}</div>
                   </div>
                   {option.value === 'organisation' && objectorType === 'organisation' && (
-                    <div className="govuk-radios__conditional" id="conditional-objector-type-organisation">
+                    <div className="govuk-radios__conditional" id={ORGANISATION_CONDITIONAL_ID}>
                       <div className={`govuk-form-group${organisationNameError ? ' govuk-form-group--error' : ''}`}>
                         <label className="govuk-label" htmlFor="objector-organisation-name">Enter the organisation name</label>
                         {organisationNameError && (
@@ -103,6 +108,8 @@ const WhoIsObjectingPage: React.FC = () => {
                   </React.Fragment>
                 ))}
               </div>
+              {/* Outside the conditional block: the live region must exist before the organisation question appears. */}
+              <RevealAnnouncement shown={objectorType === 'organisation'} message={REVEAL_MESSAGE} />
             </fieldset>
           </div>
           {objectorType === 'representative' && (

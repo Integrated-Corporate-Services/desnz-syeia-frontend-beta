@@ -134,7 +134,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
       fireEvent.click(screen.getByLabelText(CONFIRM_LABEL));
       fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/objection-withdrawn'));
-      expect(withdraw).toHaveBeenCalledWith(true, ['o1']);
+      expect(withdraw).toHaveBeenCalledWith(true, ['o1'], 'We have agreed terms.');
     });
 
     it('shows the CPO, every selected objection and the reason with a Change link (SYEIA-2959 AC1 to AC4)', async () => {

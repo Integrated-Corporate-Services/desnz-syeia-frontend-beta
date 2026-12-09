@@ -37,9 +37,11 @@ export const OBJECTION_MESSAGES = {
   TOO_MANY_REQUESTS: 'You have made too many requests. Try again in 15 minutes.',
   SERVICE_ERROR: 'Sorry, there is a problem with the service. Try again later.',
   DOCUMENT_TOO_MANY: 'You can upload up to 20 documents',
+  // The same wording as the NWL evidence upload.
+  UPLOAD_IN_PROGRESS: 'File scan is in progress. Wait for the scan to finish before continuing.',
 } as const;
 
-export const OBJECTION_DETAILS_MAX_LENGTH = 5000;
+export const OBJECTION_DETAILS_MAX_LENGTH = 4000;
 
 // Objection documents in the shared FileUpload: its label, the category it counts files by, and the backend's limit.
 export const OBJECTION_DOCUMENTS_LABEL = 'Upload documents (optional)';

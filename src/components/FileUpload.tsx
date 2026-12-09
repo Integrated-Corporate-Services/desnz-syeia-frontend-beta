@@ -89,6 +89,8 @@ export interface FileUploadProps {
   uploadEndpoints?: { presignedUrl: string; confirm: string; scanStatus?: string };
   // For files that are not application documents (for example a public objection): how to download and delete them.
   fileActions?: { download: (file: UploadedFile) => void; delete: (fileId: string) => Promise<void> };
+  // Called when an upload batch ends, whether it succeeded or not.
+  onUploadSettled?: () => void;
 }
 
 export interface FileUploadHandle {
@@ -127,6 +129,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
   onPendingFilesChange,
   uploadEndpoints,
   fileActions,
+  onUploadSettled,
 }, ref) => {
   // Get user from auth context
   const { user } = useAuthUserContext();
@@ -143,6 +146,12 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
   useEffect(() => {
     onValidationErrorsRef.current = onValidationErrors;
   }, [onValidationErrors]);
+
+  // For the uploadedFiles sync below; it is declared first so it is current when that effect runs.
+  const rejectedFilesRef = useRef(rejectedFiles);
+  useEffect(() => {
+    rejectedFilesRef.current = rejectedFiles;
+  }, [rejectedFiles]);
 
   useEffect(() => {
     onPendingFilesChangeRef.current = onPendingFilesChange;
@@ -197,17 +206,20 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
         virusName: f.virusName,
       }));
 
-    let failedFiles: RejectedFile[] = [];
-    setRejectedFiles((prev) => {
-      failedFiles = prev.filter((f) => f.reason === 'FAILED');
-      return [...failedFiles, ...infectedFiles];
-    });
+    // A scan that timed out here may finish later: once the file is listed as uploaded, its local failure is obsolete.
+    const listedFileIds = new Set((uploadedFiles || []).map((f: UploadedFile) => f.id));
+    const isStillFailed = (f: RejectedFile) => f.reason === 'FAILED' && !listedFileIds.has(f.id);
+    // Read from the rendered state: an updater function may run after this effect has used its result.
+    const failedFiles = rejectedFilesRef.current.filter(isStillFailed);
+    const droppedObsolete = rejectedFilesRef.current.some((f) => f.reason === 'FAILED' && listedFileIds.has(f.id));
+    setRejectedFiles((prev) => [...prev.filter(isStillFailed), ...infectedFiles]);
     
     if (onValidationErrorsRef.current) {
       const failedMessages = failedFiles.map(getRejectedFileMessage);
       const infectedMessages = infectedFiles.map(getRejectedFileMessage);
       const allErrors = [...failedMessages, ...infectedMessages];
-      if (allErrors.length > 0) {
+      // Also when a timed-out file has just been listed, so its error is taken away with it.
+      if (allErrors.length > 0 || droppedObsolete) {
         onValidationErrorsRef.current(allErrors);
       }
     }
@@ -656,6 +668,8 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       return { uploadedFiles: [], applicationDocuments: [], scanErrors: [] };
     } finally {
       setIsScanning(false);
+      // Also after a failure: files confirmed before the scan wait failed are stored and the parent may list them.
+      onUploadSettled?.();
     }
   };
 
@@ -664,6 +678,8 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
     try {
       if (fileActions) {
         await fileActions.delete(fileId);
+        // A timed-out scan may also have left this file in the failed list.
+        setRejectedFiles((prev) => prev.filter((f) => f.id !== fileId));
         onDeleteFile?.(fileId);
         onValidationErrorsRef.current?.([]);
         return;
@@ -758,6 +774,13 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
               {uploadedFiles.map((file: UploadedFile, idx: number) => file.scanResult === 'INFECTED' ? null : (
                 <li key={file.id} className="govuk-task-list__item">
                   <span className="govuk-task-list__name-and-hint">
+                    {/* A public objection document is listed while it is scanned, and cannot be downloaded until the scan finishes. */}
+                    {fileActions && (file.scanStatus === 'PENDING' || file.scanStatus === 'PROCESSING') ? (
+                      <>
+                        <span>{file.filename ? file.filename.split("/").pop() : ""}</span>
+                        <span className="govuk-task-list__hint">Checking for viruses</span>
+                      </>
+                    ) : (
                     <a
                       href="#"
                       className="govuk-link"
@@ -781,6 +804,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
                     >
                       {file.filename ? file.filename.split("/").pop() : ""}
                     </a>
+                    )}
                   </span>
                   <span className="govuk-task-list__status">
                     <a

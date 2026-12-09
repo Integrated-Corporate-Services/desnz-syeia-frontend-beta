@@ -51,18 +51,18 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Provide the objection' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Read the guidance on objecting to a CPO (opens in a new tab)' }))
       .toHaveAttribute('target', '_blank');
-    expect(screen.getByText('You have 4,990 characters remaining')).toBeInTheDocument();
+    expect(screen.getByText('You have 3,990 characters remaining')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/check-your-answers'));
     expect(save).toHaveBeenCalledWith('Saved text');
   });
 
-  it('counts characters over the 5,000 limit', async () => {
+  it('counts characters over the 4,000 limit', async () => {
     vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified());
     renderPage(<ObjectionDetailsPage />);
 
-    fireEvent.change(await screen.findByLabelText('Enter the objection'), { target: { value: 'a'.repeat(5002) } });
+    fireEvent.change(await screen.findByLabelText('Enter the objection'), { target: { value: 'a'.repeat(4002) } });
     expect(screen.getByText('You have 2 characters too many')).toHaveClass('govuk-error-message');
   });
 
@@ -156,6 +156,64 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     expect(screen.getAllByText(/ridge-lane-photos\.pdf contains a virus/).length).toBeGreaterThan(0);
   });
 
+  it('does not continue while a file is still being scanned', async () => {
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified([], 'Saved text'));
+    const save = vi.spyOn(publicObjectionService, 'saveObjectionDetails');
+    mockUploadFlow();
+    vi.mocked(waitForScanResults).mockReturnValue(new Promise(() => undefined));
+    renderPage(<ObjectionDetailsPage />);
+
+    const file = new File(['%PDF'], 'ridge-lane-photos.pdf', { type: 'application/pdf' });
+    fireEvent.change(await screen.findByLabelText('Upload documents (optional)'), { target: { files: [file] } });
+    await waitFor(() => expect(waitForScanResults).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect((await screen.findAllByText('File scan is in progress. Wait for the scan to finish before continuing.')).length).toBeGreaterThan(0);
+    expect(save).not.toHaveBeenCalled();
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('lists the journey documents again when an upload fails, so a file the backend kept is shown', async () => {
+    const get = vi.spyOn(publicObjectionService, 'get').mockResolvedValueOnce(verified()).mockResolvedValue(verified([{ ...photos, status: 'checking' }]));
+    mockUploadFlow();
+    vi.mocked(waitForScanResults).mockRejectedValue(new Error('timed out'));
+    renderPage(<ObjectionDetailsPage />);
+
+    const file = new File(['%PDF'], 'ridge-lane-photos.pdf', { type: 'application/pdf' });
+    fireEvent.change(await screen.findByLabelText('Upload documents (optional)'), { target: { files: [file] } });
+
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  });
+
+  it('lists a file whose scan timed out here once, as checking, when the backend still has it', async () => {
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValueOnce(verified()).mockResolvedValue(verified([{ ...photos, status: 'checking' }]));
+    mockUploadFlow();
+    vi.mocked(waitForScanResults).mockResolvedValue(new Map());
+    renderPage(<ObjectionDetailsPage />);
+
+    const file = new File(['%PDF'], 'ridge-lane-photos.pdf', { type: 'application/pdf' });
+    fireEvent.change(await screen.findByLabelText('Upload documents (optional)'), { target: { files: [file] } });
+
+    expect(await screen.findByText('Checking for viruses')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/could not be checked for viruses/)).not.toBeInTheDocument());
+    expect(screen.getAllByRole('link', { name: 'Delete ridge-lane-photos.pdf' })).toHaveLength(1);
+  });
+
+  it('takes a file whose scan timed out off the page when it is deleted', async () => {
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified());
+    const remove = vi.spyOn(publicObjectionService, 'removeDocument').mockResolvedValue(verified());
+    mockUploadFlow();
+    vi.mocked(waitForScanResults).mockResolvedValue(new Map());
+    renderPage(<ObjectionDetailsPage />);
+
+    const file = new File(['%PDF'], 'ridge-lane-photos.pdf', { type: 'application/pdf' });
+    fireEvent.change(await screen.findByLabelText('Upload documents (optional)'), { target: { files: [file] } });
+    fireEvent.click(await screen.findByRole('link', { name: 'Delete ridge-lane-photos.pdf' }));
+
+    await waitFor(() => expect(remove).toHaveBeenCalledWith('file-1'));
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Delete ridge-lane-photos.pdf' })).not.toBeInTheDocument());
+  });
+
   it('deletes a document', async () => {
     vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified([photos]));
     const remove = vi.spyOn(publicObjectionService, 'removeDocument').mockResolvedValue(verified());
@@ -211,7 +269,9 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
       .mockResolvedValue(verified([{ ...photos, status: 'rejected' }]));
     renderPage(<ObjectionDetailsPage />);
 
-    expect(await screen.findByRole('link', { name: 'ridge-lane-photos.pdf' })).toBeInTheDocument();
+    // While the scan runs the file is listed with its status, without a download link.
+    expect(await screen.findByText('Checking for viruses')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'ridge-lane-photos.pdf' })).not.toBeInTheDocument();
     await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
 
     expect(await screen.findByText('Infected')).toBeInTheDocument();

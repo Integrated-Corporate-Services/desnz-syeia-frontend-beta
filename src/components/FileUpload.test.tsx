@@ -97,3 +97,21 @@ it('shows the maximum files hint by default', () => {
   const view = render(<FileUpload applicationId="app" category="CPO_NEWSPAPER_NOTICES" maxFiles={2} />);
   expect(view.getByText(/You can upload a maximum of 2 files\./)).toBeInTheDocument();
 });
+
+const scanning = {
+  id: 'file-1', storageProvider: 'aws_s3', s3Key: 'key', bucketName: 'bucket', virtualFolder: '', filename: 'objection.pdf',
+  fileContentType: 'application/pdf', fileSizeBytes: 4, uploadedAtTimestamp: '', scanStatus: 'PENDING' as const,
+};
+
+it('lists a file still being scanned without a download link when the page handles its own files', () => {
+  const view = render(<FileUpload applicationId="app" category="CPO_OBJECTION" uploadedFiles={[scanning]} fileActions={{ download: vi.fn(), delete: vi.fn() }} />);
+  expect(view.getByText('Checking for viruses')).toBeInTheDocument();
+  expect(view.queryByRole('link', { name: 'objection.pdf' })).not.toBeInTheDocument();
+  expect(view.getByRole('link', { name: 'Delete objection.pdf' })).toBeInTheDocument();
+});
+
+it('keeps the download link for a file being scanned on S37 and NWL pages', () => {
+  const view = render(<FileUpload applicationId="app" category="CPO_SITE_NOTICES" uploadedFiles={[scanning]} />);
+  expect(view.getByRole('link', { name: 'objection.pdf' })).toBeInTheDocument();
+  expect(view.queryByText('Checking for viruses')).not.toBeInTheDocument();
+});

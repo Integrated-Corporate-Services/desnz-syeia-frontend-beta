@@ -89,6 +89,10 @@ describe('CheckAnswersPage (SYEIA-2933 / SYEIA-2939)', () => {
     renderPage(<CheckAnswersPage />);
 
     await screen.findByRole('heading', { level: 2, name: 'The objection' });
+    // While the scan runs: the status, no download link, in a list that announces the result when it changes.
+    expect(within(card('The objection')).getByText('Checking for viruses')).toBeInTheDocument();
+    expect(within(card('The objection')).queryByRole('link', { name: /objection.pdf/ })).not.toBeInTheDocument();
+    expect(within(card('The objection')).getByText('objection.pdf').closest('ul')).toHaveAttribute('aria-live', 'polite');
     await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
 
     expect(await within(card('The objection')).findByText('Could not be uploaded')).toBeInTheDocument();

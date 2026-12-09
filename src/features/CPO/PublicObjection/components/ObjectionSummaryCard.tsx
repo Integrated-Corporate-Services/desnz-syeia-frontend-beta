@@ -53,7 +53,7 @@ const ObjectionSummaryCard: React.FC<ObjectionSummaryCardProps> = ({ title, rows
         {rows.map((row) => (
           <div className={`govuk-summary-list__row${row.changeTo ? '' : ' govuk-summary-list__row--no-actions'}`} key={row.label} id={row.id}>
             <dt className="govuk-summary-list__key">{row.label}</dt>
-            <dd className="govuk-summary-list__value">{row.value}</dd>
+            <dd className="govuk-summary-list__value cpo-summary-value--multiline">{row.value}</dd>
             {row.changeTo && (
               <dd className="govuk-summary-list__actions">
                 <Link className="govuk-link" to={row.changeTo}>

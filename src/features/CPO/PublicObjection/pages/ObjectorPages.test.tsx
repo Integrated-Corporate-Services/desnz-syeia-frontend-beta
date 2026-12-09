@@ -61,6 +61,18 @@ describe('Objector pages', () => {
       expect(screen.getByLabelText('Enter the organisation name')).toHaveAccessibleDescription('Error: Enter the organisation name');
     });
 
+    it('tells screen reader users about the organisation name question it reveals', async () => {
+      vi.spyOn(publicObjectionService, 'get').mockResolvedValue(journeyFixture());
+      renderPage(<WhoIsObjectingPage />);
+
+      const organisation = await screen.findByLabelText('An organisation I own or work for');
+      fireEvent.click(organisation);
+
+      const controlled = document.getElementById(organisation.getAttribute('aria-controls')!);
+      expect(controlled).toContainElement(screen.getByLabelText('Enter the organisation name'));
+      expect(await screen.findByText('More information is needed. A new question is shown below.')).toBeInTheDocument();
+    });
+
     it('clears the organisation name error when another option is chosen', async () => {
       vi.spyOn(publicObjectionService, 'get').mockResolvedValue(journeyFixture());
       vi.spyOn(publicObjectionService, 'chooseObjectorType').mockRejectedValue(new ObjectionFieldErrors([

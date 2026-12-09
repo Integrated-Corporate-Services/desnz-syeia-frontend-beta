@@ -109,12 +109,12 @@ describe('publicObjectionService', () => {
     await expect(publicObjectionService.saveFullName('Priya Shah')).rejects.toThrow('Sorry, there is a problem with the service. Try again later.');
   });
 
-  it('sends the checked revision with the submit, and the shown objections with the withdrawal', async () => {
+  it('sends the checked revision with the submit, and the shown objections and reason with the withdrawal', async () => {
     const fetchSpy = respond(200, { reference: 'CPO00001', objections: [] });
     await publicObjectionService.submit('revision-1');
-    await publicObjectionService.withdraw(true, ['o1', 'o2']);
+    await publicObjectionService.withdraw(true, ['o1', 'o2'], 'Agreed');
     expect(fetchSpy.mock.calls[0][1]?.body).toBe(JSON.stringify({ revision: 'revision-1' }));
-    expect(fetchSpy.mock.calls[1][1]?.body).toBe(JSON.stringify({ confirmed: true, objectionIds: ['o1', 'o2'] }));
+    expect(fetchSpy.mock.calls[1][1]?.body).toBe(JSON.stringify({ confirmed: true, objectionIds: ['o1', 'o2'], reason: 'Agreed' }));
   });
 
   it('explains rate limiting and hides other server errors', async () => {
