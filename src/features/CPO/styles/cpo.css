@@ -73,3 +73,12 @@
     white-space: nowrap;
   }
 }
+
+/* The shared pagination also prints a short "Next" label for the dashboard on small screens. Centred, as in the design. */
+.cpo-objections .app-pagination-short-label {
+  display: none;
+}
+
+.cpo-objections .govuk-pagination {
+  justify-content: center;
+}

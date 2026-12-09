@@ -196,10 +196,9 @@ describe('CPO application summary', () => {
     expect(await screen.findByRole('button', { name: 'Withdraw application' })).toHaveAttribute('type', 'button');
     expect(screen.queryByRole('button', { name: 'Check again' })).not.toBeInTheDocument();
   });
-  it('does not show View objections until objections can be viewed', async () => {
+  it('links to the objections to the CPO', async () => {
     renderPage(); await ready();
-    expect(screen.queryByRole('button', { name: 'View objections' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'View objections' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View objections' })).toHaveAttribute('href', '/cpo/app/objections');
   });
 
   it('shows an error summary when the application cannot be loaded', async () => {
