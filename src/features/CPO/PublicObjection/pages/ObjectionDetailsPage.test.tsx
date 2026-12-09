@@ -167,6 +167,18 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     expect(remove).toHaveBeenCalledWith('file-1');
   });
 
+  it('keeps a rejected file and its Delete link when the delete fails', async () => {
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified([{ ...photos, status: 'rejected' }]));
+    const remove = vi.spyOn(publicObjectionService, 'removeDocument').mockRejectedValue(new Error('Sorry, there is a problem with the service'));
+    renderPage(<ObjectionDetailsPage />);
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Delete ridge-lane-photos.pdf' }));
+
+    expect(await screen.findByText('Sorry, there is a problem with the service')).toBeInTheDocument();
+    expect(remove).toHaveBeenCalledWith('file-1');
+    expect(screen.getByRole('link', { name: 'Delete ridge-lane-photos.pdf' })).toBeInTheDocument();
+  });
+
   it('leaves focus in the text box while the user corrects it, with an upload error also shown', async () => {
     vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified());
     vi.spyOn(publicObjectionService, 'saveObjectionDetails').mockRejectedValue(new ObjectionFieldErrors([

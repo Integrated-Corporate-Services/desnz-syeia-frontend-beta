@@ -77,7 +77,10 @@ const ObjectionDetailsPage: React.FC = () => {
 
   const fileActions = useMemo(() => ({
     download: (file: UploadedFile) => { window.location.href = publicObjectionService.documentDownloadUrl(file.id); },
-    delete: async (fileId: string) => { await save(() => publicObjectionService.removeDocument(fileId)); },
+    // A failed delete rejects, so FileUpload keeps the file listed with its Delete link (the error is in the summary).
+    delete: async (fileId: string) => {
+      if (!(await save(() => publicObjectionService.removeDocument(fileId)))) throw new Error('Document not deleted');
+    },
   }), [save]);
 
   const submit = async (event: React.FormEvent) => {
