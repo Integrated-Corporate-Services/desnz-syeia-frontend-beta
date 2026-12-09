@@ -29,12 +29,20 @@ class RequestService {
   async getRequestById(requestId: string, organisationId?: string): Promise<ServiceResponse<AccessRequest>> {
     try {
       const url = `/api/access-requests/${requestId}`;
-      const response = await axios.get(url, { params: { organisationId } });
+      // A processed request is no longer linked to the coordinator's organisation, so the API returns 403;
+      // skip the global landing-page redirect and show the "Request not found" page instead.
+      const response = await axios.get(url, {
+        params: { organisationId },
+        skipForbiddenRedirect: true,
+      } as Parameters<typeof axios.get>[1]);
       return {
         success: true,
         data: response.data
       };
     } catch (error) {
+      if (axios.isAxiosError(error) && (error.response?.status === 403 || error.response?.status === 404)) {
+        return { success: false };
+      }
       if (axios.isAxiosError(error)) {
         logger.error('Failed to fetch request:', {
           requestId,
