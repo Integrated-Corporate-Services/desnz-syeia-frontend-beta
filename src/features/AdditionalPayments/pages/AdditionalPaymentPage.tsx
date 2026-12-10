@@ -5,11 +5,14 @@ import { useBreadcrumb } from '../../../context/BreadcrumbContext';
 import { useAdditionalPayment } from '../hooks/useAdditionalPayment';
 import { getAdditionalPaymentView } from '../utils/additionalPaymentView';
 import AdditionalPaymentContent from '../components/AdditionalPaymentContent';
+import { ADDITIONAL_PAYMENT_COPY } from '../constants/additionalPayments';
+
+const APPLICATIONS_PATH = '/application-dashboard';
 
 const AdditionalPaymentPage: React.FC = () => {
   const location = useLocation();
   const hook = useAdditionalPayment();
-  const { requestId, request, loading, generating, pending, step, error, errorSummaryRef } = hook;
+  const { requestId, request, loading, generating, pending, step, error, fieldErrors, errorSummaryRef } = hook;
 
   const requestBasePath = useMemo(() => {
     const marker = `/additional-payments/${requestId}`;
@@ -30,12 +33,14 @@ const AdditionalPaymentPage: React.FC = () => {
     <nav className="govuk-breadcrumbs" aria-label="Breadcrumb">
       <ol className="govuk-breadcrumbs__list">
         <li className="govuk-breadcrumbs__list-item">
-          <Link className="govuk-breadcrumbs__link" to={summaryPath}>
-            Application summary
+          <Link className="govuk-breadcrumbs__link" to={APPLICATIONS_PATH}>
+            {ADDITIONAL_PAYMENT_COPY.BREADCRUMB_APPLICATIONS}
           </Link>
         </li>
-        <li className="govuk-breadcrumbs__list-item" aria-current="page">
-          Additional payment
+        <li className="govuk-breadcrumbs__list-item">
+          <Link className="govuk-breadcrumbs__link" to={summaryPath}>
+            {request?.desnz_ref || ADDITIONAL_PAYMENT_COPY.BREADCRUMB_APPLICATION_FALLBACK}
+          </Link>
         </li>
       </ol>
     </nav>
@@ -47,7 +52,7 @@ const AdditionalPaymentPage: React.FC = () => {
       <div className="govuk-width-container">
         <div className="govuk-grid-row">
           <div className="govuk-grid-column-two-thirds">
-            {error && (
+            {(error || fieldErrors.length > 0) && (
               <div
                 className="govuk-error-summary"
                 aria-labelledby="additional-payment-error-summary-title"
@@ -61,7 +66,12 @@ const AdditionalPaymentPage: React.FC = () => {
                 </h2>
                 <div className="govuk-error-summary__body">
                   <ul className="govuk-list govuk-error-summary__list">
-                    <li>{error}</li>
+                    {error && <li>{error}</li>}
+                    {fieldErrors.map((fieldError, index) => (
+                      <li key={`${fieldError.fieldId}-${index}`}>
+                        <a href={`#${fieldError.fieldId}`}>{fieldError.message}</a>
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </div>

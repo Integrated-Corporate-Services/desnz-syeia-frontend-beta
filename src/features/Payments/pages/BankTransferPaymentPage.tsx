@@ -3,13 +3,8 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import PageTitle from '../../../components/PageTitle';
 import { S37_BASE_URL } from '../../../constants/s37';
 import { NWL_BASE_URL } from '../../../constants/nwl';
-import {
-  BANK_DETAILS,
-  PAYMENT_PAGE_TITLES,
-  PAYMENT_INFO_MESSAGES,
-  PAYMENT_ERROR_MESSAGES,
-  PAYMENT_BUTTON_LABELS,
-} from '../../../constants/payment';
+import { PAYMENT_ERROR_MESSAGES, PAYMENT_BUTTON_LABELS } from '../../../constants/payment';
+import BankTransferInstructions, { CONFIRM_BANK_TRANSFER_FIELD_ID } from '../components/BankTransferInstructions';
 import { useGetApplicationId } from '../../../hooks/useGetApplicationId';
 import { fetchFeeTotal, fetchInvoiceNumber } from '../services/paymentDetailsService';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
@@ -145,7 +140,7 @@ const BankTransferPaymentPage: React.FC = () => {
             <div className="govuk-error-summary__body">
               <ul className="govuk-list govuk-error-summary__list">
                 <li>
-                  <a href="#confirm-bank-transfer">{error}</a>
+                  <a href={`#${CONFIRM_BANK_TRANSFER_FIELD_ID}`}>{error}</a>
                 </li>
               </ul>
             </div>
@@ -154,76 +149,17 @@ const BankTransferPaymentPage: React.FC = () => {
 
         <div className="govuk-grid-row">
           <div className="govuk-grid-column-two-thirds">
-            <h1 className="govuk-heading-xl">{PAYMENT_PAGE_TITLES.BANK_TRANSFER_PAYMENT}</h1>
-
-            <p className="govuk-body">{PAYMENT_INFO_MESSAGES.BANK_TRANSFER_INFO}</p>
-
-            <p className="govuk-body">You must make your payment using these banking details:</p>
-
-            <ul className="govuk-list">
-              <li>
-                <strong>Account name:</strong> {BANK_DETAILS.ACCOUNT_NAME}
-              </li>
-              <li>
-                <strong>Sort Code:</strong> {BANK_DETAILS.SORT_CODE}
-              </li>
-              <li>
-                <strong>Account Number:</strong> {BANK_DETAILS.ACCOUNT_NUMBER}
-              </li>
-              <li>
-                  <strong>Payment reference:</strong> {effectiveInvoiceNumber || 'Loading...'}
-              </li>
-            </ul>
-
-            <div className="govuk-inset-text">
-              {PAYMENT_INFO_MESSAGES.PAYMENT_REFERENCE_INFO}
-            </div>
-
-            <div className={`govuk-form-group ${error ? 'govuk-form-group--error' : ''}`}>
-              {error && (
-                <p id="confirm-bank-transfer-error" className="govuk-error-message">
-                  <span className="govuk-visually-hidden">Error:</span> {error}
-                </p>
-              )}
-              <div className="govuk-checkboxes" data-module="govuk-checkboxes">
-                <div className="govuk-checkboxes__item">
-                  <input
-                    className="govuk-checkboxes__input"
-                    id="confirm-bank-transfer"
-                    name="confirm-bank-transfer"
-                    type="checkbox"
-                    checked={isChecked}
-                    onChange={(e) => {
-                      setIsChecked(e.target.checked);
-                      setError('');
-                    }}
-                    aria-describedby={error ? 'confirm-bank-transfer-error' : undefined}
-                  />
-                  <label className="govuk-label govuk-checkboxes__label" htmlFor="confirm-bank-transfer">
-                    I confirm I want to pay by bank transfer
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div className="govuk-button-group">
-              <button
-                type="button"
-                className="govuk-button"
-                data-module="govuk-button"
-                onClick={handleContinue}
-              >
-                Save and continue
-              </button>
-              <button
-                type="button"
-                className="govuk-button govuk-button--secondary"
-                data-module="govuk-button"
-                onClick={handleBackToTaskList}
-              >
-                {PAYMENT_BUTTON_LABELS.BACK_TO_TASK_LIST}
-              </button>
-            </div>
+            <BankTransferInstructions
+              paymentReference={effectiveInvoiceNumber}
+              confirmed={isChecked}
+              onConfirmedChange={(checked) => {
+                setIsChecked(checked);
+                setError('');
+              }}
+              error={error}
+              onContinue={handleContinue}
+              secondaryAction={{ label: PAYMENT_BUTTON_LABELS.BACK_TO_TASK_LIST, onClick: handleBackToTaskList }}
+            />
           </div>
         </div>
           </div>

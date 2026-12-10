@@ -5,7 +5,8 @@ import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { useInvoiceStatus, buildInvoiceDownloadUrl } from '../../../hooks';
 import { FirSummaryCard } from '../../FIR/components/FirSummaryCard';
 import { isFirFeatureDisabled, isAdditionalPaymentsFeatureDisabled } from '../../../utils/disabledFormTypes';
-import AdditionalPaymentSummary from '../../AdditionalPayments/components/AdditionalPaymentSummary';
+import AdditionalPaymentRequestCards from '../../AdditionalPayments/components/AdditionalPaymentRequestCards';
+import { useAdditionalPaymentRequests } from '../../AdditionalPayments/hooks/useAdditionalPaymentRequests';
 import { SummaryCard } from '../../NWL/CheckYourAnswers/components';
 import { SummaryRow } from '../../NWL/CheckYourAnswers/types';
 import { ApplicationReviewSummaryData } from '../types/reviewSummary';
@@ -33,6 +34,9 @@ export const S37ApplicationSummaryContent: React.FC<S37ApplicationSummaryContent
 }) => {
     const navigate = useNavigate();
     const invoiceStatus = useInvoiceStatus(applicationId);
+    const additionalPaymentsEnabled = !isAdditionalPaymentsFeatureDisabled();
+    const additionalPayments = useAdditionalPaymentRequests(applicationId, additionalPaymentsEnabled);
+    const additionalPaymentsBasePath = `${S37_BASE_URL}/${applicationId}/additional-payments`;
     const payment = data.payment;
 
     const summaryRows: SummaryRow[] = [
@@ -90,16 +94,21 @@ export const S37ApplicationSummaryContent: React.FC<S37ApplicationSummaryContent
                 />
             )}
 
-            {!isAdditionalPaymentsFeatureDisabled() && (
-                <AdditionalPaymentSummary
-                    applicationId={applicationId}
-                    basePath={`${S37_BASE_URL}/${applicationId}/additional-payments`}
-                />
-            )}
+            <AdditionalPaymentRequestCards
+                applicationId={applicationId}
+                basePath={additionalPaymentsBasePath}
+                requests={additionalPayments.outstanding}
+            />
 
             <SummaryCard title="Summary" rows={summaryRows} />
 
             {payment && <SummaryCard title="Payment details" rows={paymentRows} />}
+
+            <AdditionalPaymentRequestCards
+                applicationId={applicationId}
+                basePath={additionalPaymentsBasePath}
+                requests={additionalPayments.settled}
+            />
 
             <ApplicationReassignmentLinks applicationId={applicationId} status={data.status} />
 

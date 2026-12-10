@@ -15,7 +15,12 @@ import {
   validAdditionalAmount,
 } from '../services/additionalPaymentsService';
 import { ADDITIONAL_PAYMENT_ERRORS } from '../constants/additionalPayments';
-import { AdditionalPaymentStep } from '../utils/additionalPaymentView';
+import {
+  AdditionalPaymentStep,
+  getOpenBankTransferAttempt,
+  isAdditionalPaymentPending,
+  isOpenAttempt,
+} from '../utils/additionalPaymentView';
 
 const logger = createLogger('useAdditionalPayment');
 
@@ -28,8 +33,16 @@ const STEP_SUFFIXES: AdditionalPaymentStep[] = [
   '/processing',
 ];
 
-const TERMINAL_REQUEST_STATUSES = ['PAID', 'PROCESSING', 'WITHDRAWN'];
-const LIVE_ATTEMPT_STATUSES = ['INITIATING', 'ACTIVE', 'UNKNOWN'];
+const TERMINAL_REQUEST_STATUSES = ['PAID', 'PROCESSING'];
+
+interface ActOptions {
+  allowOpenBankTransfer?: boolean;
+}
+
+export interface AdditionalPaymentFieldError {
+  fieldId: string;
+  message: string;
+}
 
 const sessionKey = (applicationId: string, requestId: string): string =>
   `additional-payment:${applicationId}:${requestId}`;
@@ -53,7 +66,7 @@ export function useAdditionalPayment() {
   const [generating, setGenerating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [fieldErrors, setFieldErrors] = useState<AdditionalPaymentFieldError[]>([]);
 
   const errorSummaryRef = useRef<HTMLDivElement | null>(null);
   const reconcileAttemptedRef = useRef(false);
@@ -127,19 +140,20 @@ export function useAdditionalPayment() {
   }, [applicationId, requestId, step, loadRequest]);
 
   useEffect(() => {
-    if ((error || Object.keys(fieldErrors).length > 0) && errorSummaryRef.current) {
+    if ((error || fieldErrors.length > 0) && errorSummaryRef.current) {
       errorSummaryRef.current.focus();
     }
   }, [error, fieldErrors]);
 
   const liveAttempt = request?.latest_attempt ?? null;
   const liveAttemptOutcome = liveAttempt?.status;
+  const openBankTransferAttempt = getOpenBankTransferAttempt(request);
 
-  const pending =
-    request?.status === 'NOT_PAID' &&
-    ((liveAttemptOutcome !== undefined && liveAttemptOutcome !== 'FAILED') ||
-      (step === '/result' && (!reconcileAttemptedRef.current || liveAttemptOutcome !== 'FAILED')) ||
-      step === '/processing');
+  const pending = isAdditionalPaymentPending({
+    request,
+    step,
+    reconcileAttempted: reconcileAttemptedRef.current,
+  });
 
   const actionable =
     request?.status === 'NOT_PAID' && !pending && validAdditionalAmount(request?.amount_pence ?? null);
@@ -159,9 +173,12 @@ export function useAdditionalPayment() {
     (step !== '/result' && step !== '/processing' || failed);
 
   const act = useCallback(
-    async (action: (latest: AdditionalPaymentRequest) => Promise<void>): Promise<void> => {
+    async (
+      action: (latest: AdditionalPaymentRequest) => Promise<void>,
+      options: ActOptions = {}
+    ): Promise<void> => {
       setError('');
-      setFieldErrors({});
+      setFieldErrors([]);
       setBusy(true);
       try {
         const latest = await loadRequest();
@@ -172,10 +189,15 @@ export function useAdditionalPayment() {
           setError(ADDITIONAL_PAYMENT_ERRORS.ALREADY_SETTLED);
           return;
         }
-        const latestAttemptStatus = latest.latest_attempt?.status;
-        if (latestAttemptStatus && LIVE_ATTEMPT_STATUSES.includes(latestAttemptStatus)) {
-          setError(ADDITIONAL_PAYMENT_ERRORS.ATTEMPT_IN_PROGRESS);
-          return;
+        if (isOpenAttempt(latest.latest_attempt)) {
+          if (!getOpenBankTransferAttempt(latest)) {
+            setError(ADDITIONAL_PAYMENT_ERRORS.ATTEMPT_IN_PROGRESS);
+            return;
+          }
+          if (!options.allowOpenBankTransfer) {
+            setError(ADDITIONAL_PAYMENT_ERRORS.BANK_TRANSFER_IN_PROGRESS);
+            return;
+          }
         }
         await action(latest);
       } catch (err) {
@@ -227,39 +249,40 @@ export function useAdditionalPayment() {
   }, [act, applicationId, requestId]);
 
   const handleSelectBankTransfer = useCallback(async () => {
-    await act(async () => {
-      let attempt: AdditionalPaymentAttempt;
-      try {
-        attempt = await createAdditionalPaymentAttempt(applicationId, requestId, 'BACS');
-      } catch (err) {
-        setError(err instanceof Error ? err.message : ADDITIONAL_PAYMENT_ERRORS.PAYMENT_INITIATION_FAILED);
-        throw err;
-      }
-      navigate(`${location.pathname.replace(/\/payment-method.*$/, '')}/bank-transfer`, {
-        state: { attemptId: attempt.attempt_id },
-      });
-    });
-  }, [act, applicationId, requestId, navigate, location.pathname]);
+    await act(
+      async (latest) => {
+        if (!getOpenBankTransferAttempt(latest)) {
+          try {
+            await createAdditionalPaymentAttempt(applicationId, requestId, 'BACS');
+          } catch (err) {
+            setError(err instanceof Error ? err.message : ADDITIONAL_PAYMENT_ERRORS.PAYMENT_INITIATION_FAILED);
+            throw err;
+          }
+          await loadRequest();
+        }
+        navigate(`${location.pathname.replace(/\/payment-method.*$/, '')}/bank-transfer`);
+      },
+      { allowOpenBankTransfer: true }
+    );
+  }, [act, applicationId, requestId, loadRequest, navigate, location.pathname]);
 
   const handleConfirmBankTransfer = useCallback(
     async (attemptId: string, transactionNumber?: string) => {
-      await act(async () => {
-        try {
-          const updated = await confirmAdditionalBankTransfer(
-            applicationId,
-            requestId,
-            attemptId,
-            transactionNumber
-          );
-          setRequest(updated);
+      await act(
+        async () => {
+          try {
+            await confirmAdditionalBankTransfer(applicationId, requestId, attemptId, transactionNumber);
+          } catch (err) {
+            setError(err instanceof Error ? err.message : ADDITIONAL_PAYMENT_ERRORS.CONFIRM_FAILED);
+            throw err;
+          }
+          await loadRequest();
           navigate(`${location.pathname.replace(/\/proof.*$/, '')}/processing`);
-        } catch (err) {
-          setError(err instanceof Error ? err.message : ADDITIONAL_PAYMENT_ERRORS.CONFIRM_FAILED);
-          throw err;
-        }
-      });
+        },
+        { allowOpenBankTransfer: true }
+      );
     },
-    [act, applicationId, requestId, navigate, location.pathname]
+    [act, applicationId, requestId, loadRequest, navigate, location.pathname]
   );
 
   return {
@@ -281,6 +304,7 @@ export function useAdditionalPayment() {
     failed,
     groupedActions,
     liveAttempt,
+    openBankTransferAttempt,
     act,
     handleGenerateInvoice,
     handlePayByCard,

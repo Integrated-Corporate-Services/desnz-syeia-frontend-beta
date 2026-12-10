@@ -9,7 +9,6 @@ export const ADDITIONAL_PAYMENT_TITLES = {
   PAYMENT_RECEIVED: 'Payment received',
   PAYMENT_UNSUCCESSFUL: 'The payment was unsuccessful',
   UNAVAILABLE: 'Additional payment unavailable',
-  WITHDRAWN: 'Additional payment withdrawn',
 } as const;
 
 export const ADDITIONAL_PAYMENT_BUTTONS = {
@@ -33,11 +32,9 @@ export const ADDITIONAL_PAYMENT_COPY = {
     "We're checking your previous payment. This can take a few minutes - please do not start another payment.",
   NO_MONEY_TAKEN: 'No money has been taken from your account.',
   REQUEST_REMAINS_OPEN: 'This additional payment request remains open until payment is successfully completed.',
-  TRANSACTION_NUMBER_LABEL: 'Transaction number (optional)',
-  TRANSACTION_NUMBER_INVALID: 'Transaction number must contain only letters, numbers, and hyphens',
-  FILE_SCAN_IN_PROGRESS: 'File scan is in progress. Wait for the scan to finish before continuing.',
-  UPLOAD_LABEL: 'Upload a document showing full details of the bank transfer (optional)',
   TOTAL_AMOUNT_LABEL: 'Total amount payable',
+  SUMMARY_TOTAL_AMOUNT_LABEL: 'Total amount',
+  NOT_PROVIDED: 'Not provided',
   INVOICE_NUMBER_LABEL: 'Invoice number',
   PAYMENT_REFERENCE_LABEL: 'Payment reference number',
   TRANSACTION_NUMBER_ROW_LABEL: 'Transaction number',
@@ -46,21 +43,20 @@ export const ADDITIONAL_PAYMENT_COPY = {
   PAYMENT_STATUS_LABEL: 'Payment status',
   INVOICE_LABEL: 'Invoice',
   UNAVAILABLE_BODY: 'There is no additional payment request to show for this application.',
-  WITHDRAWN_BODY: 'This additional payment request has been withdrawn and no payment is required.',
+  BREADCRUMB_APPLICATIONS: 'Applications',
+  BREADCRUMB_APPLICATION_FALLBACK: 'Application',
 } as const;
 
 export const ADDITIONAL_PAYMENT_STATUS_LABELS: Record<string, string> = {
   NOT_PAID: 'Not paid',
   PROCESSING: 'Processing additional payment',
   PAID: 'Paid',
-  WITHDRAWN: 'Withdrawn',
 };
 
 export const ADDITIONAL_PAYMENT_STATUS_TAG_CLASS: Record<string, string> = {
   NOT_PAID: 'govuk-tag govuk-tag--red',
   PROCESSING: 'govuk-tag govuk-tag--blue',
   PAID: 'govuk-tag govuk-tag--green',
-  WITHDRAWN: 'govuk-tag govuk-tag--grey',
 };
 
 export const ADDITIONAL_PAYMENT_ERRORS = {
@@ -72,4 +68,6 @@ export const ADDITIONAL_PAYMENT_ERRORS = {
   AMOUNT_UNAVAILABLE: 'The payment amount is not available. Please return to the application summary and try again.',
   ALREADY_SETTLED: 'This additional payment request has already been settled and can no longer be paid.',
   ATTEMPT_IN_PROGRESS: "We're checking a previous payment attempt. Please wait a moment and try again.",
+  BANK_TRANSFER_IN_PROGRESS:
+    'You have already chosen to pay by bank transfer. Provide proof of payment to complete this additional payment.',
 } as const;

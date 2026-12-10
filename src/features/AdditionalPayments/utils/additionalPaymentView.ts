@@ -1,4 +1,4 @@
-import type { AdditionalPaymentRequest } from '../services/additionalPaymentsService';
+import type { AdditionalPaymentAttempt, AdditionalPaymentRequest } from '../services/additionalPaymentsService';
 
 export type AdditionalPaymentStep =
   | ''
@@ -12,11 +12,55 @@ export type AdditionalPaymentStep =
 export type AdditionalPaymentView =
   | 'loading'
   | 'unavailable'
-  | 'withdrawn'
   | 'receipt'
   | 'generating'
   | 'invoice'
   | AdditionalPaymentStep;
+
+export const OPEN_ATTEMPT_STATUSES = ['INITIATING', 'ACTIVE', 'UNKNOWN'];
+
+export function isOpenAttempt(attempt: AdditionalPaymentAttempt | null | undefined): boolean {
+  return Boolean(attempt && OPEN_ATTEMPT_STATUSES.includes(attempt.status));
+}
+
+export function getOpenBankTransferAttempt(
+  request: AdditionalPaymentRequest | null | undefined
+): AdditionalPaymentAttempt | null {
+  const attempt = request?.latest_attempt ?? null;
+  return attempt && attempt.method === 'BACS' && isOpenAttempt(attempt) ? attempt : null;
+}
+
+export function hasOutstandingCardAttempt(request: AdditionalPaymentRequest | null | undefined): boolean {
+  const attempt = request?.latest_attempt ?? null;
+  return Boolean(attempt && attempt.method !== 'BACS' && attempt.status !== 'FAILED');
+}
+
+export interface AdditionalPaymentPendingInput {
+  request: AdditionalPaymentRequest | null;
+  step: AdditionalPaymentStep;
+  reconcileAttempted: boolean;
+}
+
+export function isAdditionalPaymentPending({
+  request,
+  step,
+  reconcileAttempted,
+}: AdditionalPaymentPendingInput): boolean {
+  if (request?.status !== 'NOT_PAID') {
+    return false;
+  }
+  if (getOpenBankTransferAttempt(request)) {
+    return false;
+  }
+  const latestStatus = request.latest_attempt?.status;
+  return (
+    hasOutstandingCardAttempt(request) ||
+    (step === '/result' && (!reconcileAttempted || latestStatus !== 'FAILED')) ||
+    step === '/processing'
+  );
+}
+
+const BANK_TRANSFER_STEPS: AdditionalPaymentStep[] = ['/bank-transfer', '/proof', '/invoice'];
 
 export interface AdditionalPaymentViewInput {
   loading: boolean;
@@ -39,9 +83,6 @@ export function getAdditionalPaymentView({
   if (!request) {
     return 'unavailable';
   }
-  if (request.status === 'WITHDRAWN') {
-    return 'withdrawn';
-  }
   if (request.status === 'PAID' || request.status === 'PROCESSING') {
     return 'receipt';
   }
@@ -53,6 +94,9 @@ export function getAdditionalPaymentView({
   }
   if (!request.invoice_number) {
     return 'invoice';
+  }
+  if (getOpenBankTransferAttempt(request) && !BANK_TRANSFER_STEPS.includes(step)) {
+    return '/bank-transfer';
   }
   return step || 'invoice';
 }

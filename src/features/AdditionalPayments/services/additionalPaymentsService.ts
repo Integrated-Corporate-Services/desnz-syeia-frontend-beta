@@ -4,7 +4,7 @@ import { createLogger } from '../../../utils/logger';
 
 const logger = createLogger('additionalPaymentsService');
 
-export type AdditionalPaymentStatus = 'NOT_PAID' | 'PROCESSING' | 'PAID' | 'WITHDRAWN';
+export type AdditionalPaymentStatus = 'NOT_PAID' | 'PROCESSING' | 'PAID';
 export type AdditionalPaymentAttemptStatus = 'INITIATING' | 'ACTIVE' | 'UNKNOWN' | 'SUCCEEDED' | 'FAILED';
 export type AdditionalPaymentMethod = 'CARD' | 'BACS';
 
@@ -37,13 +37,7 @@ export interface AdditionalPaymentRequest {
   updated_at: string;
   latest_attempt?: AdditionalPaymentAttempt | null;
   transaction_number?: string | null;
-}
-
-export interface AdditionalPaymentEvidenceFile {
-  fileId: string;
-  filename: string;
-  fileSizeBytes: number;
-  uploadedAtTimestamp: string;
+  desnz_ref?: string | null;
 }
 
 export class AdditionalPaymentError extends Error {
@@ -97,8 +91,6 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// The backend returns `{ requests: [...] }` with a camelCase DTO (requestId, amountPence, attempts[]).
-// Accept both that shape and the snake_case shape used by the UI types.
 function normalizeAttempt(raw: any, requestId: string): AdditionalPaymentAttempt {
   return {
     attempt_id: raw.attempt_id ?? raw.attemptId,
@@ -119,9 +111,10 @@ function normalizeRequest(raw: any): AdditionalPaymentRequest {
     description: item.description ?? '',
     amount_pence: item.amount_pence ?? item.amountPence ?? 0,
   }));
-  const attempts: any[] = Array.isArray(raw.attempts) ? raw.attempts : [];
-  const latestRaw = raw.latest_attempt ?? attempts[attempts.length - 1] ?? null;
-  const latest = latestRaw ? normalizeAttempt(latestRaw, requestId) : null;
+  const attempts: AdditionalPaymentAttempt[] = (Array.isArray(raw.attempts) ? raw.attempts : []).map(
+    (attempt: any) => normalizeAttempt(attempt, requestId)
+  );
+  const latest = raw.latest_attempt ? normalizeAttempt(raw.latest_attempt, requestId) : latestAttempt(attempts);
 
   return {
     request_id: requestId,
@@ -136,9 +129,22 @@ function normalizeRequest(raw: any): AdditionalPaymentRequest {
     latest_attempt: latest,
     transaction_number:
       raw.transaction_number ?? (latest?.method === 'BACS' ? latest.provider_reference ?? null : null),
+    desnz_ref: raw.desnz_ref ?? raw.desnzRef ?? null,
   };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+const attemptTime = (attempt: AdditionalPaymentAttempt): number => {
+  const time = Date.parse(attempt.created_at);
+  return Number.isNaN(time) ? 0 : time;
+};
+
+export function latestAttempt(attempts: AdditionalPaymentAttempt[]): AdditionalPaymentAttempt | null {
+  return attempts.reduce<AdditionalPaymentAttempt | null>(
+    (latest, attempt) => (!latest || attemptTime(attempt) > attemptTime(latest) ? attempt : latest),
+    null
+  );
+}
 
 export async function listAdditionalPayments(applicationId: string): Promise<AdditionalPaymentRequest[]> {
   const body = await request<unknown>(basePath(applicationId));
@@ -203,41 +209,12 @@ export async function confirmAdditionalBankTransfer(
   return normalizeRequest(raw);
 }
 
-export async function getAdditionalEvidence(
-  applicationId: string,
-  requestId: string
-): Promise<AdditionalPaymentEvidenceFile[]> {
-  const body = await request<unknown>(`${requestPath(applicationId, requestId)}/evidence`);
-  const list = Array.isArray(body) ? body : (body as { evidence?: unknown } | null)?.evidence;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (Array.isArray(list) ? list : []).map((file: any) => ({
-    fileId: file.fileId,
-    filename: file.filename,
-    fileSizeBytes: file.fileSizeBytes ?? file.sizeBytes ?? 0,
-    uploadedAtTimestamp: file.uploadedAtTimestamp ?? file.uploadedAt ?? '',
-  }));
-}
-
-export async function removeAdditionalEvidence(
-  applicationId: string,
-  requestId: string,
-  fileId: string
-): Promise<void> {
-  await request<void>(`${requestPath(applicationId, requestId)}/evidence/${encodeURIComponent(fileId)}`, {
-    method: 'DELETE',
-  });
-}
-
 export function getAdditionalEvidencePresignedUrlPath(applicationId: string, requestId: string): string {
   return `${requestPath(applicationId, requestId)}/evidence/presigned-url`;
 }
 
 export function getAdditionalEvidenceConfirmPath(applicationId: string, requestId: string): string {
   return `${requestPath(applicationId, requestId)}/evidence/confirm`;
-}
-
-export function downloadAdditionalEvidenceUrl(applicationId: string, requestId: string, fileId: string): string {
-  return buildBackendUrl(`${requestPath(applicationId, requestId)}/evidence/${encodeURIComponent(fileId)}`);
 }
 
 export function validAdditionalAmount(pence: number | undefined | null): boolean {

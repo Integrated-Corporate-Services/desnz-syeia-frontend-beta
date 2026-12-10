@@ -1,14 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { buildInvoiceDownloadUrl } from '../../../hooks/useInvoiceStatus';
-import { additionalPaymentAmount, AdditionalPaymentRequest, validAdditionalAmount } from '../services/additionalPaymentsService';
-import { formatAdditionalPaymentDate } from '../utils/additionalPaymentDisplay';
-import {
-  ADDITIONAL_PAYMENT_BUTTONS,
-  ADDITIONAL_PAYMENT_COPY,
-  ADDITIONAL_PAYMENT_STATUS_LABELS,
-  ADDITIONAL_PAYMENT_STATUS_TAG_CLASS,
-} from '../constants/additionalPayments';
+import { AdditionalPaymentRequest, validAdditionalAmount } from '../services/additionalPaymentsService';
+import { additionalPaymentCardRows, AdditionalPaymentCardRow } from '../utils/additionalPaymentDisplay';
+import { ADDITIONAL_PAYMENT_BUTTONS, ADDITIONAL_PAYMENT_COPY } from '../constants/additionalPayments';
 import PaymentSummaryRow from './PaymentSummaryRow';
 
 interface AdditionalPaymentRequestCardProps {
@@ -17,64 +12,58 @@ interface AdditionalPaymentRequestCardProps {
   request: AdditionalPaymentRequest;
 }
 
+function renderValue(applicationId: string, row: AdditionalPaymentCardRow): React.ReactNode {
+  if (row.tagClass) {
+    return <strong className={row.tagClass}>{row.value}</strong>;
+  }
+  if (row.invoiceNumber) {
+    return (
+      <a className="govuk-link" href={buildInvoiceDownloadUrl(applicationId, row.invoiceNumber)}>
+        {row.invoiceNumber}
+      </a>
+    );
+  }
+  if (row.lines) {
+    return (
+      <ul className="govuk-list">
+        {row.lines.map((line, index) => (
+          <li key={`${line}-${index}`}>{line}</li>
+        ))}
+      </ul>
+    );
+  }
+  return row.value;
+}
+
 const AdditionalPaymentRequestCard: React.FC<AdditionalPaymentRequestCardProps> = ({
   applicationId,
   basePath,
   request,
 }) => {
-  const isBacs = Boolean(request.transaction_number);
   const canPay = request.status === 'NOT_PAID' && validAdditionalAmount(request.amount_pence);
 
   return (
-    <div className="govuk-summary-card govuk-!-margin-top-0">
-      <div className="govuk-summary-card__title-wrapper">
-        <h2 className="govuk-summary-card__title">{ADDITIONAL_PAYMENT_COPY.SUMMARY_CARD_TITLE}</h2>
-      </div>
-      <div className="govuk-summary-card__content">
-        <dl className="govuk-summary-list">
-          {request.status !== 'NOT_PAID' && (
-            <PaymentSummaryRow
-              label={isBacs ? ADDITIONAL_PAYMENT_COPY.TRANSACTION_NUMBER_ROW_LABEL : ADDITIONAL_PAYMENT_COPY.PAYMENT_REFERENCE_LABEL}
-              value={
-                isBacs
-                  ? request.transaction_number?.trim() || 'Not provided'
-                  : request.latest_attempt?.provider_reference || request.latest_attempt?.provider_payment_id || '-'
-              }
-            />
-          )}
-          <PaymentSummaryRow label={ADDITIONAL_PAYMENT_COPY.DATE_REQUESTED_LABEL} value={formatAdditionalPaymentDate(request.requested_at)} />
-          <PaymentSummaryRow label={ADDITIONAL_PAYMENT_COPY.INVOICE_DESCRIPTION_LABEL} value={request.description || '-'} />
-          <PaymentSummaryRow
-            label={ADDITIONAL_PAYMENT_COPY.INVOICE_LABEL}
-            value={
-              request.invoice_number ? (
-                <a className="govuk-link" href={buildInvoiceDownloadUrl(applicationId, request.invoice_number)}>
-                  {request.invoice_number}
-                </a>
-              ) : (
-                '-'
-              )
-            }
-          />
-          <PaymentSummaryRow label={ADDITIONAL_PAYMENT_COPY.TOTAL_AMOUNT_LABEL} value={additionalPaymentAmount(request.amount_pence)} />
-          <PaymentSummaryRow
-            label={ADDITIONAL_PAYMENT_COPY.PAYMENT_STATUS_LABEL}
-            value={
-              <strong className={ADDITIONAL_PAYMENT_STATUS_TAG_CLASS[request.status]}>
-                {ADDITIONAL_PAYMENT_STATUS_LABELS[request.status]}
-              </strong>
-            }
-          />
-        </dl>
+    <>
+      <div className="govuk-summary-card">
+        <div className="govuk-summary-card__title-wrapper">
+          <h2 className="govuk-summary-card__title">{ADDITIONAL_PAYMENT_COPY.SUMMARY_CARD_TITLE}</h2>
+        </div>
+        <div className="govuk-summary-card__content">
+          <dl className="govuk-summary-list">
+            {additionalPaymentCardRows(request).map((row) => (
+              <PaymentSummaryRow key={row.label} label={row.label} value={renderValue(applicationId, row)} />
+            ))}
+          </dl>
+        </div>
       </div>
       {canPay && (
-        <div className="govuk-button-group govuk-!-margin-top-4 govuk-!-margin-left-4">
+        <div className="govuk-button-group">
           <Link className="govuk-button" to={`${basePath}/${request.request_id}`}>
             {ADDITIONAL_PAYMENT_BUTTONS.MAKE_ADDITIONAL_PAYMENT}
           </Link>
         </div>
       )}
-    </div>
+    </>
   );
 };
 

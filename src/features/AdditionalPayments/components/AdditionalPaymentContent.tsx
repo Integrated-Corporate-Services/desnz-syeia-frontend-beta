@@ -1,5 +1,6 @@
 import React from 'react';
 import InvoiceGeneratingBanner from '../../Payments/components/InvoiceGeneratingBanner';
+import { CONFIRM_BANK_TRANSFER_FIELD_ID } from '../../Payments/components/BankTransferInstructions';
 import { AdditionalPaymentView } from '../utils/additionalPaymentView';
 import { useAdditionalPayment } from '../hooks/useAdditionalPayment';
 import { ADDITIONAL_PAYMENT_COPY, ADDITIONAL_PAYMENT_TITLES } from '../constants/additionalPayments';
@@ -28,7 +29,7 @@ const AdditionalPaymentContent: React.FC<AdditionalPaymentContentProps> = ({
   bankTransferPath,
   proofPath,
 }) => {
-  const { applicationId, requestId, request, busy, liveAttempt, pending } = hook;
+  const { applicationId, requestId, request, busy, liveAttempt, openBankTransferAttempt, pending } = hook;
 
   switch (view) {
     case 'loading':
@@ -43,14 +44,6 @@ const AdditionalPaymentContent: React.FC<AdditionalPaymentContentProps> = ({
         <>
           <h1 className="govuk-heading-xl">{ADDITIONAL_PAYMENT_TITLES.UNAVAILABLE}</h1>
           <p className="govuk-body">{ADDITIONAL_PAYMENT_COPY.UNAVAILABLE_BODY}</p>
-        </>
-      );
-
-    case 'withdrawn':
-      return (
-        <>
-          <h1 className="govuk-heading-xl">{ADDITIONAL_PAYMENT_TITLES.WITHDRAWN}</h1>
-          <p className="govuk-body">{ADDITIONAL_PAYMENT_COPY.WITHDRAWN_BODY}</p>
         </>
       );
 
@@ -103,16 +96,28 @@ const AdditionalPaymentContent: React.FC<AdditionalPaymentContentProps> = ({
       ) : null;
 
     case '/bank-transfer':
-      return request ? <AdditionalPaymentBankTransfer request={request} proofPath={proofPath} /> : null;
+      return request ? (
+        <AdditionalPaymentBankTransfer
+          request={request}
+          proofPath={proofPath}
+          summaryPath={summaryPath}
+          error={hook.fieldErrors.find((fieldError) => fieldError.fieldId === CONFIRM_BANK_TRANSFER_FIELD_ID)?.message}
+          onErrorChange={(message) =>
+            hook.setFieldErrors(message ? [{ fieldId: CONFIRM_BANK_TRANSFER_FIELD_ID, message }] : [])
+          }
+        />
+      ) : null;
 
     case '/proof':
       return (
         <AdditionalPaymentProof
           applicationId={applicationId}
           requestId={requestId}
-          attemptId={liveAttempt?.attempt_id ?? null}
+          attemptId={openBankTransferAttempt?.attempt_id ?? null}
           busy={busy}
+          summaryPath={summaryPath}
           onConfirm={hook.handleConfirmBankTransfer}
+          onFieldErrorsChange={hook.setFieldErrors}
         />
       );
 
