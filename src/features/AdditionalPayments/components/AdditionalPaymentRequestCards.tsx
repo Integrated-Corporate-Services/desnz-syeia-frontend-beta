@@ -1,14 +1,8 @@
 import React from 'react';
-import type { AdditionalPaymentRequest } from '../services/additionalPaymentsService';
+import type { AdditionalPaymentCardsProps } from '../hooks/useAdditionalPaymentRequests';
 import AdditionalPaymentRequestCard from './AdditionalPaymentRequestCard';
 
-interface AdditionalPaymentRequestCardsProps {
-  applicationId: string;
-  basePath: string;
-  requests: AdditionalPaymentRequest[];
-}
-
-const AdditionalPaymentRequestCards: React.FC<AdditionalPaymentRequestCardsProps> = ({
+const AdditionalPaymentRequestCards: React.FC<AdditionalPaymentCardsProps> = ({
   applicationId,
   basePath,
   requests,

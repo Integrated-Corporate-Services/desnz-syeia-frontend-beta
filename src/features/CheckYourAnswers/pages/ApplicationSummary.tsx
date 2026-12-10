@@ -51,9 +51,9 @@ import {
 } from '../../../constants/payment';
 import PageTitle from '../../../components/PageTitle';
 import { FirSummaryCard } from '../../FIR/components/FirSummaryCard';
-import { isFirFeatureDisabled, isAdditionalPaymentsFeatureDisabled } from '../../../utils/disabledFormTypes';
+import { isFirFeatureDisabled } from '../../../utils/disabledFormTypes';
 import AdditionalPaymentRequestCards from '../../AdditionalPayments/components/AdditionalPaymentRequestCards';
-import { useAdditionalPaymentRequests } from '../../AdditionalPayments/hooks/useAdditionalPaymentRequests';
+import { useAdditionalPaymentSummaryCards } from '../../AdditionalPayments/hooks/useAdditionalPaymentRequests';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
 import { ApplicationReassignmentLinks } from '../../ApplicationReassignment/components/ApplicationReassignmentLinks';
 import { ReassignmentSuccessBanner } from '../../ApplicationReassignment/components/ReassignmentSuccessBanner';
@@ -175,8 +175,7 @@ const ApplicationSummary: React.FC = () => {
 
   const [paymentDetails, setPaymentDetails] = useState<PaymentDetails | null>(null);
   const invoiceStatus = useInvoiceStatus(applicationId);
-  const additionalPayments = useAdditionalPaymentRequests(applicationId || '', !isAdditionalPaymentsFeatureDisabled());
-  const additionalPaymentsBasePath = `${S37_BASE_URL}/${applicationId}/additional-payments`;
+  const additionalPaymentCards = useAdditionalPaymentSummaryCards(applicationId, S37_BASE_URL);
 
   // Withdrawal request state
   const [withdrawalRequest, setWithdrawalRequest] = useState<{
@@ -599,11 +598,7 @@ const ApplicationSummary: React.FC = () => {
               />
             )}
 
-            <AdditionalPaymentRequestCards
-              applicationId={applicationId || ''}
-              basePath={additionalPaymentsBasePath}
-              requests={additionalPayments.outstanding}
-            />
+            <AdditionalPaymentRequestCards {...additionalPaymentCards.outstanding} />
 
             {/* ===== Summary Section ===== */}
             <div className="govuk-summary-card">
@@ -712,11 +707,7 @@ const ApplicationSummary: React.FC = () => {
               </div>
             )}
 
-            <AdditionalPaymentRequestCards
-              applicationId={applicationId || ''}
-              basePath={additionalPaymentsBasePath}
-              requests={additionalPayments.settled}
-            />
+            <AdditionalPaymentRequestCards {...additionalPaymentCards.settled} />
 
             {applicationId && (
               <ApplicationReassignmentLinks

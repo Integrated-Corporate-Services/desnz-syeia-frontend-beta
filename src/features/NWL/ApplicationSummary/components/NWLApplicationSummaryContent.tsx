@@ -31,9 +31,9 @@ import {
 import { CHECK_YOUR_ANSWERS_CONSTANTS as CYA_CONSTANTS } from '../../CheckYourAnswers/constants';
 import { APPLICATION_SUMMARY_CONSTANTS as CONSTANTS } from '../../../ApplicationSummary/constants';
 import { FirSummaryCard } from '../../../FIR/components/FirSummaryCard';
-import { isFirFeatureDisabled, isAdditionalPaymentsFeatureDisabled } from '../../../../utils/disabledFormTypes';
+import { isFirFeatureDisabled } from '../../../../utils/disabledFormTypes';
 import AdditionalPaymentRequestCards from '../../../AdditionalPayments/components/AdditionalPaymentRequestCards';
-import { useAdditionalPaymentRequests } from '../../../AdditionalPayments/hooks/useAdditionalPaymentRequests';
+import { useAdditionalPaymentSummaryCards } from '../../../AdditionalPayments/hooks/useAdditionalPaymentRequests';
 import { ApplicationReassignmentLinks } from '../../../ApplicationReassignment/components/ApplicationReassignmentLinks';
 
 interface NWLApplicationSummaryContentProps {
@@ -51,8 +51,7 @@ export const NWLApplicationSummaryContent: React.FC<NWLApplicationSummaryContent
 }) => {
     const navigate = useNavigate();
     const assignment = useAssignmentHistory(applicationId);
-    const additionalPayments = useAdditionalPaymentRequests(applicationId, !isAdditionalPaymentsFeatureDisabled());
-    const additionalPaymentsBasePath = `${NWL_BASE_URL}/${applicationId}/additional-payments`;
+    const additionalPaymentCards = useAdditionalPaymentSummaryCards(applicationId, NWL_BASE_URL);
     const assigneeName = assignment.loading ? 'Loading...' : assignment.error ? 'Unavailable' : assignment.details?.current_assignee_name;
     const {
         isDownloading,
@@ -178,11 +177,7 @@ export const NWLApplicationSummaryContent: React.FC<NWLApplicationSummaryContent
                 />
             )}
 
-            <AdditionalPaymentRequestCards
-                applicationId={applicationId}
-                basePath={additionalPaymentsBasePath}
-                requests={additionalPayments.outstanding}
-            />
+            <AdditionalPaymentRequestCards {...additionalPaymentCards.outstanding} />
 
             <ReviewApplicationInfoCard
                 desnzRef={data.desnzRef}
@@ -204,11 +199,7 @@ export const NWLApplicationSummaryContent: React.FC<NWLApplicationSummaryContent
                 applicationStatus={data.status}
             />
 
-            <AdditionalPaymentRequestCards
-                applicationId={applicationId}
-                basePath={additionalPaymentsBasePath}
-                requests={additionalPayments.settled}
-            />
+            <AdditionalPaymentRequestCards {...additionalPaymentCards.settled} />
 
             <ApplicationReassignmentLinks applicationId={applicationId} status={data.status} />
 

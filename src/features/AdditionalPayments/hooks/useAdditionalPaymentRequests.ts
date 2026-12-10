@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createLogger } from '../../../utils/logger';
+import { isAdditionalPaymentsFeatureDisabled } from '../../../utils/disabledFormTypes';
 import {
   AdditionalPaymentError,
   AdditionalPaymentRequest,
@@ -48,4 +49,30 @@ export function useAdditionalPaymentRequests(applicationId: string, enabled: boo
   }, [applicationId, enabled]);
 
   return useMemo(() => groupAdditionalPaymentRequests(requests), [requests]);
+}
+
+export interface AdditionalPaymentCardsProps {
+  applicationId: string;
+  basePath: string;
+  requests: AdditionalPaymentRequest[];
+}
+
+export interface AdditionalPaymentSummaryCards {
+  outstanding: AdditionalPaymentCardsProps;
+  settled: AdditionalPaymentCardsProps;
+}
+
+export function useAdditionalPaymentSummaryCards(
+  applicationId: string | undefined,
+  applicationBaseUrl: string
+): AdditionalPaymentSummaryCards {
+  const id = applicationId || '';
+  const { outstanding, settled } = useAdditionalPaymentRequests(id, !isAdditionalPaymentsFeatureDisabled());
+  return useMemo(() => {
+    const basePath = `${applicationBaseUrl}/${id}/additional-payments`;
+    return {
+      outstanding: { applicationId: id, basePath, requests: outstanding },
+      settled: { applicationId: id, basePath, requests: settled },
+    };
+  }, [applicationBaseUrl, id, outstanding, settled]);
 }
