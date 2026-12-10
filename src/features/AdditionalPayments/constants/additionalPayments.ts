@@ -21,7 +21,6 @@ export const ADDITIONAL_PAYMENT_BUTTONS = {
   CONTINUE_TO_PAYMENT: 'Continue to payment',
   PAY_BY_CARD: 'Pay by card',
   PAY_BY_BANK_TRANSFER: 'Pay by bank transfer',
-  SAVE_AND_CONTINUE: 'Save and continue',
   CONFIRM_PAYMENT: 'Confirm payment',
 } as const;
 

@@ -6,8 +6,9 @@ import { useAdditionalPayment } from '../hooks/useAdditionalPayment';
 import { getAdditionalPaymentView } from '../utils/additionalPaymentView';
 import AdditionalPaymentContent from '../components/AdditionalPaymentContent';
 import { ADDITIONAL_PAYMENT_COPY } from '../constants/additionalPayments';
+import { APPLICATION_SUMMARY_CONSTANTS } from '../../ApplicationSummary/constants/applicationSummaryConstants';
 
-const APPLICATIONS_PATH = '/application-dashboard';
+const APPLICATIONS_PATH = APPLICATION_SUMMARY_CONSTANTS.ROUTES.APPLICATIONS;
 
 const AdditionalPaymentPage: React.FC = () => {
   const location = useLocation();

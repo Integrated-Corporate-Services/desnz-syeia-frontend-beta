@@ -81,6 +81,13 @@ describe('additional payment attempt routing', () => {
     expect(view(req, '/proof')).toBe('/payment-method');
   });
 
+  it('sends the user to choose a payment method when no bank transfer attempt is open', () => {
+    expect(view(request(), '/bank-transfer')).toBe('/payment-method');
+    expect(view(request(), '/proof')).toBe('/payment-method');
+    const failedCard = request({ latest_attempt: attempt({ method: 'CARD', status: 'FAILED' }) });
+    expect(view(failedCard, '/proof')).toBe('/payment-method');
+  });
+
   it('exposes the open bank transfer attempt id for the proof page', () => {
     const req = request({ latest_attempt: attempt({ attempt_id: 'bacs-1', method: 'BACS', status: 'ACTIVE' }) });
     expect(getOpenBankTransferAttempt(req)?.attempt_id).toBe('bacs-1');

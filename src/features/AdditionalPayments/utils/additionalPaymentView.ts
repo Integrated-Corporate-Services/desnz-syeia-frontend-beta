@@ -95,8 +95,12 @@ export function getAdditionalPaymentView({
   if (!request.invoice_number) {
     return 'invoice';
   }
-  if (getOpenBankTransferAttempt(request) && !BANK_TRANSFER_STEPS.includes(step)) {
+  const hasOpenBankTransfer = Boolean(getOpenBankTransferAttempt(request));
+  if (hasOpenBankTransfer && !BANK_TRANSFER_STEPS.includes(step)) {
     return '/bank-transfer';
+  }
+  if (!hasOpenBankTransfer && (step === '/bank-transfer' || step === '/proof')) {
+    return '/payment-method';
   }
   return step || 'invoice';
 }

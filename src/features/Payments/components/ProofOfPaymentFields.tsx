@@ -52,6 +52,7 @@ const ProofOfPaymentFields: React.FC<ProofOfPaymentFieldsProps> = ({
           id={TRANSACTION_NUMBER_FIELD_ID}
           name={TRANSACTION_NUMBER_FIELD_ID}
           type="text"
+          aria-invalid={transactionNumberError ? true : undefined}
           aria-describedby={transactionNumberError ? `${TRANSACTION_NUMBER_FIELD_ID}-error` : undefined}
           value={transactionNumber}
           onChange={(e) => {
