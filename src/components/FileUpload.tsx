@@ -148,6 +148,21 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
     });
   };
 
+  // One delete at a time: overlapping deletes could finish out of order and list a deleted file again.
+  const deleteInProgressRef = useRef(false);
+  const [deleting, setDeleting] = useState(false);
+  const oneDeleteAtATime = async (work: () => Promise<void>) => {
+    if (deleteInProgressRef.current) return;
+    deleteInProgressRef.current = true;
+    setDeleting(true);
+    try {
+      await work();
+    } finally {
+      deleteInProgressRef.current = false;
+      setDeleting(false);
+    }
+  };
+
   const onValidationErrorsRef = useRef(onValidationErrors);
   const onPendingFilesChangeRef = useRef(onPendingFilesChange);
 
@@ -827,10 +842,11 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
                     <a
                       href="#"
                       className="govuk-link"
+                      aria-disabled={deleting || undefined}
                       onClick={async (e) => {
                         e.preventDefault();
                         if (onDeleteFile || fileActions) {
-                          await handleDeleteFile(file.id, file.s3Key);
+                          await oneDeleteAtATime(() => handleDeleteFile(file.id, file.s3Key));
                         } else if (onRemoveFile) {
                           onRemoveFile(idx);
                         }
@@ -861,9 +877,10 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
                     <a
                       href="#"
                       className="govuk-link"
+                      aria-disabled={deleting || undefined}
                       onClick={async (e) => {
                         e.preventDefault();
-                        await handleDeleteRejectedFile(file.id, file.s3Key);
+                        await oneDeleteAtATime(() => handleDeleteRejectedFile(file.id, file.s3Key));
                       }}
                     >
                       Delete<span className="govuk-visually-hidden"> {file.filename ? file.filename.split("/").pop() : "file"}</span>

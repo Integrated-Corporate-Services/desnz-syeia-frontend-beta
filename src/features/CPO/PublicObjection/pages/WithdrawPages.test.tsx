@@ -194,9 +194,10 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
     });
 
     it('shows the saved objections and reason, to confirm again, when another tab changed them', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable')
-        .mockResolvedValueOnce(withdrawable([first, second], ['o1', 'o2'], 'Agreed terms.'))
-        .mockResolvedValue(withdrawable([first, second], ['o2'], 'Changed in another tab.'));
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second], ['o1', 'o2'], 'Agreed terms.'));
+      vi.spyOn(publicObjectionService, 'get')
+        .mockResolvedValueOnce(journey)
+        .mockResolvedValue({ ...journey, withdrawable: withdrawable([first, second], ['o2'], 'Changed in another tab.') });
       vi.spyOn(publicObjectionService, 'withdraw').mockRejectedValue(new ObjectionFieldErrors([{
         field: 'withdrawSelection', message: 'The objections or reason you selected have changed. Check them and confirm again.',
       }]));
@@ -217,11 +218,30 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
       vi.spyOn(publicObjectionService, 'withdraw').mockRejectedValue(new Error('Sorry, there is a problem with the service. Try again later.'));
       renderPage(<WithdrawConfirmPage />);
 
+      vi.spyOn(publicObjectionService, 'get').mockResolvedValue({ ...journey, withdrawable: withdrawable([first], ['o1'], 'Agreed terms.') });
       fireEvent.click(await screen.findByLabelText(CONFIRM_LABEL));
       fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
 
-      await waitFor(() => expect(publicObjectionService.getWithdrawable).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(publicObjectionService.get).toHaveBeenCalledTimes(2));
       expect(screen.getByLabelText(CONFIRM_LABEL)).toBeChecked();
+      expect(navigateMock).not.toHaveBeenCalled();
+    });
+
+    it('sends the user back to choose again when another tab moved the journey to a different CPO', async () => {
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second], ['o1', 'o2'], 'Agreed terms.'));
+      vi.spyOn(publicObjectionService, 'get')
+        .mockResolvedValueOnce(journey)
+        .mockResolvedValue({ ...journey, reference: 'CPO00002', title: 'Another order', withdrawable: withdrawable([third], ['o3'], '') });
+      vi.spyOn(publicObjectionService, 'withdraw').mockRejectedValue(new ObjectionFieldErrors([{
+        field: 'withdrawSelection', message: 'The objections or reason you selected have changed. Check them and confirm again.',
+      }]));
+      renderPage(<WithdrawConfirmPage />);
+
+      fireEvent.click(await screen.findByLabelText(CONFIRM_LABEL));
+      fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
+
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/withdraw', { replace: true }));
+      expect(screen.queryByRole('heading', { level: 2, name: 'OBJ-000310' })).not.toBeInTheDocument();
     });
 
     it('shows the error when the journey cannot be loaded', async () => {

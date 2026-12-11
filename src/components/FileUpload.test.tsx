@@ -119,6 +119,23 @@ it('keeps the download link for a file being scanned on S37 and NWL pages', () =
   expect(view.queryByText('Checking for viruses')).not.toBeInTheDocument();
 });
 
+it('runs one delete at a time, so overlapping deletes cannot finish out of order', async () => {
+  const clean = (id: string, name: string): UploadedFile => ({ ...scanning, id, filename: name, scanStatus: 'COMPLETED', scanResult: 'CLEAN' });
+  let finish: () => void = () => undefined;
+  const remove = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+  const view = render(<FileUpload applicationId="app" category="CPO_OBJECTION" uploadedFiles={[clean('a', 'a.pdf'), clean('b', 'b.pdf')]} fileActions={{ download: vi.fn(), delete: remove }} />);
+
+  fireEvent.click(view.getByRole('link', { name: 'Delete a.pdf' }));
+  await waitFor(() => expect(view.getByRole('link', { name: 'Delete b.pdf' })).toHaveAttribute('aria-disabled', 'true'));
+  fireEvent.click(view.getByRole('link', { name: 'Delete b.pdf' }));
+  expect(remove).toHaveBeenCalledTimes(1);
+
+  await act(async () => finish());
+  expect(view.getByRole('link', { name: 'Delete b.pdf' })).not.toHaveAttribute('aria-disabled');
+  fireEvent.click(view.getByRole('link', { name: 'Delete b.pdf' }));
+  expect(remove).toHaveBeenLastCalledWith('b');
+});
+
 describe('a file whose virus scan timed out here', () => {
   const TIMED_OUT = 'notice.pdf could not be checked for viruses. Try uploading it again.';
   const listed = (scanStatus?: UploadedFile['scanStatus']): UploadedFile[] => [{

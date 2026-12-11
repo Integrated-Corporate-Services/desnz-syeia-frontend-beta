@@ -17,7 +17,7 @@ const CONFIRMED_ID = OBJECTION_FIELD_IDS.withdrawConfirmed;
 
 /** SYEIA-2959 (and SYEIA-2946 for one objection): check the objections and reason, then confirm the withdrawal. */
 const WithdrawConfirmPage: React.FC = () => {
-  const { journey, saving, errors, errorFor, clearError, act, navigate } = useObjectionForm();
+  const { journey, setJourney, saving, errors, errorFor, clearError, act, navigate } = useObjectionForm();
   const { withdrawable, setWithdrawable, loadError } = useWithdrawableObjections();
   const [confirmed, setConfirmed] = useState(false);
   const confirmError = errorFor(CONFIRMED_ID);
@@ -48,13 +48,21 @@ const WithdrawConfirmPage: React.FC = () => {
       navigate(OBJECTION_ROUTES.WITHDRAWN);
       return;
     }
-    // Refused because another tab changed the objections or reason: show the saved ones, to be confirmed again.
-    publicObjectionService.getWithdrawable().then((latest) => {
+    // Refused because another tab changed the objections or reason: show the saved ones, with their CPO, to be confirmed
+    // again. Another tab that moved the journey to a different CPO sends the user back to choose its objections.
+    publicObjectionService.get().then((latestJourney) => {
+      if (latestJourney.reference !== journey?.reference) {
+        navigate(OBJECTION_ROUTES.WITHDRAW, { replace: true });
+        return;
+      }
+      const latest = latestJourney.withdrawable;
+      if (!latest) return;
       const latestShown = latest.objections
         .filter((objection) => latest.selected.includes(objection.objectionId))
         .map((objection) => objection.objectionId);
       const unchanged = latest.reason === reason && latestShown.length === shown.length && latestShown.every((id) => shown.includes(id));
       if (unchanged) return;
+      setJourney(latestJourney);
       setWithdrawable(latest);
       setConfirmed(false);
     }).catch(() => undefined);
