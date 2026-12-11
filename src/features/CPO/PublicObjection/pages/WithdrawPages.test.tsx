@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import WithdrawSelectPage from './WithdrawSelectPage';
 import WithdrawConfirmPage from './WithdrawConfirmPage';
 import ObjectionWithdrawnPage from './ObjectionWithdrawnPage';
-import { ObjectionFieldErrors, ObjectionJourneyMissing, publicObjectionService } from '../services/publicObjectionService';
+import { ObjectionFieldErrors, publicObjectionService } from '../services/publicObjectionService';
 import { journeyFixture, renderPage } from '../utils/testUtils';
 import type { WithdrawableObjection, WithdrawableObjections } from '../types/objectionJourney';
 
@@ -28,6 +28,9 @@ const second = objection('o2', 'OBJ-000109', 'Chucky Sanders Jnr');
 const third = objection('o3', 'OBJ-000310', 'Sean Salmon');
 const withdrawable = (objections: WithdrawableObjection[], selected: string[] = [], reason = ''): WithdrawableObjections =>
   ({ objections, selected, reason });
+// The journey as read once by the page, with the objections the verified email can withdraw.
+const loadWithdrawable = (loaded: WithdrawableObjections) =>
+  vi.spyOn(publicObjectionService, 'get').mockResolvedValue({ ...journey, withdrawable: loaded });
 const CONFIRM_LABEL = 'I confirm I want to withdraw the objections shown above and understand this action cannot be undone.';
 
 describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', () => {
@@ -39,7 +42,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
 
   describe('WithdrawSelectPage', () => {
     it('lets the user choose from several objections and give one reason (SYEIA-2958 AC1 to AC4)', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second, third]));
+      loadWithdrawable(withdrawable([first, second, third]));
       const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue(withdrawable([first, second, third], ['o1', 'o3'], 'Agreed terms.'));
       renderPage(<WithdrawSelectPage />);
 
@@ -57,7 +60,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
     });
 
     it('shows the choice and reason saved earlier, e.g. after Change (SYEIA-2959 AC4)', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second], ['o2'], 'Agreed terms.'));
+      loadWithdrawable(withdrawable([first, second], ['o2'], 'Agreed terms.'));
       renderPage(<WithdrawSelectPage />);
 
       expect(await screen.findByLabelText('OBJ-000109: Chucky Sanders Jnr')).toBeChecked();
@@ -66,7 +69,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
     });
 
     it('shows the errors when nothing is selected or the reason is too long (SYEIA-2958 AC5, AC6)', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second]));
+      loadWithdrawable(withdrawable([first, second]));
       vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockRejectedValue(new ObjectionFieldErrors([
         { field: 'withdrawSelection', message: 'Select the objections you want to withdraw' },
         { field: 'withdrawalReason', message: 'Reason for withdrawal must be 200 characters or fewer' },
@@ -82,7 +85,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
     });
 
     it('only asks for the reason when there is one objection', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([third]));
+      loadWithdrawable(withdrawable([third]));
       const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue(withdrawable([first, second, third], ['o3'], ''));
       renderPage(<WithdrawSelectPage />);
 
@@ -95,20 +98,19 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
     });
 
     it('says when there is nothing to withdraw', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([]));
+      loadWithdrawable(withdrawable([]));
       renderPage(<WithdrawSelectPage />);
       expect(await screen.findByRole('heading', { level: 1, name: 'There are no objections to withdraw' })).toBeInTheDocument();
     });
 
     it('shows the error when the journey cannot be loaded', async () => {
       vi.spyOn(publicObjectionService, 'get').mockRejectedValue(new Error('Sorry, there is a problem with the service. Try again later.'));
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second]));
       renderPage(<WithdrawSelectPage />);
       expect(await screen.findByText('Sorry, there is a problem with the service. Try again later.')).toBeInTheDocument();
     });
 
     it('sends the user to the start without a verified withdraw journey', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockRejectedValue(new ObjectionJourneyMissing());
+      vi.spyOn(publicObjectionService, 'get').mockResolvedValue(journey);
       renderPage(<WithdrawSelectPage />);
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/cpo-reference', { replace: true }));
     });
@@ -116,7 +118,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
 
   describe('WithdrawConfirmPage', () => {
     it('confirms the only objection, showing the reason (SYEIA-2946)', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first], ['o1'], 'We have agreed terms.'));
+      loadWithdrawable(withdrawable([first], ['o1'], 'We have agreed terms.'));
       const withdraw = vi.spyOn(publicObjectionService, 'withdraw').mockResolvedValue({
         reference: 'CPO00001',
         objections: [{ objectorName: first.objectorName, objectionReference: first.objectionReference }],
@@ -138,7 +140,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
     });
 
     it('shows the CPO, every selected objection and the reason with a Change link (SYEIA-2959 AC1 to AC4)', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second, third], ['o1', 'o2'], 'Agreed terms.'));
+      loadWithdrawable(withdrawable([first, second, third], ['o1', 'o2'], 'Agreed terms.'));
       renderPage(<WithdrawConfirmPage />);
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Confirm you want to withdraw these objections' })).toBeInTheDocument();
@@ -156,13 +158,13 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
     });
 
     it('says when no reason was given', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first], ['o1']));
+      loadWithdrawable(withdrawable([first], ['o1']));
       renderPage(<WithdrawConfirmPage />);
       expect(await screen.findByText('No reason given')).toBeInTheDocument();
     });
 
     it('removes an objection from the withdrawal, keeping the reason (SYEIA-2959 AC5)', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second], ['o1', 'o2'], 'Agreed terms.'));
+      loadWithdrawable(withdrawable([first, second], ['o1', 'o2'], 'Agreed terms.'));
       const select = vi.spyOn(publicObjectionService, 'selectForWithdrawal').mockResolvedValue(withdrawable([first, second, third], ['o2'], 'Agreed terms.'));
       renderPage(<WithdrawConfirmPage />);
 
@@ -177,7 +179,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
     });
 
     it('needs the confirmation ticked (SYEIA-2959 AC6, AC7)', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first], ['o1']));
+      loadWithdrawable(withdrawable([first], ['o1']));
       vi.spyOn(publicObjectionService, 'withdraw').mockRejectedValue(new ObjectionFieldErrors([{
         field: 'withdrawConfirmed', message: 'Confirm that you want to withdraw and understand this cannot be undone',
       }]));
@@ -194,9 +196,8 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
     });
 
     it('shows the saved objections and reason, to confirm again, when another tab changed them', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second], ['o1', 'o2'], 'Agreed terms.'));
       vi.spyOn(publicObjectionService, 'get')
-        .mockResolvedValueOnce(journey)
+        .mockResolvedValueOnce({ ...journey, withdrawable: withdrawable([first, second], ['o1', 'o2'], 'Agreed terms.') })
         .mockResolvedValue({ ...journey, withdrawable: withdrawable([first, second], ['o2'], 'Changed in another tab.') });
       vi.spyOn(publicObjectionService, 'withdraw').mockRejectedValue(new ObjectionFieldErrors([{
         field: 'withdrawSelection', message: 'The objections or reason you selected have changed. Check them and confirm again.',
@@ -214,7 +215,7 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
     });
 
     it('keeps the confirmation ticked when a withdrawal fails for another reason', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first], ['o1'], 'Agreed terms.'));
+      loadWithdrawable(withdrawable([first], ['o1'], 'Agreed terms.'));
       vi.spyOn(publicObjectionService, 'withdraw').mockRejectedValue(new Error('Sorry, there is a problem with the service. Try again later.'));
       renderPage(<WithdrawConfirmPage />);
 
@@ -228,9 +229,8 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
     });
 
     it('sends the user back to choose again when another tab moved the journey to a different CPO', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first, second], ['o1', 'o2'], 'Agreed terms.'));
       vi.spyOn(publicObjectionService, 'get')
-        .mockResolvedValueOnce(journey)
+        .mockResolvedValueOnce({ ...journey, withdrawable: withdrawable([first, second], ['o1', 'o2'], 'Agreed terms.') })
         .mockResolvedValue({ ...journey, reference: 'CPO00002', title: 'Another order', withdrawable: withdrawable([third], ['o3'], '') });
       vi.spyOn(publicObjectionService, 'withdraw').mockRejectedValue(new ObjectionFieldErrors([{
         field: 'withdrawSelection', message: 'The objections or reason you selected have changed. Check them and confirm again.',
@@ -246,13 +246,22 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
 
     it('shows the error when the journey cannot be loaded', async () => {
       vi.spyOn(publicObjectionService, 'get').mockRejectedValue(new Error('Sorry, there is a problem with the service. Try again later.'));
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first], ['o1']));
       renderPage(<WithdrawConfirmPage />);
       expect(await screen.findByText('Sorry, there is a problem with the service. Try again later.')).toBeInTheDocument();
     });
 
+    it('shows the CPO and its objections from one read of the journey', async () => {
+      vi.spyOn(publicObjectionService, 'get').mockResolvedValue({
+        ...journey, reference: 'CPO00002', title: 'Another order', withdrawable: withdrawable([third], ['o3'], ''),
+      });
+      renderPage(<WithdrawConfirmPage />);
+      expect(await screen.findByText('Order CPO00002')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'OBJ-000310' })).toBeInTheDocument();
+      expect(publicObjectionService.get).toHaveBeenCalledTimes(1);
+    });
+
     it('goes back to choose when nothing is selected', async () => {
-      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first]));
+      loadWithdrawable(withdrawable([first]));
       renderPage(<WithdrawConfirmPage />);
       await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/object-to-a-cpo/withdraw', { replace: true }));
     });

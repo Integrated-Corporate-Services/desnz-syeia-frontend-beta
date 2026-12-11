@@ -137,7 +137,6 @@ export const publicObjectionService = {
   /** `revision` is the journey the user checked, so the backend can refuse answers changed since then. */
   submit: (revision: string) => send<ObjectionSubmission>('POST', '/submit', { revision }),
   getSubmission: async () => requireOutcome((await readResponse()).submitted),
-  getWithdrawable: async () => requireWithdrawable(requireJourney(await readResponse())),
   selectForWithdrawal: async (objectionIds: string[], reason: string) =>
     requireWithdrawable(await saveAnswers({ withdrawal: { objectionIds, reason } })),
   /** `objectionIds` and `reason` are what the confirm page showed; the backend withdraws only if they are still the saved ones. */

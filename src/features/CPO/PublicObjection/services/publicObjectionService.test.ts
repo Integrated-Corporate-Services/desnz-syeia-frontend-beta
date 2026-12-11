@@ -63,7 +63,7 @@ describe('publicObjectionService', () => {
     const withdrawable = { objections: [], selected: ['ob-1'], reason: 'Agreed' };
     const fetchSpy = respond(200, { revision: 'r1', reference: 'CPO00001', withdrawable, submitted: null, withdrawn: null });
 
-    await expect(publicObjectionService.getWithdrawable()).resolves.toEqual(withdrawable);
+    await expect(publicObjectionService.get()).resolves.toMatchObject({ withdrawable });
     await expect(publicObjectionService.selectForWithdrawal(['ob-1'], 'Agreed')).resolves.toEqual(withdrawable);
     expect(fetchSpy.mock.calls[1][1]).toMatchObject({
       method: 'PATCH',
@@ -104,7 +104,7 @@ describe('publicObjectionService', () => {
 
   it('shows the service error when no answer comes back', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
-    await expect(publicObjectionService.getWithdrawable()).rejects.toThrow('Sorry, there is a problem with the service. Try again later.');
+    await expect(publicObjectionService.get()).rejects.toThrow('Sorry, there is a problem with the service. Try again later.');
     await expect(publicObjectionService.getSubmission()).rejects.toThrow('Sorry, there is a problem with the service. Try again later.');
     await expect(publicObjectionService.saveFullName('Priya Shah')).rejects.toThrow('Sorry, there is a problem with the service. Try again later.');
   });

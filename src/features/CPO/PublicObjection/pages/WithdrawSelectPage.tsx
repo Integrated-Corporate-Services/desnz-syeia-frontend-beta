@@ -4,7 +4,6 @@ import ObjectionPage from '../components/ObjectionPage';
 import WithdrawalReasonInput from '../components/WithdrawalReasonInput';
 import { OBJECTION_ROUTES } from '../constants/objectionRoutes';
 import { OBJECTION_FIELD_IDS } from '../constants/objectionContent';
-import { useObjectionForm } from '../hooks/useObjectionForm';
 import { useWithdrawableObjections } from '../hooks/useWithdrawableObjections';
 import { publicObjectionService } from '../services/publicObjectionService';
 
@@ -20,8 +19,7 @@ const REASON_ID = OBJECTION_FIELD_IDS.withdrawalReason;
  * With only one objection there is nothing to choose, so the page just asks for the reason (Figma "Withdraw").
  */
 const WithdrawSelectPage: React.FC = () => {
-  const { journey, saving, errors, errorFor, clearError, act, navigate } = useObjectionForm();
-  const { withdrawable, loadError } = useWithdrawableObjections();
+  const { journey, withdrawable, saving, errors, errorFor, clearError, act, navigate } = useWithdrawableObjections();
   // Until the user changes them, show the choice and reason saved on an earlier visit.
   const [picked, setPicked] = useState<string[] | null>(null);
   const [typedReason, setTypedReason] = useState<string | null>(null);
@@ -45,7 +43,6 @@ const WithdrawSelectPage: React.FC = () => {
     if (await act(() => publicObjectionService.selectForWithdrawal(selected, reason))) navigate(OBJECTION_ROUTES.WITHDRAW_CONFIRM);
   };
 
-  if (loadError) return <p className="govuk-body">{loadError}</p>;
   if (!journey && errors.length) {
     // The journey could not be loaded: show why rather than an empty page.
     return (
