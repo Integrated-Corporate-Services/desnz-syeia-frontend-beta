@@ -214,8 +214,12 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
         virusName: f.virusName,
       }));
 
-    // A scan that timed out here may finish later: once the file is listed as uploaded, its local failure is obsolete.
-    const listedFileIds = new Set((uploadedFiles || []).map((f: UploadedFile) => f.id));
+    // A scan that timed out here may finish later: once the page lists the file with a scan state that is not failed
+    // (as the public objection journey does), its local failure is obsolete. A listing without a scan state says
+    // nothing about the scan, so the failure stays.
+    const listedFileIds = new Set(
+      (uploadedFiles || []).filter((f: UploadedFile) => f.scanStatus && f.scanStatus !== 'FAILED').map((f: UploadedFile) => f.id)
+    );
     const isStillFailed = (f: RejectedFile) => f.reason === 'FAILED' && !listedFileIds.has(f.id);
     // Read from the rendered state: an updater function may run after this effect has used its result.
     const failedFiles = rejectedFilesRef.current.filter(isStillFailed);

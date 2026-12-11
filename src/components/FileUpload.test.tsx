@@ -1,11 +1,14 @@
 import React, { createRef } from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import FileUpload, { type FileUploadHandle } from './FileUpload';
-import { getPresignedUrls } from '../services/s3ApiService';
+import { confirmUpload, extractUploadEtag, getPresignedUrls, uploadFileToS3 } from '../services/s3ApiService';
+import { waitForScanResults } from '../utils/fileScanPolling';
+import type { UploadedFile } from '../types/fileUpload';
 
 vi.mock('../context/AuthUserContext', () => ({ useAuthUserContext: () => ({ user: { user_id: 'user' } }) }));
 vi.mock('../utils/fileUploadValidation', () => ({ validateFiles: async (files: File[]) => ({ validFiles: files, errors: [] }), getMimeType: () => 'application/pdf' }));
+vi.mock('../utils/fileScanPolling', () => ({ waitForScanResults: vi.fn() }));
 vi.mock('../services/s3ApiService', () => ({ getPresignedUrls: vi.fn(), uploadFileToS3: vi.fn(), extractUploadEtag: vi.fn(), deleteFileCompletely: vi.fn(), deleteDocument: vi.fn(), confirmUpload: vi.fn() }));
 
 it('returns upload-URL failures to the save handler instead of reporting success', async () => {
@@ -114,4 +117,42 @@ it('keeps the download link for a file being scanned on S37 and NWL pages', () =
   const view = render(<FileUpload applicationId="app" category="CPO_SITE_NOTICES" uploadedFiles={[scanning]} />);
   expect(view.getByRole('link', { name: 'objection.pdf' })).toBeInTheDocument();
   expect(view.queryByText('Checking for viruses')).not.toBeInTheDocument();
+});
+
+describe('a file whose virus scan timed out here', () => {
+  const TIMED_OUT = 'notice.pdf could not be checked for viruses. Try uploading it again.';
+  const listed = (scanStatus?: UploadedFile['scanStatus']): UploadedFile[] => [{
+    id: 'file-1', storageProvider: 'aws_s3', s3Key: '', bucketName: '', virtualFolder: '', filename: 'notice.pdf',
+    fileContentType: '', fileSizeBytes: 0, uploadedAtTimestamp: '', scanStatus,
+  }];
+
+  const uploadWithTimedOutScan = async () => {
+    vi.mocked(getPresignedUrls).mockResolvedValue({ urls: [{ s3Key: 'app/notice.pdf', url: 'https://s3.example/put' }] } as never);
+    vi.mocked(uploadFileToS3).mockResolvedValue(new Response('{}', { status: 200 }));
+    vi.mocked(extractUploadEtag).mockResolvedValue('etag');
+    vi.mocked(confirmUpload).mockResolvedValue({
+      documentId: 'file-1', fileId: 'file-1', fileName: 'notice.pdf', s3Key: 'app/notice.pdf', bucketName: 'bucket',
+      virtualFolder: '', contentType: 'application/pdf', fileSizeBytes: 3, uploadedAt: '', status: 'UPLOADED',
+    } as never);
+    vi.mocked(waitForScanResults).mockResolvedValue(new Map());
+    const validation = vi.fn();
+    const props = { applicationId: 'app', category: 'CPO_NEWSPAPER_NOTICES', uploadImmediately: true, onValidationErrors: validation };
+    const view = render(<FileUpload {...props} uploadedFiles={[]} />);
+    fireEvent.change(view.container.querySelector('input[type="file"]')!, { target: { files: [new File(['pdf'], 'notice.pdf', { type: 'application/pdf' })] } });
+    await waitFor(() => expect(validation).toHaveBeenLastCalledWith([TIMED_OUT]));
+    return { validation, rerenderWith: (files: UploadedFile[]) => view.rerender(<FileUpload {...props} uploadedFiles={files} />) };
+  };
+
+  it('keeps its error when the page lists the file without a scan state (as the CPO notices pages do)', async () => {
+    const { validation, rerenderWith } = await uploadWithTimedOutScan();
+    rerenderWith(listed());
+    await act(async () => undefined);
+    expect(validation).toHaveBeenLastCalledWith([TIMED_OUT]);
+  });
+
+  it('drops its error when the page lists the file as still being checked (as the public objection journey does)', async () => {
+    const { validation, rerenderWith } = await uploadWithTimedOutScan();
+    rerenderWith(listed('PENDING'));
+    await waitFor(() => expect(validation).toHaveBeenLastCalledWith([]));
+  });
 });
