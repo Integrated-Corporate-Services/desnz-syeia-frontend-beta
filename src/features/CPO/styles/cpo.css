@@ -73,3 +73,9 @@
     white-space: nowrap;
   }
 }
+
+/* Keeps the line breaks typed into an objection or withdrawal reason (as the CPO check-and-submit summary does). */
+.cpo-summary-value--multiline {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
