@@ -39,7 +39,9 @@ export function useProofOfPayment({ onFileValidationErrors }: ProofOfPaymentOpti
   );
 
   const handleUploaded = useCallback((newUploadedFiles: UploadedFile[], newDocuments: ApplicationDocument[]) => {
-    setFileValidationErrors([]);
+    if (newUploadedFiles.length === 0 && newDocuments.length === 0) {
+      return;
+    }
     setUploadedFiles((prev) => [...prev, ...newUploadedFiles]);
     setApplicationDocuments((prev) => [...prev, ...newDocuments]);
   }, []);

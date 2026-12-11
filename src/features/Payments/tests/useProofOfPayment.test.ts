@@ -23,6 +23,33 @@ const document = (id: string): ApplicationDocument => ({
   addedBy: 'user-1',
 } as ApplicationDocument);
 
+describe('useProofOfPayment.handleUploaded', () => {
+  it('keeps the upload errors when no file in the batch was uploaded', () => {
+    const { result } = renderHook(() => useProofOfPayment());
+    act(() => result.current.handleFileValidationErrors(['The selected file contains a virus']));
+    act(() => result.current.handleUploaded([], []));
+    expect(result.current.fileValidationErrors).toEqual(['The selected file contains a virus']);
+  });
+
+  it('keeps the errors FileUpload reported for a batch in which another file did upload', () => {
+    const { result } = renderHook(() => useProofOfPayment());
+    act(() => {
+      result.current.handleFileValidationErrors(['virus.pdf contains a virus']);
+      result.current.handleUploaded([file('clean')], [document('clean')]);
+    });
+    expect(result.current.fileValidationErrors).toEqual(['virus.pdf contains a virus']);
+    expect(result.current.uploadedFiles.map((f) => f.id)).toEqual(['clean']);
+  });
+
+  it('leaves the file list untouched when nothing in the batch was uploaded, so FileUpload keeps its rejected files', () => {
+    const { result } = renderHook(() => useProofOfPayment());
+    act(() => result.current.handleUploaded([file('a')], [document('a')]));
+    const before = result.current.uploadedFiles;
+    act(() => result.current.handleUploaded([], []));
+    expect(result.current.uploadedFiles).toBe(before);
+  });
+});
+
 describe('useProofOfPayment.restoreSavedFiles', () => {
   it('adds saved files without duplicating files already on the page', () => {
     const { result } = renderHook(() => useProofOfPayment());

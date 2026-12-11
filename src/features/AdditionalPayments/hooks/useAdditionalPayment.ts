@@ -14,8 +14,8 @@ import {
   validAdditionalAmount,
 } from '../services/additionalPaymentsService';
 import { ADDITIONAL_PAYMENT_ERRORS } from '../constants/additionalPayments';
-import { rememberCardAttempt } from '../utils/additionalPaymentSession';
 import { useCardPaymentReconciliation } from './useCardPaymentReconciliation';
+import { requestStepPath, splitRequestPath } from '../utils/additionalPaymentPath';
 import {
   additionalPaymentPageId,
   AdditionalPaymentStep,
@@ -48,9 +48,7 @@ export interface AdditionalPaymentFieldError {
 }
 
 function deriveStep(pathname: string, requestId: string): AdditionalPaymentStep {
-  const marker = `/${requestId}`;
-  const idx = pathname.indexOf(marker);
-  const suffix = idx === -1 ? '' : pathname.slice(idx + marker.length);
+  const { suffix } = splitRequestPath(pathname, requestId);
   const match = STEP_SUFFIXES.find((candidate) => suffix === candidate || suffix.startsWith(`${candidate}/`));
   return match || '';
 }
@@ -73,15 +71,27 @@ export function useAdditionalPayment() {
   const step = useMemo(() => deriveStep(location.pathname, requestId), [location.pathname, requestId]);
   const pageIdRef = useRef(additionalPaymentPageId('loading', step, false));
 
+  const routeKey = `${applicationId}:${requestId}`;
+  const routeKeyRef = useRef(routeKey);
+  routeKeyRef.current = routeKey;
+
   const loadRequest = useCallback(async (): Promise<AdditionalPaymentRequest | null> => {
     if (!applicationId || !requestId) {
       return null;
     }
+    const loadedFor = `${applicationId}:${requestId}`;
+    const isCurrentRoute = () => routeKeyRef.current === loadedFor;
     try {
       const latest = await getAdditionalPayment(applicationId, requestId, pageIdRef.current);
+      if (!isCurrentRoute()) {
+        return null;
+      }
       setRequest(latest);
       return latest;
     } catch (err) {
+      if (!isCurrentRoute()) {
+        return null;
+      }
       const message =
         err instanceof AdditionalPaymentError && err.status === 404
           ? ADDITIONAL_PAYMENT_ERRORS.LOAD_FAILED
@@ -95,6 +105,7 @@ export function useAdditionalPayment() {
 
   useEffect(() => {
     let active = true;
+    setRequest(null);
     setLoading(true);
     setError('');
     loadRequest().finally(() => {
@@ -228,7 +239,6 @@ export function useAdditionalPayment() {
         setError(ADDITIONAL_PAYMENT_ERRORS.PAYMENT_INITIATION_FAILED);
         return;
       }
-      rememberCardAttempt(applicationId, requestId, attempt.attempt_id);
       window.location.assign(safeUrl);
     });
   }, [act, applicationId, requestId]);
@@ -250,7 +260,7 @@ export function useAdditionalPayment() {
           }
           await loadRequest();
         }
-        navigate(`${location.pathname.replace(/\/payment-method.*$/, '')}/bank-transfer`);
+        navigate(requestStepPath(location.pathname, requestId, '/bank-transfer'));
       },
       { allowOpenBankTransfer: true }
     );
@@ -273,7 +283,7 @@ export function useAdditionalPayment() {
             throw err;
           }
           await loadRequest();
-          navigate(`${location.pathname.replace(/\/proof.*$/, '')}/processing`);
+          navigate(requestStepPath(location.pathname, requestId, '/processing'));
         },
         { allowOpenBankTransfer: true }
       );

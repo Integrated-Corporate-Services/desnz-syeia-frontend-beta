@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ProofOfPaymentFields, {
   FILE_UPLOAD_SECTION_ID,
@@ -10,7 +10,7 @@ import {
   getAdditionalEvidenceConfirmPath,
   getAdditionalEvidencePresignedUrlPath,
 } from '../services/additionalPaymentsService';
-import { ADDITIONAL_PAYMENT_BUTTONS } from '../constants/additionalPayments';
+import { ADDITIONAL_PAYMENT_BUTTONS, ADDITIONAL_PAYMENT_ERRORS } from '../constants/additionalPayments';
 import type { AdditionalPaymentFieldError } from '../hooks/useAdditionalPayment';
 import { useSavedAdditionalEvidence } from '../hooks/useSavedAdditionalEvidence';
 
@@ -35,6 +35,7 @@ const AdditionalPaymentProof: React.FC<AdditionalPaymentProofProps> = ({
 }) => {
   const navigate = useNavigate();
   const proof = useProofOfPayment();
+  const [checkingFiles, setCheckingFiles] = useState(false);
   const { transactionNumberError, fileValidationErrors } = proof;
   useSavedAdditionalEvidence(applicationId, requestId, proof.restoreSavedFiles);
 
@@ -45,15 +46,33 @@ const AdditionalPaymentProof: React.FC<AdditionalPaymentProofProps> = ({
     ]);
   }, [transactionNumberError, fileValidationErrors, onFieldErrorsChange]);
 
-  const handleConfirm = () => {
-    if (!attemptId || proof.guardScanInProgress()) {
+  const unresolvedUploadErrors = async (): Promise<string[]> => {
+    try {
+      const upload = await proof.fileUploadRef.current?.triggerUpload();
+      return upload?.scanErrors ?? [];
+    } catch {
+      return [ADDITIONAL_PAYMENT_ERRORS.GENERIC];
+    }
+  };
+
+  const handleConfirm = async () => {
+    if (!attemptId || checkingFiles || proof.guardScanInProgress()) {
       return;
     }
-    const transactionNumber = proof.validateTransactionNumber();
-    if (transactionNumber === null) {
-      return;
+    setCheckingFiles(true);
+    try {
+      const transactionNumber = proof.validateTransactionNumber();
+      const uploadErrors = await unresolvedUploadErrors();
+      if (uploadErrors.length > 0) {
+        proof.setFileValidationErrors(uploadErrors);
+      }
+      if (transactionNumber === null || uploadErrors.length > 0) {
+        return;
+      }
+      onConfirm(attemptId, transactionNumber || undefined);
+    } finally {
+      setCheckingFiles(false);
     }
-    onConfirm(attemptId, transactionNumber || undefined);
   };
 
   return (
@@ -75,9 +94,9 @@ const AdditionalPaymentProof: React.FC<AdditionalPaymentProofProps> = ({
           type="button"
           className="govuk-button"
           data-module="govuk-button"
-          onClick={handleConfirm}
-          disabled={busy || !attemptId}
-          aria-busy={busy}
+          onClick={() => void handleConfirm()}
+          disabled={busy || checkingFiles || !attemptId}
+          aria-busy={busy || checkingFiles}
         >
           {busy ? 'Confirming...' : ADDITIONAL_PAYMENT_BUTTONS.CONFIRM_PAYMENT}
         </button>

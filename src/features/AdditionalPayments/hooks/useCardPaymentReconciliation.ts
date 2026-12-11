@@ -12,7 +12,6 @@ import {
   CARD_RECONCILE_RETRY_MS,
 } from '../constants/additionalPayments';
 import { AdditionalPaymentStep, getReconcilableCardAttempt } from '../utils/additionalPaymentView';
-import { forgetCardAttempt } from '../utils/additionalPaymentSession';
 
 const logger = createLogger('useCardPaymentReconciliation');
 
@@ -29,6 +28,12 @@ interface CardPaymentReconciliationInput {
   onSettled: () => Promise<unknown>;
   onUnresolved: () => void;
 }
+
+const sameId = (value: string | null | undefined, expected: string): boolean =>
+  Boolean(value && expected && value.toLowerCase() === expected.toLowerCase());
+
+const isRouteRequest = (request: AdditionalPaymentRequest, applicationId: string, requestId: string): boolean =>
+  sameId(request.request_id, requestId) && sameId(request.application_id, applicationId);
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -53,11 +58,11 @@ export function useCardPaymentReconciliation({
   }, []);
 
   useEffect(() => {
-    if (!applicationId || !requestId || !request || !RESULT_STEPS.includes(step)) {
+    if (!request || !RESULT_STEPS.includes(step) || !isRouteRequest(request, applicationId, requestId)) {
       return;
     }
-    const key = `${applicationId}:${requestId}`;
     const attemptId = getReconcilableCardAttempt(request)?.attempt_id;
+    const key = `${applicationId}:${requestId}:${attemptId}`;
     if (startedKeyRef.current === key || !attemptId) {
       return;
     }
@@ -93,7 +98,6 @@ export function useCardPaymentReconciliation({
       if (!isCurrent()) {
         return;
       }
-      forgetCardAttempt(applicationId, requestId);
       if (outcome === 'unresolved') {
         onUnresolved();
       }

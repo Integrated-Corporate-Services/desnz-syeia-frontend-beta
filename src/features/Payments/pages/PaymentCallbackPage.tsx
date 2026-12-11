@@ -9,7 +9,6 @@ import { S37_BASE_URL } from '../../../constants/s37';
 import { NWL_BASE_URL } from '../../../constants/nwl';
 import { applicationApiService } from '../../../services/applicationApiService';
 import PageTitle from '../../../components/PageTitle';
-import { findApplicationIdForRequest } from '../../AdditionalPayments/utils/additionalPaymentSession';
 
 const PaymentCallbackPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -25,8 +24,7 @@ const PaymentCallbackPage: React.FC = () => {
       try {
         const additionalRequestId = searchParams.get('requestId');
         if (additionalRequestId && searchParams.get('attemptId')) {
-          const additionalAppId =
-            searchParams.get('applicationId') || findApplicationIdForRequest(additionalRequestId);
+          const additionalAppId = searchParams.get('applicationId');
           if (!additionalAppId) {
             navigate('/application-dashboard', { replace: true });
             return;

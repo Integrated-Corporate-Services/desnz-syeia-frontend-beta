@@ -7,7 +7,6 @@ import {
   CARD_RECONCILE_MAX_TRIES,
   CARD_RECONCILE_RETRY_MS,
 } from '../constants/additionalPayments';
-import { findApplicationIdForRequest, rememberCardAttempt } from '../utils/additionalPaymentSession';
 import type { AdditionalPaymentStep } from '../utils/additionalPaymentView';
 import { useCardPaymentReconciliation } from '../hooks/useCardPaymentReconciliation';
 
@@ -75,6 +74,7 @@ describe('useCardPaymentReconciliation', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     sessionStorage.clear();
+    localStorage.clear();
     reconcile.mockReset();
   });
 
@@ -92,13 +92,46 @@ describe('useCardPaymentReconciliation', () => {
     expect(onUnresolved).not.toHaveBeenCalled();
   });
 
-  it('ignores an attempt id saved in the browser and uses the server attempt', async () => {
-    rememberCardAttempt('app-1', 'req-1', 'att-from-url');
-    reconcile.mockResolvedValue(attempt('FAILED'));
+  it('does not store anything in the browser', async () => {
+    reconcile.mockResolvedValue(attempt('SUCCEEDED'));
     render({ step: '/result', req: request(attempt('ACTIVE')) });
     await flush();
-    expect(reconcile).toHaveBeenCalledWith('app-1', 'req-1', 'att-open', ADDITIONAL_PAYMENT_PAGE_IDS.CARD_PAYMENT_RESULT);
-    expect(findApplicationIdForRequest('req-1')).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('waits while the previous request is still loaded after moving to another request', async () => {
+    reconcile.mockResolvedValue(attempt('SUCCEEDED'));
+    const { rerender } = render({ step: '/result', req: request(attempt('ACTIVE')), requestId: 'req-2' });
+    await flush();
+    expect(reconcile).not.toHaveBeenCalled();
+    rerender({ step: '/result', req: request(attempt('ACTIVE', { attempt_id: 'att-2' }), 'req-2'), requestId: 'req-2' });
+    await flush();
+    expect(reconcile).toHaveBeenCalledTimes(1);
+    expect(reconcile).toHaveBeenCalledWith('app-1', 'req-2', 'att-2', ADDITIONAL_PAYMENT_PAGE_IDS.CARD_PAYMENT_RESULT);
+  });
+
+  it('checks a new card attempt on the same request', async () => {
+    reconcile.mockResolvedValueOnce(attempt('FAILED')).mockResolvedValueOnce(attempt('SUCCEEDED', { attempt_id: 'att-retry' }));
+    const { rerender } = render({ step: '/result', req: request(attempt('ACTIVE')) });
+    await flush();
+    rerender({ step: '/result', req: request(attempt('ACTIVE', { attempt_id: 'att-retry' })) });
+    await flush();
+    expect(reconcile).toHaveBeenCalledTimes(2);
+    expect(reconcile).toHaveBeenLastCalledWith('app-1', 'req-1', 'att-retry', ADDITIONAL_PAYMENT_PAGE_IDS.CARD_PAYMENT_RESULT);
+  });
+
+  it('does not reconcile a request that belongs to another application', async () => {
+    render({ step: '/result', req: { ...request(attempt('ACTIVE')), application_id: 'app-other' } });
+    await flush();
+    expect(reconcile).not.toHaveBeenCalled();
+  });
+
+  it('matches the route ids regardless of letter case', async () => {
+    reconcile.mockResolvedValue(attempt('SUCCEEDED'));
+    render({ step: '/result', req: { ...request(attempt('ACTIVE')), request_id: 'REQ-1', application_id: 'APP-1' } });
+    await flush();
+    expect(reconcile).toHaveBeenCalledTimes(1);
   });
 
   it('retries while GOV.UK Pay has not settled, then tells the applicant to check again later', async () => {
