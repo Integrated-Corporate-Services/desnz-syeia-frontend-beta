@@ -193,6 +193,37 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
       expect(screen.queryByRole('link', { name: 'Confirm that you want to withdraw and understand this cannot be undone' })).not.toBeInTheDocument();
     });
 
+    it('shows the saved objections and reason, to confirm again, when another tab changed them', async () => {
+      vi.spyOn(publicObjectionService, 'getWithdrawable')
+        .mockResolvedValueOnce(withdrawable([first, second], ['o1', 'o2'], 'Agreed terms.'))
+        .mockResolvedValue(withdrawable([first, second], ['o2'], 'Changed in another tab.'));
+      vi.spyOn(publicObjectionService, 'withdraw').mockRejectedValue(new ObjectionFieldErrors([{
+        field: 'withdrawSelection', message: 'The objections or reason you selected have changed. Check them and confirm again.',
+      }]));
+      renderPage(<WithdrawConfirmPage />);
+
+      fireEvent.click(await screen.findByLabelText(CONFIRM_LABEL));
+      fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
+
+      expect(await screen.findByText('Changed in another tab.')).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 2, name: 'OBJ-000108' })).not.toBeInTheDocument();
+      expect(screen.getByLabelText(CONFIRM_LABEL)).not.toBeChecked();
+      expect(screen.getByRole('link', { name: 'The objections or reason you selected have changed. Check them and confirm again.' })).toBeInTheDocument();
+      expect(navigateMock).not.toHaveBeenCalled();
+    });
+
+    it('keeps the confirmation ticked when a withdrawal fails for another reason', async () => {
+      vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first], ['o1'], 'Agreed terms.'));
+      vi.spyOn(publicObjectionService, 'withdraw').mockRejectedValue(new Error('Sorry, there is a problem with the service. Try again later.'));
+      renderPage(<WithdrawConfirmPage />);
+
+      fireEvent.click(await screen.findByLabelText(CONFIRM_LABEL));
+      fireEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
+
+      await waitFor(() => expect(publicObjectionService.getWithdrawable).toHaveBeenCalledTimes(2));
+      expect(screen.getByLabelText(CONFIRM_LABEL)).toBeChecked();
+    });
+
     it('shows the error when the journey cannot be loaded', async () => {
       vi.spyOn(publicObjectionService, 'get').mockRejectedValue(new Error('Sorry, there is a problem with the service. Try again later.'));
       vi.spyOn(publicObjectionService, 'getWithdrawable').mockResolvedValue(withdrawable([first], ['o1']));

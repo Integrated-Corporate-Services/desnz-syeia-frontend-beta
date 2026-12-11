@@ -44,7 +44,20 @@ const WithdrawConfirmPage: React.FC = () => {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const shown = objections.map((objection) => objection.objectionId);
-    if (await act(() => publicObjectionService.withdraw(confirmed, shown, reason))) navigate(OBJECTION_ROUTES.WITHDRAWN);
+    if (await act(() => publicObjectionService.withdraw(confirmed, shown, reason))) {
+      navigate(OBJECTION_ROUTES.WITHDRAWN);
+      return;
+    }
+    // Refused because another tab changed the objections or reason: show the saved ones, to be confirmed again.
+    publicObjectionService.getWithdrawable().then((latest) => {
+      const latestShown = latest.objections
+        .filter((objection) => latest.selected.includes(objection.objectionId))
+        .map((objection) => objection.objectionId);
+      const unchanged = latest.reason === reason && latestShown.length === shown.length && latestShown.every((id) => shown.includes(id));
+      if (unchanged) return;
+      setWithdrawable(latest);
+      setConfirmed(false);
+    }).catch(() => undefined);
   };
 
   if (loadError) return <p className="govuk-body">{loadError}</p>;

@@ -173,6 +173,42 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
+  it('does not continue while a chosen file is still being checked, before its upload starts', async () => {
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValue(verified([], 'Saved text'));
+    const save = vi.spyOn(publicObjectionService, 'saveObjectionDetails');
+    vi.mocked(validateFiles).mockReturnValueOnce(new Promise(() => undefined) as never);
+    renderPage(<ObjectionDetailsPage />);
+
+    const file = new File(['%PDF'], 'ridge-lane-photos.pdf', { type: 'application/pdf' });
+    fireEvent.change(await screen.findByLabelText('Upload documents (optional)'), { target: { files: [file] } });
+    await waitFor(() => expect(validateFiles).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect((await screen.findAllByText('File scan is in progress. Wait for the scan to finish before continuing.')).length).toBeGreaterThan(0);
+    expect(save).not.toHaveBeenCalled();
+    expect(getPresignedUrls).not.toHaveBeenCalled();
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves focus in the text box while scan checks repeat the same rejected-file error', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const documents = [{ ...photos, status: 'rejected' as const }, { fileId: 'file-2', fileName: 'map.pdf', status: 'checking' as const }];
+    // Like the API, every check returns new objects.
+    const get = vi.spyOn(publicObjectionService, 'get').mockImplementation(async () => verified(documents.map((document) => ({ ...document }))));
+    renderPage(<ObjectionDetailsPage />);
+
+    // The first time the error is shown it takes focus, as it should; the repeats after this must not.
+    await screen.findByRole('link', { name: /ridge-lane-photos\.pdf contains a virus/ });
+    await waitFor(() => expect(document.activeElement).toHaveClass('govuk-error-summary'));
+    const textarea = screen.getByLabelText('Enter the objection');
+    textarea.focus();
+    await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
+
+    expect(get.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(document.activeElement).toBe(textarea);
+  });
+
   it('lists the journey documents again when an upload fails, so a file the backend kept is shown', async () => {
     const get = vi.spyOn(publicObjectionService, 'get').mockResolvedValueOnce(verified()).mockResolvedValue(verified([{ ...photos, status: 'checking' }]));
     mockUploadFlow();

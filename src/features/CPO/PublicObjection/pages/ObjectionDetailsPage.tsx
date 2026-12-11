@@ -71,6 +71,13 @@ const ObjectionDetailsPage: React.FC = () => {
   const updateJourney = useCallback((updated: ObjectionJourney) => setJourney(updated), [setJourney]);
   useDocumentScanPolling(journey, updateJourney, showFailure);
 
+  // Each scan poll sends a rejected file's message again: keep the same list, so the summary does not take focus.
+  const showFileErrors = useCallback((messages: string[]) => {
+    setFileErrors((current) =>
+      current.length === messages.length && current.every((message, index) => message === messages[index]) ? current : messages
+    );
+  }, []);
+
   // An upload batch has ended, even after a failed scan check: read the journey again so every stored file is listed.
   const refreshDocuments = () => {
     publicObjectionService.get().then(setJourney).catch(showFailure);
@@ -165,7 +172,7 @@ const ObjectionDetailsPage: React.FC = () => {
                 applicationDocuments={applicationDocuments}
                 uploadEndpoints={publicObjectionService.uploadEndpoints}
                 fileActions={fileActions}
-                onValidationErrors={setFileErrors}
+                onValidationErrors={showFileErrors}
                 onUploadSettled={refreshDocuments}
               />
             </div>

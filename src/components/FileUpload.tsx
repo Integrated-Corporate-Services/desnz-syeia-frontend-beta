@@ -139,6 +139,14 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
   const [pendingFiles, setPendingFiles] = useState<File[]>([]); // New state for files awaiting upload
   const [rejectedFiles, setRejectedFiles] = useState<RejectedFile[]>([]); // Infected/failed-scan files - kept visible so the user can delete them
   const [isScanning, setIsScanning] = useState<boolean>(false);
+  // Selections and drops from their validation until their immediate upload settles, so isBusy() covers the whole batch.
+  const activeBatchesRef = useRef(0);
+  const whileBusy = <T,>(work: () => Promise<T>): Promise<T> => {
+    activeBatchesRef.current += 1;
+    return work().finally(() => {
+      activeBatchesRef.current -= 1;
+    });
+  };
 
   const onValidationErrorsRef = useRef(onValidationErrors);
   const onPendingFilesChangeRef = useRef(onPendingFilesChange);
@@ -185,7 +193,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       return { uploadedFiles: [], applicationDocuments: [], scanErrors: unresolvedRejectedErrors };
     },
     getPendingFiles: () => pendingFiles,
-    isBusy: () => isScanning,
+    isBusy: () => isScanning || activeBatchesRef.current > 0,
   }));
 
   // Notify parent when pending files change
@@ -302,9 +310,11 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       }
 
       if (uploadImmediately) {
-        setTimeout(() => {
-          uploadFiles(result.validFiles);
-        }, 0);
+        // Counted as busy until the upload settles, so a page cannot move on before it starts.
+        void whileBusy(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          await uploadFiles(result.validFiles);
+        });
       } else {
         // Store files for later upload
         const newPendingFiles = [...pendingFiles, ...result.validFiles];
@@ -381,9 +391,11 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       }
 
       if (uploadImmediately) {
-        setTimeout(() => {
-          uploadFiles(result.validFiles);
-        }, 0);
+        // Counted as busy until the upload settles, so a page cannot move on before it starts.
+        void whileBusy(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          await uploadFiles(result.validFiles);
+        });
       } else {
         // Store files for later upload
         const newPendingFiles = [...pendingFiles, ...result.validFiles];
@@ -945,7 +957,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
             e.preventDefault();
             return;
           }
-          handleDrop(e);
+          void whileBusy(() => handleDrop(e));
         }}
         onDragOver={(e) => {
           if (isScanning) {
@@ -975,7 +987,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
           ref={fileInputRef}
           id="file-upload-input"
           className="govuk-visually-hidden"
-          onChange={handleFileChange}
+          onChange={(e) => void whileBusy(() => handleFileChange(e))}
           accept=".pdf,.jpg,.jpeg,.png,.msg,.doc,.docx,.xls,.xlsx"
           disabled={isScanning}
         />
