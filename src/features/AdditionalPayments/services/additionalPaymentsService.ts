@@ -1,6 +1,7 @@
 import { buildBackendUrl } from '../../../utils/apiConfig';
 import { getCsrfHeaders } from '../../../utils/csrf';
 import { createLogger } from '../../../utils/logger';
+import type { ApplicationDocument, UploadedFile } from '../../../types/fileUpload';
 
 const logger = createLogger('additionalPaymentsService');
 
@@ -220,6 +221,23 @@ export async function confirmAdditionalBankTransfer(
 
 export function additionalInvoiceDownloadUrl(applicationId: string, requestId: string, pageId: string): string {
   return buildBackendUrl(`${requestPath(applicationId, requestId)}/invoice/download?pageId=${encodeURIComponent(pageId)}`);
+}
+
+export interface AdditionalEvidence {
+  uploadedFiles: UploadedFile[];
+  applicationDocuments: ApplicationDocument[];
+}
+
+export async function getAdditionalEvidence(
+  applicationId: string,
+  requestId: string,
+  pageId?: string
+): Promise<AdditionalEvidence> {
+  const raw = await request<Partial<AdditionalEvidence>>(`${requestPath(applicationId, requestId)}/evidence`, {}, pageId);
+  return {
+    uploadedFiles: Array.isArray(raw?.uploadedFiles) ? raw.uploadedFiles : [],
+    applicationDocuments: Array.isArray(raw?.applicationDocuments) ? raw.applicationDocuments : [],
+  };
 }
 
 export function getAdditionalEvidencePresignedUrlPath(applicationId: string, requestId: string): string {

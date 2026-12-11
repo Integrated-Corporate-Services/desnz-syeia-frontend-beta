@@ -47,8 +47,7 @@ const BankTransferConfirmationPage: React.FC = () => {
     transactionNumberError,
     fileValidationErrors,
     setFileValidationErrors,
-    setUploadedFiles,
-    setApplicationDocuments,
+    restoreSavedFiles,
     fileUploadRef,
   } = proof;
 
@@ -135,20 +134,7 @@ const BankTransferConfirmationPage: React.FC = () => {
           return;
         }
 
-        // Merge (rather than overwrite) in case a file was uploaded via onUploaded
-        // while this fetch was still in flight.
-        if (existingUploadedFiles.length > 0) {
-          setUploadedFiles(prev => {
-            const existingIds = new Set(prev.map(f => f.id));
-            return [...prev, ...existingUploadedFiles.filter(f => !existingIds.has(f.id))];
-          });
-        }
-        if (existingApplicationDocuments.length > 0) {
-          setApplicationDocuments(prev => {
-            const existingIds = new Set(prev.map(d => d.documentId));
-            return [...prev, ...existingApplicationDocuments.filter(d => !existingIds.has(d.documentId))];
-          });
-        }
+        restoreSavedFiles(existingUploadedFiles, existingApplicationDocuments);
       } catch (err) {
         logger.error('Failed to load existing proof-of-payment documents', err);
       }
@@ -159,7 +145,7 @@ const BankTransferConfirmationPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [applicationId, setUploadedFiles, setApplicationDocuments]);
+  }, [applicationId, restoreSavedFiles]);
 
   const handleSubmit = async () => {
     if (proof.guardScanInProgress()) {
@@ -191,7 +177,6 @@ const BankTransferConfirmationPage: React.FC = () => {
       return;
     }
 
-    // No explicit user confirmation required here — backend saves payment on page load
 
     setLoading(true);
     setError('');
@@ -203,7 +188,6 @@ const BankTransferConfirmationPage: React.FC = () => {
         transactionNumber
       });
 
-      // If there are pending files in the FileUpload component, trigger upload now
       let uploadedFiles: any[] = [];
       let applicationDocuments: any[] = [];
       if (fileUploadRef.current) {
@@ -218,15 +202,12 @@ const BankTransferConfirmationPage: React.FC = () => {
         applicationDocuments = uploadResult.applicationDocuments || [];
       }
 
-      // Prepare payload including both snake_case and camelCase keys
       const payload: any = {
-        // snake_case
         payment_method: 'bank_transfer',
         invoice_number: effectiveInvoiceNumber,
         transaction_number: transactionNumber || null,
         amount: effectiveTotalAmount,
         user_id: user?.user_id || null,
-        // camelCase (controller may expect these)
         paymentMethod: 'bank_transfer',
         invoiceNumber: effectiveInvoiceNumber,
         transactionNumber: transactionNumber || null,
@@ -234,7 +215,6 @@ const BankTransferConfirmationPage: React.FC = () => {
       };
 
       if (Array.isArray(uploadedFiles) && uploadedFiles.length > 0) {
-        // include both forms for uploaded files
         payload.uploaded_files = uploadedFiles.map((f: any) => ({
           id: f.id,
           storage_provider: f.storage_provider || f.storageProvider || null,
@@ -401,7 +381,6 @@ const BankTransferConfirmationPage: React.FC = () => {
             />
 
             <div className={`govuk-form-group ${error ? 'govuk-form-group--error' : ''}`}>
-              {/* No user-facing confirmation checkbox — backend-set PROCESSING_PAYMENT on entry */}
             </div>
 
             <div className="govuk-button-group">

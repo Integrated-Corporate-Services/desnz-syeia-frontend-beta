@@ -64,12 +64,17 @@ export const ADDITIONAL_PAYMENT_ERRORS = {
   INVOICE_GENERATION_FAILED: 'The invoice could not be generated. Please try again.',
   PAYMENT_INITIATION_FAILED: 'Unable to start the card payment. Please try again.',
   CONFIRM_FAILED: 'The payment could not be confirmed. Please try again.',
+  CARD_CHECK_DELAYED:
+    'We could not confirm your card payment yet. Wait a few minutes, then refresh this page to check again.',
   AMOUNT_UNAVAILABLE: 'The payment amount is not available. Please return to the application summary and try again.',
   ALREADY_SETTLED: 'This additional payment request has already been settled and can no longer be paid.',
   ATTEMPT_IN_PROGRESS: "We're checking a previous payment attempt. Please wait a moment and try again.",
   BANK_TRANSFER_IN_PROGRESS:
     'You have already chosen to pay by bank transfer. Provide proof of payment to complete this additional payment.',
 } as const;
+
+export const CARD_RECONCILE_MAX_TRIES = 5;
+export const CARD_RECONCILE_RETRY_MS = 3000;
 
 export const ADDITIONAL_PAYMENT_PAGE_IDS = {
   APPLICATION_SUMMARY: 'additional-payment.application-summary',

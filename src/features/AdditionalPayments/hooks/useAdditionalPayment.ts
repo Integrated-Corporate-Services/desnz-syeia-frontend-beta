@@ -10,11 +10,12 @@ import {
   createAdditionalPaymentAttempt,
   generateAdditionalInvoice,
   getAdditionalPayment,
-  reconcileAdditionalPaymentAttempt,
   trustedCardUrl,
   validAdditionalAmount,
 } from '../services/additionalPaymentsService';
-import { ADDITIONAL_PAYMENT_ERRORS, ADDITIONAL_PAYMENT_PAGE_IDS } from '../constants/additionalPayments';
+import { ADDITIONAL_PAYMENT_ERRORS } from '../constants/additionalPayments';
+import { rememberCardAttempt } from '../utils/additionalPaymentSession';
+import { useCardPaymentReconciliation } from './useCardPaymentReconciliation';
 import {
   additionalPaymentPageId,
   AdditionalPaymentStep,
@@ -46,9 +47,6 @@ export interface AdditionalPaymentFieldError {
   message: string;
 }
 
-const sessionKey = (applicationId: string, requestId: string): string =>
-  `additional-payment:${applicationId}:${requestId}`;
-
 function deriveStep(pathname: string, requestId: string): AdditionalPaymentStep {
   const marker = `/${requestId}`;
   const idx = pathname.indexOf(marker);
@@ -71,7 +69,6 @@ export function useAdditionalPayment() {
   const [fieldErrors, setFieldErrors] = useState<AdditionalPaymentFieldError[]>([]);
 
   const errorSummaryRef = useRef<HTMLDivElement | null>(null);
-  const reconcileAttemptedRef = useRef(false);
 
   const step = useMemo(() => deriveStep(location.pathname, requestId), [location.pathname, requestId]);
   const pageIdRef = useRef(additionalPaymentPageId('loading', step, false));
@@ -108,44 +105,16 @@ export function useAdditionalPayment() {
     };
   }, [loadRequest]);
 
-  useEffect(() => {
-    if (reconcileAttemptedRef.current || !applicationId || !requestId) {
-      return;
-    }
-    if (step !== '/result' && step !== '/processing') {
-      return;
-    }
-    const key = sessionKey(applicationId, requestId);
-    const stored = sessionStorage.getItem(key);
-    if (!stored) {
-      return;
-    }
-    reconcileAttemptedRef.current = true;
-    let parsed: { attemptId?: string } = {};
-    try {
-      parsed = JSON.parse(stored);
-    } catch {
-      sessionStorage.removeItem(key);
-      return;
-    }
-    if (!parsed.attemptId) {
-      sessionStorage.removeItem(key);
-      return;
-    }
-    reconcileAdditionalPaymentAttempt(
-      applicationId,
-      requestId,
-      parsed.attemptId,
-      ADDITIONAL_PAYMENT_PAGE_IDS.CARD_PAYMENT_RESULT
-    )
-      .then(() => loadRequest())
-      .catch((err) => {
-        logger.error('Failed to reconcile additional payment attempt', { applicationId, requestId, error: err });
-      })
-      .finally(() => {
-        sessionStorage.removeItem(key);
-      });
-  }, [applicationId, requestId, step, loadRequest]);
+  const showCardCheckDelayed = useCallback(() => setError(ADDITIONAL_PAYMENT_ERRORS.CARD_CHECK_DELAYED), []);
+
+  useCardPaymentReconciliation({
+    applicationId,
+    requestId,
+    step,
+    request,
+    onSettled: loadRequest,
+    onUnresolved: showCardCheckDelayed,
+  });
 
   useEffect(() => {
     if ((error || fieldErrors.length > 0) && errorSummaryRef.current) {
@@ -157,11 +126,7 @@ export function useAdditionalPayment() {
   const liveAttemptOutcome = liveAttempt?.status;
   const openBankTransferAttempt = getOpenBankTransferAttempt(request);
 
-  const pending = isAdditionalPaymentPending({
-    request,
-    step,
-    reconcileAttempted: reconcileAttemptedRef.current,
-  });
+  const pending = isAdditionalPaymentPending({ request, step });
 
   pageIdRef.current = additionalPaymentPageId(
     getAdditionalPaymentView({ loading, request, pending, generating, step }),
@@ -263,10 +228,7 @@ export function useAdditionalPayment() {
         setError(ADDITIONAL_PAYMENT_ERRORS.PAYMENT_INITIATION_FAILED);
         return;
       }
-      sessionStorage.setItem(
-        sessionKey(applicationId, requestId),
-        JSON.stringify({ applicationId, requestId, attemptId: attempt.attempt_id })
-      );
+      rememberCardAttempt(applicationId, requestId, attempt.attempt_id);
       window.location.assign(safeUrl);
     });
   }, [act, applicationId, requestId]);

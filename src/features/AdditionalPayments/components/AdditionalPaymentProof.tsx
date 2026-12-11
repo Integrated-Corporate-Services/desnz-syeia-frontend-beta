@@ -12,6 +12,7 @@ import {
 } from '../services/additionalPaymentsService';
 import { ADDITIONAL_PAYMENT_BUTTONS } from '../constants/additionalPayments';
 import type { AdditionalPaymentFieldError } from '../hooks/useAdditionalPayment';
+import { useSavedAdditionalEvidence } from '../hooks/useSavedAdditionalEvidence';
 
 interface AdditionalPaymentProofProps {
   applicationId: string;
@@ -35,6 +36,7 @@ const AdditionalPaymentProof: React.FC<AdditionalPaymentProofProps> = ({
   const navigate = useNavigate();
   const proof = useProofOfPayment();
   const { transactionNumberError, fileValidationErrors } = proof;
+  useSavedAdditionalEvidence(applicationId, requestId, proof.restoreSavedFiles);
 
   useEffect(() => {
     onFieldErrorsChange([

@@ -9,6 +9,7 @@ import { S37_BASE_URL } from '../../../constants/s37';
 import { NWL_BASE_URL } from '../../../constants/nwl';
 import { applicationApiService } from '../../../services/applicationApiService';
 import PageTitle from '../../../components/PageTitle';
+import { findApplicationIdForRequest } from '../../AdditionalPayments/utils/additionalPaymentSession';
 
 const PaymentCallbackPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -19,19 +20,13 @@ const PaymentCallbackPage: React.FC = () => {
 
   useEffect(() => {
     const verifyPayment = async () => {
-      let detectedBaseUrl = S37_BASE_URL; // Default to S37
+      let detectedBaseUrl = S37_BASE_URL;
       
       try {
-        // Additional (post-submission) payment card return
         const additionalRequestId = searchParams.get('requestId');
         if (additionalRequestId && searchParams.get('attemptId')) {
-          let additionalAppId = searchParams.get('applicationId');
-          if (!additionalAppId) {
-            const key = Object.keys(sessionStorage).find(
-              (k) => k.startsWith('additional-payment:') && k.endsWith(`:${additionalRequestId}`)
-            );
-            additionalAppId = key ? key.split(':')[1] : null;
-          }
+          const additionalAppId =
+            searchParams.get('applicationId') || findApplicationIdForRequest(additionalRequestId);
           if (!additionalAppId) {
             navigate('/application-dashboard', { replace: true });
             return;
@@ -50,7 +45,6 @@ const PaymentCallbackPage: React.FC = () => {
           return;
         }
 
-        // Get payment details from URL and session
         const paymentId = searchParams.get('paymentId') || sessionStorage.getItem('paymentId');
         const applicationId = sessionStorage.getItem('applicationId');
         const invoiceNumber = sessionStorage.getItem('invoiceNumber');
@@ -64,18 +58,16 @@ const PaymentCallbackPage: React.FC = () => {
           return;
         }
 
-        // Fetch application type to determine correct base URL
         try {
           const appDetails = await applicationApiService.fetchApplicationDetails(applicationId);
           const applicationType = appDetails.type;
           detectedBaseUrl = applicationType === 'NWL' ? NWL_BASE_URL : S37_BASE_URL;
-          setBaseUrl(detectedBaseUrl); // Update state for error handlers
+          setBaseUrl(detectedBaseUrl);
           logger.info('Application type detected:', applicationType, 'baseUrl:', detectedBaseUrl);
         } catch (err) {
           logger.warn('Failed to fetch application type, defaulting to S37:', err);
         }
 
-        // Call backend to verify payment status
         const response = await fetch(buildBackendUrl(`/api/gov-pay/applications/${applicationId}/payments/${paymentId}/verify`), {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
@@ -89,19 +81,16 @@ const PaymentCallbackPage: React.FC = () => {
         const data = await response.json();
         logger.info('Payment verification response:', data);
 
-        // Check GOV.UK Pay status
         const paymentStatus = data.state?.status;
 
         if (paymentStatus === 'success' || paymentStatus === 'submitted') {
           setStatus('success');
 
-          // Clear session storage
           sessionStorage.removeItem('paymentId');
           sessionStorage.removeItem('paymentLocalId');
           sessionStorage.removeItem('invoiceNumber');
           sessionStorage.removeItem('totalAmount');
           
-          // Redirect to success page after 1 second using detected baseUrl
           setTimeout(() => {
             navigate(`${detectedBaseUrl}/${applicationId}/payment-success`, {
               state: {

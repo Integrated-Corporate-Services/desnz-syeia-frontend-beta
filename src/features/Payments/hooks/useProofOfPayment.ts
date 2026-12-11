@@ -44,6 +44,17 @@ export function useProofOfPayment({ onFileValidationErrors }: ProofOfPaymentOpti
     setApplicationDocuments((prev) => [...prev, ...newDocuments]);
   }, []);
 
+  const restoreSavedFiles = useCallback((savedFiles: UploadedFile[], savedDocuments: ApplicationDocument[]) => {
+    setUploadedFiles((prev) => {
+      const known = new Set(prev.map((file) => file.id));
+      return [...prev, ...savedFiles.filter((file) => !known.has(file.id))];
+    });
+    setApplicationDocuments((prev) => {
+      const known = new Set(prev.map((document) => document.documentId));
+      return [...prev, ...savedDocuments.filter((document) => !known.has(document.documentId))];
+    });
+  }, []);
+
   const handleDeleteFile = useCallback((fileId: string) => {
     setFileValidationErrors([]);
     setUploadedFiles((prev) => prev.filter((file) => file.id !== fileId));
@@ -85,6 +96,7 @@ export function useProofOfPayment({ onFileValidationErrors }: ProofOfPaymentOpti
     applicationDocuments,
     setApplicationDocuments,
     handleUploaded,
+    restoreSavedFiles,
     handleDeleteFile,
     fileUploadRef,
     guardScanInProgress,

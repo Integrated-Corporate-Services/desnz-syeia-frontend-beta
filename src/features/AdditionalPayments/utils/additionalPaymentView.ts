@@ -36,17 +36,21 @@ export function hasOutstandingCardAttempt(request: AdditionalPaymentRequest | nu
   return Boolean(attempt && attempt.method !== 'BACS' && attempt.status !== 'FAILED');
 }
 
+export function getReconcilableCardAttempt(
+  request: AdditionalPaymentRequest | null | undefined
+): AdditionalPaymentAttempt | null {
+  const attempt = request?.latest_attempt ?? null;
+  return attempt && attempt.method === 'CARD' && isOpenAttempt(attempt) && attempt.provider_payment_id
+    ? attempt
+    : null;
+}
+
 export interface AdditionalPaymentPendingInput {
   request: AdditionalPaymentRequest | null;
   step: AdditionalPaymentStep;
-  reconcileAttempted: boolean;
 }
 
-export function isAdditionalPaymentPending({
-  request,
-  step,
-  reconcileAttempted,
-}: AdditionalPaymentPendingInput): boolean {
+export function isAdditionalPaymentPending({ request, step }: AdditionalPaymentPendingInput): boolean {
   if (request?.status !== 'NOT_PAID') {
     return false;
   }
@@ -56,7 +60,7 @@ export function isAdditionalPaymentPending({
   const latestStatus = request.latest_attempt?.status;
   return (
     hasOutstandingCardAttempt(request) ||
-    (step === '/result' && (!reconcileAttempted || latestStatus !== 'FAILED')) ||
+    (step === '/result' && latestStatus !== 'FAILED') ||
     step === '/processing'
   );
 }

@@ -7,6 +7,7 @@ import { latestAttempt } from '../services/additionalPaymentsService';
 import {
   getAdditionalPaymentView,
   getOpenBankTransferAttempt,
+  getReconcilableCardAttempt,
   isAdditionalPaymentPending,
 } from '../utils/additionalPaymentView';
 
@@ -38,7 +39,7 @@ const view = (req: AdditionalPaymentRequest, step: Parameters<typeof getAddition
   getAdditionalPaymentView({
     loading: false,
     request: req,
-    pending: isAdditionalPaymentPending({ request: req, step, reconcileAttempted: false }),
+    pending: isAdditionalPaymentPending({ request: req, step }),
     generating: false,
     step,
   });
@@ -46,19 +47,19 @@ const view = (req: AdditionalPaymentRequest, step: Parameters<typeof getAddition
 describe('additional payment attempt routing', () => {
   it('does not treat an open bank transfer attempt as a pending card check', () => {
     const req = request({ latest_attempt: attempt({ method: 'BACS', status: 'ACTIVE' }) });
-    expect(isAdditionalPaymentPending({ request: req, step: '/proof', reconcileAttempted: false })).toBe(false);
+    expect(isAdditionalPaymentPending({ request: req, step: '/proof' })).toBe(false);
   });
 
   it('treats an open card attempt as pending', () => {
     const req = request({ latest_attempt: attempt({ method: 'CARD', status: 'ACTIVE' }) });
-    expect(isAdditionalPaymentPending({ request: req, step: '/payment-method', reconcileAttempted: false })).toBe(
+    expect(isAdditionalPaymentPending({ request: req, step: '/payment-method' })).toBe(
       true
     );
   });
 
   it('does not treat a failed card attempt as pending', () => {
     const req = request({ latest_attempt: attempt({ method: 'CARD', status: 'FAILED' }) });
-    expect(isAdditionalPaymentPending({ request: req, step: '/payment-method', reconcileAttempted: false })).toBe(
+    expect(isAdditionalPaymentPending({ request: req, step: '/payment-method' })).toBe(
       false
     );
   });
@@ -97,6 +98,26 @@ describe('additional payment attempt routing', () => {
   it('shows the receipt once the bank transfer is confirmed', () => {
     const req = request({ status: 'PROCESSING', latest_attempt: attempt({ method: 'BACS', status: 'ACTIVE' }) });
     expect(view(req, '/processing')).toBe('receipt');
+  });
+
+  it('lets the applicant retry after reloading a failed card result', () => {
+    const req = request({ latest_attempt: attempt({ method: 'CARD', status: 'FAILED' }) });
+    expect(isAdditionalPaymentPending({ request: req, step: '/result' })).toBe(false);
+    expect(view(req, '/result')).toBe('/result');
+  });
+
+  it('keeps the card result pending until the attempt is settled', () => {
+    const req = request({ latest_attempt: attempt({ method: 'CARD', status: 'ACTIVE' }) });
+    expect(isAdditionalPaymentPending({ request: req, step: '/result' })).toBe(true);
+  });
+
+  it('reconciles only an open card attempt that GOV.UK Pay knows about', () => {
+    const open = attempt({ attempt_id: 'card-1', method: 'CARD', status: 'ACTIVE', provider_payment_id: 'pay-1' });
+    expect(getReconcilableCardAttempt(request({ latest_attempt: open }))?.attempt_id).toBe('card-1');
+    expect(getReconcilableCardAttempt(request({ latest_attempt: { ...open, provider_payment_id: null } }))).toBeNull();
+    expect(getReconcilableCardAttempt(request({ latest_attempt: { ...open, status: 'FAILED' } }))).toBeNull();
+    expect(getReconcilableCardAttempt(request({ latest_attempt: { ...open, method: 'BACS' } }))).toBeNull();
+    expect(getReconcilableCardAttempt(request())).toBeNull();
   });
 
   it('picks the most recent attempt regardless of list order', () => {
