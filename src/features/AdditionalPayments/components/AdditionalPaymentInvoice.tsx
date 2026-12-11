@@ -1,8 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { buildInvoiceDownloadUrl } from '../../../hooks/useInvoiceStatus';
-import { additionalPaymentAmount, AdditionalPaymentRequest } from '../services/additionalPaymentsService';
-import { ADDITIONAL_PAYMENT_BUTTONS, ADDITIONAL_PAYMENT_COPY, ADDITIONAL_PAYMENT_TITLES } from '../constants/additionalPayments';
+import {
+  additionalInvoiceDownloadUrl,
+  additionalPaymentAmount,
+  AdditionalPaymentRequest,
+} from '../services/additionalPaymentsService';
+import {
+  ADDITIONAL_PAYMENT_BUTTONS,
+  ADDITIONAL_PAYMENT_COPY,
+  ADDITIONAL_PAYMENT_PAGE_IDS,
+  ADDITIONAL_PAYMENT_TITLES,
+} from '../constants/additionalPayments';
 
 interface AdditionalPaymentInvoiceProps {
   applicationId: string;
@@ -70,7 +78,7 @@ const AdditionalPaymentInvoice: React.FC<AdditionalPaymentInvoiceProps> = ({
           <>
             <a
               className="govuk-button govuk-button--secondary"
-              href={buildInvoiceDownloadUrl(applicationId, request.invoice_number as string)}
+              href={additionalInvoiceDownloadUrl(applicationId, request.request_id, ADDITIONAL_PAYMENT_PAGE_IDS.YOUR_INVOICE)}
             >
               {ADDITIONAL_PAYMENT_BUTTONS.DOWNLOAD_INVOICE}
             </a>

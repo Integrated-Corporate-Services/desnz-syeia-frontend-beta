@@ -14,9 +14,11 @@ import {
   trustedCardUrl,
   validAdditionalAmount,
 } from '../services/additionalPaymentsService';
-import { ADDITIONAL_PAYMENT_ERRORS } from '../constants/additionalPayments';
+import { ADDITIONAL_PAYMENT_ERRORS, ADDITIONAL_PAYMENT_PAGE_IDS } from '../constants/additionalPayments';
 import {
+  additionalPaymentPageId,
   AdditionalPaymentStep,
+  getAdditionalPaymentView,
   getOpenBankTransferAttempt,
   isAdditionalPaymentPending,
   isOpenAttempt,
@@ -72,13 +74,14 @@ export function useAdditionalPayment() {
   const reconcileAttemptedRef = useRef(false);
 
   const step = useMemo(() => deriveStep(location.pathname, requestId), [location.pathname, requestId]);
+  const pageIdRef = useRef(additionalPaymentPageId('loading', step, false));
 
   const loadRequest = useCallback(async (): Promise<AdditionalPaymentRequest | null> => {
     if (!applicationId || !requestId) {
       return null;
     }
     try {
-      const latest = await getAdditionalPayment(applicationId, requestId);
+      const latest = await getAdditionalPayment(applicationId, requestId, pageIdRef.current);
       setRequest(latest);
       return latest;
     } catch (err) {
@@ -129,7 +132,12 @@ export function useAdditionalPayment() {
       sessionStorage.removeItem(key);
       return;
     }
-    reconcileAdditionalPaymentAttempt(applicationId, requestId, parsed.attemptId)
+    reconcileAdditionalPaymentAttempt(
+      applicationId,
+      requestId,
+      parsed.attemptId,
+      ADDITIONAL_PAYMENT_PAGE_IDS.CARD_PAYMENT_RESULT
+    )
       .then(() => loadRequest())
       .catch((err) => {
         logger.error('Failed to reconcile additional payment attempt', { applicationId, requestId, error: err });
@@ -154,6 +162,12 @@ export function useAdditionalPayment() {
     step,
     reconcileAttempted: reconcileAttemptedRef.current,
   });
+
+  pageIdRef.current = additionalPaymentPageId(
+    getAdditionalPaymentView({ loading, request, pending, generating, step }),
+    step,
+    Boolean(request?.invoice_number)
+  );
 
   const actionable =
     request?.status === 'NOT_PAID' && !pending && validAdditionalAmount(request?.amount_pence ?? null);
@@ -215,7 +229,11 @@ export function useAdditionalPayment() {
     await act(async () => {
       setGenerating(true);
       try {
-        const updated = await generateAdditionalInvoice(applicationId, requestId);
+        const updated = await generateAdditionalInvoice(
+          applicationId,
+          requestId,
+          pageIdRef.current
+        );
         setRequest(updated);
       } catch (err) {
         setError(err instanceof Error ? err.message : ADDITIONAL_PAYMENT_ERRORS.INVOICE_GENERATION_FAILED);
@@ -230,7 +248,12 @@ export function useAdditionalPayment() {
     await act(async () => {
       let attempt: AdditionalPaymentAttempt;
       try {
-        attempt = await createAdditionalPaymentAttempt(applicationId, requestId, 'CARD');
+        attempt = await createAdditionalPaymentAttempt(
+          applicationId,
+          requestId,
+          'CARD',
+          pageIdRef.current
+        );
       } catch (err) {
         setError(err instanceof Error ? err.message : ADDITIONAL_PAYMENT_ERRORS.PAYMENT_INITIATION_FAILED);
         throw err;
@@ -253,7 +276,12 @@ export function useAdditionalPayment() {
       async (latest) => {
         if (!getOpenBankTransferAttempt(latest)) {
           try {
-            await createAdditionalPaymentAttempt(applicationId, requestId, 'BACS');
+            await createAdditionalPaymentAttempt(
+              applicationId,
+              requestId,
+              'BACS',
+              pageIdRef.current
+            );
           } catch (err) {
             setError(err instanceof Error ? err.message : ADDITIONAL_PAYMENT_ERRORS.PAYMENT_INITIATION_FAILED);
             throw err;
@@ -271,7 +299,13 @@ export function useAdditionalPayment() {
       await act(
         async () => {
           try {
-            await confirmAdditionalBankTransfer(applicationId, requestId, attemptId, transactionNumber);
+            await confirmAdditionalBankTransfer(
+              applicationId,
+              requestId,
+              attemptId,
+              transactionNumber,
+              pageIdRef.current
+            );
           } catch (err) {
             setError(err instanceof Error ? err.message : ADDITIONAL_PAYMENT_ERRORS.CONFIRM_FAILED);
             throw err;

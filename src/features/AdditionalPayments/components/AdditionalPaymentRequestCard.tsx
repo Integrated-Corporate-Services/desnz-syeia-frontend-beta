@@ -1,9 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { buildInvoiceDownloadUrl } from '../../../hooks/useInvoiceStatus';
-import { AdditionalPaymentRequest, validAdditionalAmount } from '../services/additionalPaymentsService';
+import {
+  additionalInvoiceDownloadUrl,
+  AdditionalPaymentRequest,
+  validAdditionalAmount,
+} from '../services/additionalPaymentsService';
 import { additionalPaymentCardRows, AdditionalPaymentCardRow } from '../utils/additionalPaymentDisplay';
-import { ADDITIONAL_PAYMENT_BUTTONS, ADDITIONAL_PAYMENT_COPY } from '../constants/additionalPayments';
+import { ADDITIONAL_PAYMENT_BUTTONS, ADDITIONAL_PAYMENT_COPY, ADDITIONAL_PAYMENT_PAGE_IDS } from '../constants/additionalPayments';
 import PaymentSummaryRow from './PaymentSummaryRow';
 
 interface AdditionalPaymentRequestCardProps {
@@ -12,13 +15,13 @@ interface AdditionalPaymentRequestCardProps {
   request: AdditionalPaymentRequest;
 }
 
-function renderValue(applicationId: string, row: AdditionalPaymentCardRow): React.ReactNode {
+function renderValue(applicationId: string, requestId: string, row: AdditionalPaymentCardRow): React.ReactNode {
   if (row.tagClass) {
     return <strong className={row.tagClass}>{row.value}</strong>;
   }
   if (row.invoiceNumber) {
     return (
-      <a className="govuk-link" href={buildInvoiceDownloadUrl(applicationId, row.invoiceNumber)}>
+      <a className="govuk-link" href={additionalInvoiceDownloadUrl(applicationId, requestId, ADDITIONAL_PAYMENT_PAGE_IDS.APPLICATION_SUMMARY)}>
         {row.invoiceNumber}
       </a>
     );
@@ -51,7 +54,7 @@ const AdditionalPaymentRequestCard: React.FC<AdditionalPaymentRequestCardProps> 
         <div className="govuk-summary-card__content">
           <dl className="govuk-summary-list">
             {additionalPaymentCardRows(request).map((row) => (
-              <PaymentSummaryRow key={row.label} label={row.label} value={renderValue(applicationId, row)} />
+              <PaymentSummaryRow key={row.label} label={row.label} value={renderValue(applicationId, request.request_id, row)} />
             ))}
           </dl>
         </div>

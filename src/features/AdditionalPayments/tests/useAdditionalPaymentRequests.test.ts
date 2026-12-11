@@ -2,6 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdditionalPaymentRequest } from '../services/additionalPaymentsService';
 import { AdditionalPaymentError } from '../services/additionalPaymentsService';
+import { ADDITIONAL_PAYMENT_PAGE_IDS } from '../constants/additionalPayments';
 import { useAdditionalPaymentRequests, useAdditionalPaymentSummaryCards } from '../hooks/useAdditionalPaymentRequests';
 
 const listAdditionalPayments = vi.fn();
@@ -47,7 +48,7 @@ describe('useAdditionalPaymentRequests', () => {
     expect(result.current.outstanding.map((r) => r.request_id)).toEqual(['not-paid']);
     expect(result.current.settled.map((r) => r.request_id)).toEqual(['processing', 'paid']);
     expect(listAdditionalPayments).toHaveBeenCalledTimes(1);
-    expect(listAdditionalPayments).toHaveBeenCalledWith('application-1');
+    expect(listAdditionalPayments).toHaveBeenCalledWith('application-1', ADDITIONAL_PAYMENT_PAGE_IDS.APPLICATION_SUMMARY);
   });
 
   it('treats a 404 as no requests', async () => {

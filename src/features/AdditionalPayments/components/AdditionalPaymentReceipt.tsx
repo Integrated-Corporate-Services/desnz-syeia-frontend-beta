@@ -1,9 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { buildInvoiceDownloadUrl } from '../../../hooks/useInvoiceStatus';
-import { AdditionalPaymentAttempt, AdditionalPaymentRequest } from '../services/additionalPaymentsService';
+import {
+  additionalInvoiceDownloadUrl,
+  AdditionalPaymentAttempt,
+  AdditionalPaymentRequest,
+} from '../services/additionalPaymentsService';
 import { additionalPaymentReceiptRows } from '../utils/additionalPaymentDisplay';
-import { ADDITIONAL_PAYMENT_BUTTONS, ADDITIONAL_PAYMENT_TITLES } from '../constants/additionalPayments';
+import { ADDITIONAL_PAYMENT_BUTTONS, ADDITIONAL_PAYMENT_PAGE_IDS, ADDITIONAL_PAYMENT_TITLES } from '../constants/additionalPayments';
 import PaymentSummaryRow from './PaymentSummaryRow';
 
 interface AdditionalPaymentReceiptProps {
@@ -39,7 +42,7 @@ const AdditionalPaymentReceipt: React.FC<AdditionalPaymentReceiptProps> = ({
           label="Invoice"
           value={
             request.invoice_number ? (
-              <a className="govuk-link" href={buildInvoiceDownloadUrl(applicationId, request.invoice_number)}>
+              <a className="govuk-link" href={additionalInvoiceDownloadUrl(applicationId, request.request_id, ADDITIONAL_PAYMENT_PAGE_IDS.PAYMENT_CONFIRMATION)}>
                 {request.invoice_number}
               </a>
             ) : (

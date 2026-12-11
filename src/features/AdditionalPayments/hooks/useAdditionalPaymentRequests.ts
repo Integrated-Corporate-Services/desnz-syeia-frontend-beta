@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createLogger } from '../../../utils/logger';
 import { isAdditionalPaymentsFeatureDisabled } from '../../../utils/disabledFormTypes';
+import { ADDITIONAL_PAYMENT_PAGE_IDS } from '../constants/additionalPayments';
 import {
   AdditionalPaymentError,
   AdditionalPaymentRequest,
@@ -30,7 +31,7 @@ export function useAdditionalPaymentRequests(applicationId: string, enabled: boo
       return;
     }
     let active = true;
-    listAdditionalPayments(applicationId)
+    listAdditionalPayments(applicationId, ADDITIONAL_PAYMENT_PAGE_IDS.APPLICATION_SUMMARY)
       .then((result) => {
         if (active) setRequests(result);
       })

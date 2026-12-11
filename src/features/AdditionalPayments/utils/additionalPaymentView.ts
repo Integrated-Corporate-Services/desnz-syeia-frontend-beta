@@ -1,4 +1,5 @@
 import type { AdditionalPaymentAttempt, AdditionalPaymentRequest } from '../services/additionalPaymentsService';
+import { ADDITIONAL_PAYMENT_PAGE_IDS, type AdditionalPaymentPageId } from '../constants/additionalPayments';
 
 export type AdditionalPaymentStep =
   | ''
@@ -103,4 +104,25 @@ export function getAdditionalPaymentView({
     return '/payment-method';
   }
   return step || 'invoice';
+}
+
+const STEP_PAGE_IDS: Partial<Record<AdditionalPaymentStep, AdditionalPaymentPageId>> = {
+  '/payment-method': ADDITIONAL_PAYMENT_PAGE_IDS.CHOOSE_PAYMENT_METHOD,
+  '/bank-transfer': ADDITIONAL_PAYMENT_PAGE_IDS.PAY_BY_BANK_TRANSFER,
+  '/proof': ADDITIONAL_PAYMENT_PAGE_IDS.PROVIDE_PROOF_OF_PAYMENT,
+  '/result': ADDITIONAL_PAYMENT_PAGE_IDS.CARD_PAYMENT_RESULT,
+  '/processing': ADDITIONAL_PAYMENT_PAGE_IDS.PAYMENT_CONFIRMATION,
+};
+
+export function additionalPaymentPageId(
+  view: AdditionalPaymentView,
+  step: AdditionalPaymentStep,
+  hasInvoice: boolean
+): AdditionalPaymentPageId {
+  if (view === 'receipt') return ADDITIONAL_PAYMENT_PAGE_IDS.PAYMENT_CONFIRMATION;
+  if (view === 'generating') return ADDITIONAL_PAYMENT_PAGE_IDS.PAYMENT_REQUIRED;
+  const shown: AdditionalPaymentStep = view === 'loading' || view === 'unavailable' || view === 'invoice' ? step : view;
+  const page = STEP_PAGE_IDS[view === 'invoice' ? '' : shown];
+  if (page) return page;
+  return hasInvoice ? ADDITIONAL_PAYMENT_PAGE_IDS.YOUR_INVOICE : ADDITIONAL_PAYMENT_PAGE_IDS.PAYMENT_REQUIRED;
 }

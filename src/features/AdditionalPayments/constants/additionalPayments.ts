@@ -70,3 +70,16 @@ export const ADDITIONAL_PAYMENT_ERRORS = {
   BANK_TRANSFER_IN_PROGRESS:
     'You have already chosen to pay by bank transfer. Provide proof of payment to complete this additional payment.',
 } as const;
+
+export const ADDITIONAL_PAYMENT_PAGE_IDS = {
+  APPLICATION_SUMMARY: 'additional-payment.application-summary',
+  PAYMENT_REQUIRED: 'additional-payment.payment-required',
+  YOUR_INVOICE: 'additional-payment.your-invoice',
+  CHOOSE_PAYMENT_METHOD: 'additional-payment.choose-payment-method',
+  CARD_PAYMENT_RESULT: 'additional-payment.card-payment-result',
+  PAY_BY_BANK_TRANSFER: 'additional-payment.pay-by-bank-transfer',
+  PROVIDE_PROOF_OF_PAYMENT: 'additional-payment.provide-proof-of-payment',
+  PAYMENT_CONFIRMATION: 'additional-payment.payment-confirmation',
+} as const;
+
+export type AdditionalPaymentPageId = (typeof ADDITIONAL_PAYMENT_PAGE_IDS)[keyof typeof ADDITIONAL_PAYMENT_PAGE_IDS];

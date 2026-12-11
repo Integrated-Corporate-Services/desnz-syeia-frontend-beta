@@ -53,10 +53,12 @@ export class AdditionalPaymentError extends Error {
 const basePath = (applicationId: string): string =>
   `/api/applications/${encodeURIComponent(applicationId)}/additional-payments`;
 
+export const PAGE_ID_HEADER = 'X-Page-Id';
+
 const requestPath = (applicationId: string, requestId: string): string =>
   `${basePath(applicationId)}/${encodeURIComponent(requestId)}`;
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, pageId?: string): Promise<T> {
   const method = (init.method || 'GET').toUpperCase();
   const isMutating = method !== 'GET' && method !== 'HEAD';
 
@@ -67,6 +69,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: {
       'Content-Type': 'application/json',
       ...(isMutating ? getCsrfHeaders() : {}),
+      ...(pageId ? { [PAGE_ID_HEADER]: pageId } : {}),
       ...(init.headers || {}),
     },
   });
@@ -146,49 +149,53 @@ export function latestAttempt(attempts: AdditionalPaymentAttempt[]): AdditionalP
   );
 }
 
-export async function listAdditionalPayments(applicationId: string): Promise<AdditionalPaymentRequest[]> {
-  const body = await request<unknown>(basePath(applicationId));
+export async function listAdditionalPayments(applicationId: string, pageId?: string): Promise<AdditionalPaymentRequest[]> {
+  const body = await request<unknown>(basePath(applicationId), {}, pageId);
   const list = Array.isArray(body) ? body : (body as { requests?: unknown } | null)?.requests;
   return Array.isArray(list) ? list.map(normalizeRequest) : [];
 }
 
 export async function getAdditionalPayment(
   applicationId: string,
-  requestId: string
+  requestId: string,
+  pageId?: string
 ): Promise<AdditionalPaymentRequest> {
-  return normalizeRequest(await request<unknown>(requestPath(applicationId, requestId)));
+  return normalizeRequest(await request<unknown>(requestPath(applicationId, requestId), {}, pageId));
 }
 
 export async function generateAdditionalInvoice(
   applicationId: string,
-  requestId: string
+  requestId: string,
+  pageId?: string
 ): Promise<AdditionalPaymentRequest> {
-  await request<unknown>(`${requestPath(applicationId, requestId)}/invoice`, {
-    method: 'POST',
-  });
-  return getAdditionalPayment(applicationId, requestId);
+  await request<unknown>(`${requestPath(applicationId, requestId)}/invoice`, { method: 'POST' }, pageId);
+  return getAdditionalPayment(applicationId, requestId, pageId);
 }
 
 export async function createAdditionalPaymentAttempt(
   applicationId: string,
   requestId: string,
-  method: AdditionalPaymentMethod
+  method: AdditionalPaymentMethod,
+  pageId?: string
 ): Promise<AdditionalPaymentAttempt> {
-  const raw = await request<unknown>(`${requestPath(applicationId, requestId)}/attempts`, {
-    method: 'POST',
-    body: JSON.stringify({ method }),
-  });
+  const raw = await request<unknown>(
+    `${requestPath(applicationId, requestId)}/attempts`,
+    { method: 'POST', body: JSON.stringify({ method }) },
+    pageId
+  );
   return normalizeAttempt(raw, requestId);
 }
 
 export async function reconcileAdditionalPaymentAttempt(
   applicationId: string,
   requestId: string,
-  attemptId: string
+  attemptId: string,
+  pageId?: string
 ): Promise<AdditionalPaymentAttempt> {
   const raw = await request<unknown>(
     `${requestPath(applicationId, requestId)}/attempts/${encodeURIComponent(attemptId)}/reconcile`,
-    { method: 'POST' }
+    { method: 'POST' },
+    pageId
   );
   return normalizeAttempt(raw, requestId);
 }
@@ -197,16 +204,22 @@ export async function confirmAdditionalBankTransfer(
   applicationId: string,
   requestId: string,
   attemptId: string,
-  transactionNumber?: string
+  transactionNumber?: string,
+  pageId?: string
 ): Promise<AdditionalPaymentRequest> {
   const raw = await request<unknown>(
     `${requestPath(applicationId, requestId)}/attempts/${encodeURIComponent(attemptId)}/confirm`,
     {
       method: 'POST',
       body: JSON.stringify(transactionNumber ? { transactionNumber } : {}),
-    }
+    },
+    pageId
   );
   return normalizeRequest(raw);
+}
+
+export function additionalInvoiceDownloadUrl(applicationId: string, requestId: string, pageId: string): string {
+  return buildBackendUrl(`${requestPath(applicationId, requestId)}/invoice/download?pageId=${encodeURIComponent(pageId)}`);
 }
 
 export function getAdditionalEvidencePresignedUrlPath(applicationId: string, requestId: string): string {
