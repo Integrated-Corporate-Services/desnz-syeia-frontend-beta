@@ -64,7 +64,7 @@ export interface ApplicationStatusLookup {
   documentCount: number;
   payment: ApplicationPaymentSummary | null;
   canVerifyPayment: boolean;
-  // Only meaningful for NWL applications - null for every other application type.
+  // Only meaningful for NWL, S37 and CPO applications - null for every other application type.
   applicationSummaryPdf: ApplicationSummaryPdfStatus | null;
 }
 

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  APPLICATION_SUMMARY_PDF_APPLICATION_TYPE,
+  APPLICATION_SUMMARY_PDF_APPLICATION_TYPES,
   APPLICATION_SUMMARY_PDF_EXCLUDED_STATUS,
   DOWNLOAD_RECOVERY_EXCLUDED_APPLICATION_STATUS,
   OPERATIONAL_TASKS_MESSAGES,
@@ -326,7 +326,7 @@ const OperationalTasks: React.FC = () => {
             </div>
           )}
 
-          {result.applicationType === APPLICATION_SUMMARY_PDF_APPLICATION_TYPE &&
+          {APPLICATION_SUMMARY_PDF_APPLICATION_TYPES.includes(result.applicationType) &&
             result.applicationStatus !== APPLICATION_SUMMARY_PDF_EXCLUDED_STATUS &&
             result.applicationSummaryPdf && (
               <div className="operational-tasks__actions">
