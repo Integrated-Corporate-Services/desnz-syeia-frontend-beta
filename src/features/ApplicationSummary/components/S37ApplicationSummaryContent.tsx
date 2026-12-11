@@ -5,6 +5,8 @@ import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { useInvoiceStatus, buildInvoiceDownloadUrl } from '../../../hooks';
 import { FirSummaryCard } from '../../FIR/components/FirSummaryCard';
 import { isFirFeatureDisabled } from '../../../utils/disabledFormTypes';
+import AdditionalPaymentRequestCards from '../../AdditionalPayments/components/AdditionalPaymentRequestCards';
+import { useAdditionalPaymentSummaryCards } from '../../AdditionalPayments/hooks/useAdditionalPaymentRequests';
 import { SummaryCard } from '../../NWL/CheckYourAnswers/components';
 import { SummaryRow } from '../../NWL/CheckYourAnswers/types';
 import { ApplicationReviewSummaryData } from '../types/reviewSummary';
@@ -32,6 +34,7 @@ export const S37ApplicationSummaryContent: React.FC<S37ApplicationSummaryContent
 }) => {
     const navigate = useNavigate();
     const invoiceStatus = useInvoiceStatus(applicationId);
+    const additionalPaymentCards = useAdditionalPaymentSummaryCards(applicationId, S37_BASE_URL);
     const payment = data.payment;
 
     const summaryRows: SummaryRow[] = [
@@ -89,9 +92,13 @@ export const S37ApplicationSummaryContent: React.FC<S37ApplicationSummaryContent
                 />
             )}
 
+            <AdditionalPaymentRequestCards {...additionalPaymentCards.outstanding} />
+
             <SummaryCard title="Summary" rows={summaryRows} />
 
             {payment && <SummaryCard title="Payment details" rows={paymentRows} />}
+
+            <AdditionalPaymentRequestCards {...additionalPaymentCards.settled} />
 
             <ApplicationReassignmentLinks applicationId={applicationId} status={data.status} />
 

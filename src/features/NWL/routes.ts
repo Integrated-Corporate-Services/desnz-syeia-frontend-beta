@@ -59,6 +59,8 @@ import { isManualReassignmentEnabled } from '../../config/appConfig';
 // Shared withdraw pages (multi-type: reads application type from API/URL; NWL paths below)
 import WithdrawApplicationPage from '../CheckYourAnswers/pages/WithdrawApplicationPage';
 import WithdrawalConfirmationPage from '../CheckYourAnswers/pages/WithdrawalConfirmationPage';
+import AdditionalPaymentPage from '../AdditionalPayments/pages/AdditionalPaymentPage';
+import { isAdditionalPaymentsFeatureDisabled } from '../../utils/disabledFormTypes';
 
 export const nwlObjectorDetailsRoutes = [
     {
@@ -532,6 +534,13 @@ export const nwlPaymentRoutes = [
     },
 ];
 
+export const nwlAdditionalPaymentRoutes = ['', '/invoice', '/payment-method', '/bank-transfer', '/proof', '/result', '/processing'].map((step) => ({
+    path: `${NWL_BASE_URL}/:applicationId/additional-payments/:requestId${step}`,
+    component: AdditionalPaymentPage,
+    auth: true,
+    layout: true,
+}));
+
 export const nwlRoutes = [
     ...nwlWhoIsApplyingRoutes,
     ...nwlApplicantInfoRoutes,
@@ -549,4 +558,5 @@ export const nwlRoutes = [
     ...nwlWithdrawalRoutes,
     ...nwlPaymentRoutes,
     ...nwlDeleteRoutes,
+    ...(isAdditionalPaymentsFeatureDisabled() ? [] : nwlAdditionalPaymentRoutes),
 ];

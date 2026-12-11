@@ -108,7 +108,8 @@ import { NotificationsPage, NOTIFICATIONS_PATH } from '../features/InAppNotifica
 import ManageOrganisationSettingsPage from '../features/admin/pages/ManageOrganisationSettingsPage';
 import ChangeOrganisationNamePage from '../features/admin/pages/ChangeOrganisationNamePage';
 import { configService } from '../config/appConfig';
-import { isFirFeatureDisabled, isNotificationsFeatureDisabled, isYourDetailsFeatureDisabled } from '../utils/disabledFormTypes';
+import { isAdditionalPaymentsFeatureDisabled, isFirFeatureDisabled, isNotificationsFeatureDisabled, isYourDetailsFeatureDisabled } from '../utils/disabledFormTypes';
+import AdditionalPaymentPage from '../features/AdditionalPayments/pages/AdditionalPaymentPage';
 import { isManualReassignmentEnabled } from '../config/appConfig';
 import { getMigrationRoutes } from '../features/migration/routes';
 import ChangeOrganisationAddressPage from '../features/admin/pages/ChangeOrganisationAddressPage';
@@ -294,8 +295,16 @@ const FIR_ROUTES: RouteConfig[] = [
     },
 ];
 
+const ADDITIONAL_PAYMENT_ROUTES: RouteConfig[] = ['', '/invoice', '/payment-method', '/bank-transfer', '/proof', '/result', '/processing'].map((step) => ({
+    path: `${S37_BASE_URL}/:applicationId/additional-payments/:requestId${step}`,
+    component: AdditionalPaymentPage,
+    auth: true,
+    layout: true,
+}));
+
 export const ROUTE_CONFIG: RouteConfig[] = [
     ...(isFirFeatureDisabled() ? [] : FIR_ROUTES),
+    ...(isAdditionalPaymentsFeatureDisabled() ? [] : ADDITIONAL_PAYMENT_ROUTES),
     {
         path: '/admin/reporting',
         component: ReportingDashboard,

@@ -32,6 +32,8 @@ import { CHECK_YOUR_ANSWERS_CONSTANTS as CYA_CONSTANTS } from '../../CheckYourAn
 import { APPLICATION_SUMMARY_CONSTANTS as CONSTANTS } from '../../../ApplicationSummary/constants';
 import { FirSummaryCard } from '../../../FIR/components/FirSummaryCard';
 import { isFirFeatureDisabled } from '../../../../utils/disabledFormTypes';
+import AdditionalPaymentRequestCards from '../../../AdditionalPayments/components/AdditionalPaymentRequestCards';
+import { useAdditionalPaymentSummaryCards } from '../../../AdditionalPayments/hooks/useAdditionalPaymentRequests';
 import { ApplicationReassignmentLinks } from '../../../ApplicationReassignment/components/ApplicationReassignmentLinks';
 
 interface NWLApplicationSummaryContentProps {
@@ -49,6 +51,7 @@ export const NWLApplicationSummaryContent: React.FC<NWLApplicationSummaryContent
 }) => {
     const navigate = useNavigate();
     const assignment = useAssignmentHistory(applicationId);
+    const additionalPaymentCards = useAdditionalPaymentSummaryCards(applicationId, NWL_BASE_URL);
     const assigneeName = assignment.loading ? 'Loading...' : assignment.error ? 'Unavailable' : assignment.details?.current_assignee_name;
     const {
         isDownloading,
@@ -174,6 +177,8 @@ export const NWLApplicationSummaryContent: React.FC<NWLApplicationSummaryContent
                 />
             )}
 
+            <AdditionalPaymentRequestCards {...additionalPaymentCards.outstanding} />
+
             <ReviewApplicationInfoCard
                 desnzRef={data.desnzRef}
                 status={data.status}
@@ -193,6 +198,8 @@ export const NWLApplicationSummaryContent: React.FC<NWLApplicationSummaryContent
                 desnzRef={data.desnzRef}
                 applicationStatus={data.status}
             />
+
+            <AdditionalPaymentRequestCards {...additionalPaymentCards.settled} />
 
             <ApplicationReassignmentLinks applicationId={applicationId} status={data.status} />
 

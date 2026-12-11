@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import PageTitle from '../../../components/PageTitle';
 import { S37_BASE_URL } from '../../../constants/s37';
@@ -7,48 +7,49 @@ import { buildBackendUrl } from '../../../utils/apiConfig';
 import { getCsrfHeaders } from '../../../utils/csrf';
 import { useGetApplicationId } from '../../../hooks/useGetApplicationId';
 import { useAuthUser } from '../../../hooks/useAuthUser';
-import FileUpload, { FileUploadHandle } from '../../../components/FileUpload';
 import { createLogger } from '../../../utils/logger';
 import { FILE_CATEGORIES } from '../../../constants/fileCategoryConstants';
-import { UploadedFile, ApplicationDocument } from '../../../types/fileUpload';
-import {
-  isValidTransactionNumber,
-  PAYMENT_ERROR_MESSAGES,
-} from '../../../constants/payment';
 import { fetchFeeTotal, fetchInvoiceNumber, fetchPaymentProofDocuments } from '../services/paymentDetailsService';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
+import { useProofOfPayment } from '../hooks/useProofOfPayment';
+import ProofOfPaymentFields, { FILE_UPLOAD_SECTION_ID, TRANSACTION_NUMBER_FIELD_ID } from '../components/ProofOfPaymentFields';
 
 const logger = createLogger('BankTransferConfirmationPage');
+
+const focusErrorSummary = () => {
+  setTimeout(() => {
+    const errorSummary = document.querySelector('.govuk-error-summary');
+    if (errorSummary) {
+      (errorSummary as HTMLElement).focus?.();
+      errorSummary.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, 0);
+};
 
 const BankTransferConfirmationPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const applicationId = useGetApplicationId();
   const { user } = useAuthUser();
-  const [transactionNumber, setTransactionNumber] = useState('');
-  const [transactionNumberError, setTransactionNumberError] = useState('');
   const [error, setError] = useState('');
-  const [fileValidationErrors, setFileValidationErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
-  const [applicationDocuments, setApplicationDocuments] = useState<ApplicationDocument[]>([]);
   const [resolvedInvoiceNumber, setResolvedInvoiceNumber] = useState<string | null>(null);
   const [resolvedTotalAmount, setResolvedTotalAmount] = useState<number | null>(null);
 
-  const fileUploadRef = useRef<FileUploadHandle>(null);
-
-  const handleFileValidationErrors = (errors: string[]) => {
-    setFileValidationErrors(errors);
+  const onFileValidationErrors = useCallback((errors: string[]) => {
     if (errors.length > 0) {
-      setTimeout(() => {
-        const errorSummary = document.querySelector('.govuk-error-summary');
-        if (errorSummary) {
-          (errorSummary as HTMLElement).focus?.();
-          errorSummary.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 0);
+      focusErrorSummary();
     }
-  };
+  }, []);
+  const proof = useProofOfPayment({ onFileValidationErrors });
+  const {
+    transactionNumber,
+    transactionNumberError,
+    fileValidationErrors,
+    setFileValidationErrors,
+    restoreSavedFiles,
+    fileUploadRef,
+  } = proof;
 
   const { invoiceNumber, totalAmount } = location.state || {};
 
@@ -133,20 +134,7 @@ const BankTransferConfirmationPage: React.FC = () => {
           return;
         }
 
-        // Merge (rather than overwrite) in case a file was uploaded via onUploaded
-        // while this fetch was still in flight.
-        if (existingUploadedFiles.length > 0) {
-          setUploadedFiles(prev => {
-            const existingIds = new Set(prev.map(f => f.id));
-            return [...prev, ...existingUploadedFiles.filter(f => !existingIds.has(f.id))];
-          });
-        }
-        if (existingApplicationDocuments.length > 0) {
-          setApplicationDocuments(prev => {
-            const existingIds = new Set(prev.map(d => d.documentId));
-            return [...prev, ...existingApplicationDocuments.filter(d => !existingIds.has(d.documentId))];
-          });
-        }
+        restoreSavedFiles(existingUploadedFiles, existingApplicationDocuments);
       } catch (err) {
         logger.error('Failed to load existing proof-of-payment documents', err);
       }
@@ -157,40 +145,19 @@ const BankTransferConfirmationPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [applicationId]);
+  }, [applicationId, restoreSavedFiles]);
 
   const handleSubmit = async () => {
-    if (fileUploadRef.current?.isBusy()) {
-      const scanInProgressMessage = 'File scan is in progress. Wait for the scan to finish before continuing.';
-      setFileValidationErrors([scanInProgressMessage]);
-      setTimeout(() => {
-        const errorSummary = document.querySelector('.govuk-error-summary');
-        if (errorSummary) {
-          (errorSummary as HTMLElement).focus?.();
-          errorSummary.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 0);
-      setTimeout(() => {
-        setFileValidationErrors(prev => (prev.length === 1 && prev[0] === scanInProgressMessage) ? [] : prev);
-      }, 6000);
+    if (proof.guardScanInProgress()) {
+      focusErrorSummary();
       return;
     }
 
-    // Transaction number is optional; invoice number and amount come from the payment journey
-    const trimmedTransactionNumber = transactionNumber.trim();
-    if (trimmedTransactionNumber && !isValidTransactionNumber(trimmedTransactionNumber)) {
-      setTransactionNumberError(PAYMENT_ERROR_MESSAGES.TRANSACTION_NUMBER_INVALID);
+    if (proof.validateTransactionNumber() === null) {
       setError('');
-      setTimeout(() => {
-        const errorSummary = document.querySelector('.govuk-error-summary');
-        if (errorSummary) {
-          (errorSummary as HTMLElement).focus?.();
-          errorSummary.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 0);
+      focusErrorSummary();
       return;
     }
-    setTransactionNumberError('');
 
     if (!effectiveInvoiceNumber) {
       setError('Invoice number is not available. Please return to Pay and submit and try again.');
@@ -210,7 +177,6 @@ const BankTransferConfirmationPage: React.FC = () => {
       return;
     }
 
-    // No explicit user confirmation required here — backend saves payment on page load
 
     setLoading(true);
     setError('');
@@ -222,7 +188,6 @@ const BankTransferConfirmationPage: React.FC = () => {
         transactionNumber
       });
 
-      // If there are pending files in the FileUpload component, trigger upload now
       let uploadedFiles: any[] = [];
       let applicationDocuments: any[] = [];
       if (fileUploadRef.current) {
@@ -230,28 +195,19 @@ const BankTransferConfirmationPage: React.FC = () => {
         if (uploadResult.scanErrors.length > 0) {
           setFileValidationErrors(uploadResult.scanErrors);
           setLoading(false);
-          setTimeout(() => {
-            const errorSummary = document.querySelector('.govuk-error-summary');
-            if (errorSummary) {
-              (errorSummary as HTMLElement).focus?.();
-              errorSummary.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-          }, 0);
+          focusErrorSummary();
           return;
         }
         uploadedFiles = uploadResult.uploadedFiles || [];
         applicationDocuments = uploadResult.applicationDocuments || [];
       }
 
-      // Prepare payload including both snake_case and camelCase keys
       const payload: any = {
-        // snake_case
         payment_method: 'bank_transfer',
         invoice_number: effectiveInvoiceNumber,
         transaction_number: transactionNumber || null,
         amount: effectiveTotalAmount,
         user_id: user?.user_id || null,
-        // camelCase (controller may expect these)
         paymentMethod: 'bank_transfer',
         invoiceNumber: effectiveInvoiceNumber,
         transactionNumber: transactionNumber || null,
@@ -259,7 +215,6 @@ const BankTransferConfirmationPage: React.FC = () => {
       };
 
       if (Array.isArray(uploadedFiles) && uploadedFiles.length > 0) {
-        // include both forms for uploaded files
         payload.uploaded_files = uploadedFiles.map((f: any) => ({
           id: f.id,
           storage_provider: f.storage_provider || f.storageProvider || null,
@@ -397,18 +352,18 @@ const BankTransferConfirmationPage: React.FC = () => {
                         {error.includes('Invoice number') || error.includes('Payment amount') ? (
                           <a href={`${baseUrl}/${applicationId}/payment-method`}>{error}</a>
                         ) : (
-                          <a href="#transaction-number">{error}</a>
+                          <a href={`#${TRANSACTION_NUMBER_FIELD_ID}`}>{error}</a>
                         )}
                       </li>
                     )}
                     {transactionNumberError && (
                       <li>
-                        <a href="#transaction-number">{transactionNumberError}</a>
+                        <a href={`#${TRANSACTION_NUMBER_FIELD_ID}`}>{transactionNumberError}</a>
                       </li>
                     )}
                     {fileValidationErrors.map((validationError, index) => (
                       <li key={`file-validation-${index}`}>
-                        <a href="#file-upload-section">{validationError}</a>
+                        <a href={`#${FILE_UPLOAD_SECTION_ID}`}>{validationError}</a>
                       </li>
                     ))}
                   </ul>
@@ -416,84 +371,16 @@ const BankTransferConfirmationPage: React.FC = () => {
               </div>
             )}
 
-            <h1 className="govuk-heading-xl">Provide proof of payment</h1>
-
-            <p className="govuk-body">
-              If possible, please provide proof of payment to help us reconcile your payment more quickly.
-            </p>
-
-            <p className="govuk-body">Here are some examples of acceptable proof of payment:</p>
-
-            <ul className="govuk-list govuk-list--bullet govuk-!-margin-bottom-4">
-              <li><strong>Transaction number</strong> - this is usually found within the details of the bank transfer</li>
-              <li><strong>Document showing the bank transfer</strong> - this could be a remittance advice note or transfer receipt showing all the details of the transaction</li>
-            </ul>
-
-            <div className={`govuk-form-group${transactionNumberError ? ' govuk-form-group--error' : ''}`}>
-              <label className="govuk-label govuk-label--m" htmlFor="transaction-number">
-                Transaction number (optional)
-              </label>
-              <input
-                className={`govuk-input govuk-input--width-20${transactionNumberError ? ' govuk-input--error' : ''}`}
-                id="transaction-number"
-                name="transaction-number"
-                type="text"
-                aria-describedby={transactionNumberError ? 'transaction-number-error' : undefined}
-                value={transactionNumber}
-                onChange={(e) => {
-                  setTransactionNumber(e.target.value);
-                  setTransactionNumberError('');
-                  setError('');
-                }}
-              />
-              {transactionNumberError && (
-                <p id="transaction-number-error" className="govuk-error-message">
-                  <span className="govuk-visually-hidden">Error:</span> {transactionNumberError}
-                </p>
-              )}
-            </div>
-
-            <div
-              id="file-upload-section"
-              className={`govuk-form-group govuk-!-margin-top-4${
-                fileValidationErrors.length > 0 ? ' govuk-form-group--error' : ''
-              }`}
-            >
-              <label className="govuk-label govuk-label--s" htmlFor="file-upload-input">
-                Upload a document showing full details of the bank transfer (optional)
-              </label>
-              {fileValidationErrors.map((validationError, index) => (
-                <p key={`inline-file-error-${index}`} className="govuk-error-message" id={`file-upload-error-${index}`}>
-                  <span className="govuk-visually-hidden">Error:</span> {validationError}
-                </p>
-              ))}
-              <FileUpload
-                ref={fileUploadRef}
-                showTitle={false}
-                hasExternalLabel
-                prefix={`${applicationId}/${FILE_CATEGORIES.PAYMENT_PROOF}`}
-                applicationId={applicationId}
-                category={FILE_CATEGORIES.PAYMENT_PROOF}
-                addedBy={user?.user_id}
-                uploadedFiles={uploadedFiles}
-                applicationDocuments={applicationDocuments}
-                onValidationErrors={handleFileValidationErrors}
-                onUploaded={(newUploadedFiles, newDocs) => {
-                  setFileValidationErrors([]);
-                  setUploadedFiles(prev => [...prev, ...newUploadedFiles]);
-                  setApplicationDocuments(prev => [...prev, ...newDocs]);
-                }}
-                onDeleteFile={(fileId) => {
-                  setFileValidationErrors([]);
-                  setUploadedFiles(prev => prev.filter(f => f.id !== fileId));
-                  setApplicationDocuments(prev => prev.filter(doc => doc.fileId !== fileId));
-                }}
-                uploadImmediately={true}
-              />
-            </div>
+            <ProofOfPaymentFields
+              proof={proof}
+              applicationId={applicationId}
+              category={FILE_CATEGORIES.PAYMENT_PROOF}
+              prefix={`${applicationId}/${FILE_CATEGORIES.PAYMENT_PROOF}`}
+              addedBy={user?.user_id}
+              onFieldChange={() => setError('')}
+            />
 
             <div className={`govuk-form-group ${error ? 'govuk-form-group--error' : ''}`}>
-              {/* No user-facing confirmation checkbox — backend-set PROCESSING_PAYMENT on entry */}
             </div>
 
             <div className="govuk-button-group">

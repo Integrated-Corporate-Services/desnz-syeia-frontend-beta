@@ -19,10 +19,30 @@ const PaymentCallbackPage: React.FC = () => {
 
   useEffect(() => {
     const verifyPayment = async () => {
-      let detectedBaseUrl = S37_BASE_URL; // Default to S37
+      let detectedBaseUrl = S37_BASE_URL;
       
       try {
-        // Get payment details from URL and session
+        const additionalRequestId = searchParams.get('requestId');
+        if (additionalRequestId && searchParams.get('attemptId')) {
+          const additionalAppId = searchParams.get('applicationId');
+          if (!additionalAppId) {
+            navigate('/application-dashboard', { replace: true });
+            return;
+          }
+          let additionalBase = S37_BASE_URL;
+          try {
+            const appDetails = await applicationApiService.fetchApplicationDetails(additionalAppId);
+            additionalBase = appDetails.type === 'NWL' ? NWL_BASE_URL : S37_BASE_URL;
+          } catch (err) {
+            logger.warn('Failed to fetch application type, defaulting to S37:', err);
+          }
+          navigate(
+            `${additionalBase}/${encodeURIComponent(additionalAppId)}/additional-payments/${encodeURIComponent(additionalRequestId)}/result`,
+            { replace: true }
+          );
+          return;
+        }
+
         const paymentId = searchParams.get('paymentId') || sessionStorage.getItem('paymentId');
         const applicationId = sessionStorage.getItem('applicationId');
         const invoiceNumber = sessionStorage.getItem('invoiceNumber');
@@ -32,22 +52,20 @@ const PaymentCallbackPage: React.FC = () => {
         logger.info('Payment callback - applicationId:', applicationId);
 
         if (!paymentId || !applicationId) {
-          navigate('/workbasket', { replace: true });
+          navigate('/application-dashboard', { replace: true });
           return;
         }
 
-        // Fetch application type to determine correct base URL
         try {
           const appDetails = await applicationApiService.fetchApplicationDetails(applicationId);
           const applicationType = appDetails.type;
           detectedBaseUrl = applicationType === 'NWL' ? NWL_BASE_URL : S37_BASE_URL;
-          setBaseUrl(detectedBaseUrl); // Update state for error handlers
+          setBaseUrl(detectedBaseUrl);
           logger.info('Application type detected:', applicationType, 'baseUrl:', detectedBaseUrl);
         } catch (err) {
           logger.warn('Failed to fetch application type, defaulting to S37:', err);
         }
 
-        // Call backend to verify payment status
         const response = await fetch(buildBackendUrl(`/api/gov-pay/applications/${applicationId}/payments/${paymentId}/verify`), {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
@@ -61,19 +79,16 @@ const PaymentCallbackPage: React.FC = () => {
         const data = await response.json();
         logger.info('Payment verification response:', data);
 
-        // Check GOV.UK Pay status
         const paymentStatus = data.state?.status;
 
         if (paymentStatus === 'success' || paymentStatus === 'submitted') {
           setStatus('success');
 
-          // Clear session storage
           sessionStorage.removeItem('paymentId');
           sessionStorage.removeItem('paymentLocalId');
           sessionStorage.removeItem('invoiceNumber');
           sessionStorage.removeItem('totalAmount');
           
-          // Redirect to success page after 1 second using detected baseUrl
           setTimeout(() => {
             navigate(`${detectedBaseUrl}/${applicationId}/payment-success`, {
               state: {
