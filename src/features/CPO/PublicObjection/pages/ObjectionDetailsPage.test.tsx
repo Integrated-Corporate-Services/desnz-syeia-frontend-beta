@@ -104,7 +104,7 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     expect(await screen.findByRole('link', { name: 'ridge-lane-photos.pdf' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Delete ridge-lane-photos.pdf' })).toBeInTheDocument();
     expect(getPresignedUrls).toHaveBeenCalledWith(
-      [{ filename: 'ridge-lane-photos.pdf', contentType: 'application/pdf' }], undefined, '/api/cpo/public-objection/journey/documents/presigned-url',
+      [{ filename: 'ridge-lane-photos.pdf', contentType: 'application/pdf', size: 4 }], undefined, '/api/cpo/public-objection/journey/documents/presigned-url',
     );
     expect(confirmUpload).toHaveBeenCalledWith(expect.objectContaining({ s3Key: key }), '/api/cpo/public-objection/journey/documents/confirm');
     expect(waitForScanResults).toHaveBeenCalledWith(['file-1'], '/api/cpo/public-objection/journey/documents/status');

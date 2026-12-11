@@ -435,6 +435,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       const fileMetas = uploadFiles.map((f) => ({
         filename: prefix ? `${prefix}/${f.name}` : f.name,
         contentType: getMimeType(f),
+        size: f.size,
       }));
 
       const data = await getPresignedUrls(fileMetas, applicationId, uploadEndpoints?.presignedUrl);

@@ -30,7 +30,7 @@ export function clearPresignedUrlCache(filename?: string) {
   }
 }
 
-export async function getPresignedUrls(files: { filename: string; contentType: string }[], applicationId?: string, endpoint = '/api/upload/presigned-url') {
+export async function getPresignedUrls(files: { filename: string; contentType: string; size?: number }[], applicationId?: string, endpoint = '/api/upload/presigned-url') {
   logger.debug('[s3ApiService.ts][getPresignedUrls] STARTs');
   const body: any = { files };
   if (applicationId) {
