@@ -45,6 +45,17 @@ describe('additionalPaymentCardRows', () => {
     expect(rows[3]).toMatchObject({ value: 'Not paid', tagClass: 'govuk-tag govuk-tag--red' });
   });
 
+  it('shows the request details with a grey Request withdrawn tag for a withdrawn request', () => {
+    const rows = additionalPaymentCardRows(request({ status: 'WITHDRAWN', invoice_number: 'INV02/S3700047' }));
+    expect(rows.map((row) => row.label)).toEqual([
+      'Total amount',
+      'Date requested',
+      'Invoice description',
+      'Payment status',
+    ]);
+    expect(rows[3]).toMatchObject({ value: 'Request withdrawn', tagClass: 'govuk-tag govuk-tag--grey' });
+  });
+
   it('does not show an invoice row before payment even when an invoice exists', () => {
     expect(labels(request({ invoice_number: 'INV02/S3700047' }))).not.toContain('Invoice');
   });

@@ -95,6 +95,14 @@ describe('additional payment attempt routing', () => {
     expect(getOpenBankTransferAttempt(request({ latest_attempt: attempt({ status: 'SUCCEEDED' }) }))).toBeNull();
   });
 
+  it.each(['', '/invoice', '/payment-method', '/bank-transfer', '/proof', '/result'] as const)(
+    'shows the withdrawn page for a withdrawn request on step "%s"',
+    (step) => {
+      const req = request({ status: 'WITHDRAWN', latest_attempt: attempt({ method: 'BACS', status: 'ACTIVE' }) });
+      expect(view(req, step)).toBe('withdrawn');
+    }
+  );
+
   it('shows the receipt once the bank transfer is confirmed', () => {
     const req = request({ status: 'PROCESSING', latest_attempt: attempt({ method: 'BACS', status: 'ACTIVE' }) });
     expect(view(req, '/processing')).toBe('receipt');

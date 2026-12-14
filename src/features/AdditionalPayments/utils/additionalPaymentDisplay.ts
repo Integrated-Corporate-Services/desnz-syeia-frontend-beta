@@ -55,7 +55,7 @@ function paymentReferenceRow(request: AdditionalPaymentRequest): AdditionalPayme
 }
 
 export function additionalPaymentCardRows(request: AdditionalPaymentRequest): AdditionalPaymentCardRow[] {
-  if (request.status === 'NOT_PAID') {
+  if (request.status === 'NOT_PAID' || request.status === 'WITHDRAWN') {
     const descriptions = itemDescriptions(request);
     return [
       totalAmountRow(request),
