@@ -76,6 +76,8 @@ export interface FileUploadProps {
   addedBy?: string;
   consultationId?: string;
   showDocumentsHeading?: boolean;
+  // Shows the Documents uploaded heading on screen (for example a public objection), not only to screen readers.
+  visibleDocumentsHeading?: boolean;
   showTitle?: boolean;
   titleHeadingLevel?: 'h2' | 'h3' | 'h4';
   hasExternalLabel?: boolean;
@@ -120,6 +122,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
   addedBy, // eslint-disable-line @typescript-eslint/no-unused-vars
   consultationId,
   showDocumentsHeading = true,
+  visibleDocumentsHeading = false,
   showTitle = true,
   titleHeadingLevel = 'h2',
   hasExternalLabel = false,
@@ -801,7 +804,9 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       {/* Documents Uploaded Section - Show uploaded files first */}
       {showDocumentsHeading && Array.isArray(uploadedFiles) && uploadedFiles.length > 0 && (
         <div className="govuk-!-margin-bottom-6">
-          <h3 className="govuk-visually-hidden">Documents uploaded</h3>
+          {visibleDocumentsHeading
+            ? <TitleHeading className="govuk-heading-s">Documents uploaded</TitleHeading>
+            : <h3 className="govuk-visually-hidden">Documents uploaded</h3>}
           <ul className="govuk-task-list">
               {uploadedFiles.map((file: UploadedFile, idx: number) => file.scanResult === 'INFECTED' ? null : (
                 <li key={file.id} className="govuk-task-list__item">
