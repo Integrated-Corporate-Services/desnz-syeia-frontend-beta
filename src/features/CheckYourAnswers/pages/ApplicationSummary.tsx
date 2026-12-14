@@ -52,6 +52,8 @@ import {
 import PageTitle from '../../../components/PageTitle';
 import { FirSummaryCard } from '../../FIR/components/FirSummaryCard';
 import { isFirFeatureDisabled } from '../../../utils/disabledFormTypes';
+import AdditionalPaymentRequestCards from '../../AdditionalPayments/components/AdditionalPaymentRequestCards';
+import { useAdditionalPaymentSummaryCards } from '../../AdditionalPayments/hooks/useAdditionalPaymentRequests';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
 import { ApplicationReassignmentLinks } from '../../ApplicationReassignment/components/ApplicationReassignmentLinks';
 import { ReassignmentSuccessBanner } from '../../ApplicationReassignment/components/ReassignmentSuccessBanner';
@@ -173,6 +175,7 @@ const ApplicationSummary: React.FC = () => {
 
   const [paymentDetails, setPaymentDetails] = useState<PaymentDetails | null>(null);
   const invoiceStatus = useInvoiceStatus(applicationId);
+  const additionalPaymentCards = useAdditionalPaymentSummaryCards(applicationId, S37_BASE_URL);
 
   // Withdrawal request state
   const [withdrawalRequest, setWithdrawalRequest] = useState<{
@@ -595,6 +598,8 @@ const ApplicationSummary: React.FC = () => {
               />
             )}
 
+            <AdditionalPaymentRequestCards {...additionalPaymentCards.outstanding} />
+
             {/* ===== Summary Section ===== */}
             <div className="govuk-summary-card">
               <div className="govuk-summary-card__title-wrapper">
@@ -701,6 +706,8 @@ const ApplicationSummary: React.FC = () => {
                 </div>
               </div>
             )}
+
+            <AdditionalPaymentRequestCards {...additionalPaymentCards.settled} />
 
             {applicationId && (
               <ApplicationReassignmentLinks

@@ -6,7 +6,6 @@ import WithdrawableObjectionSummaryCard from '../components/WithdrawableObjectio
 import WithdrawalReasonSummaryCard from '../components/WithdrawalReasonSummaryCard';
 import { OBJECTION_ROUTES } from '../constants/objectionRoutes';
 import { OBJECTION_FIELD_IDS, OBJECTION_GUIDANCE_URL } from '../constants/objectionContent';
-import { useObjectionForm } from '../hooks/useObjectionForm';
 import { useWithdrawableObjections } from '../hooks/useWithdrawableObjections';
 import { publicObjectionService } from '../services/publicObjectionService';
 
@@ -17,8 +16,8 @@ const CONFIRMED_ID = OBJECTION_FIELD_IDS.withdrawConfirmed;
 
 /** SYEIA-2959 (and SYEIA-2946 for one objection): check the objections and reason, then confirm the withdrawal. */
 const WithdrawConfirmPage: React.FC = () => {
-  const { journey, saving, errors, errorFor, clearError, act, navigate } = useObjectionForm();
-  const { withdrawable, setWithdrawable, loadError } = useWithdrawableObjections();
+  const { journey, setJourney, withdrawable, setWithdrawable, saving, errors, errorFor, clearError, act, navigate } =
+    useWithdrawableObjections();
   const [confirmed, setConfirmed] = useState(false);
   const confirmError = errorFor(CONFIRMED_ID);
 
@@ -44,10 +43,29 @@ const WithdrawConfirmPage: React.FC = () => {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const shown = objections.map((objection) => objection.objectionId);
-    if (await act(() => publicObjectionService.withdraw(confirmed, shown))) navigate(OBJECTION_ROUTES.WITHDRAWN);
+    if (await act(() => publicObjectionService.withdraw(confirmed, shown, reason))) {
+      navigate(OBJECTION_ROUTES.WITHDRAWN);
+      return;
+    }
+    // Refused because another tab changed the objections or reason: show the saved ones, with their CPO, to be confirmed
+    // again. Another tab that moved the journey to a different CPO sends the user back to choose its objections.
+    publicObjectionService.get().then((latestJourney) => {
+      if (latestJourney.reference !== journey?.reference) {
+        navigate(OBJECTION_ROUTES.WITHDRAW, { replace: true });
+        return;
+      }
+      const latest = latestJourney.withdrawable;
+      if (!latest) return;
+      const latestShown = latest.objections
+        .filter((objection) => latest.selected.includes(objection.objectionId))
+        .map((objection) => objection.objectionId);
+      const unchanged = latest.reason === reason && latestShown.length === shown.length && latestShown.every((id) => shown.includes(id));
+      if (unchanged) return;
+      setJourney(latestJourney);
+      setConfirmed(false);
+    }).catch(() => undefined);
   };
 
-  if (loadError) return <p className="govuk-body">{loadError}</p>;
   if (!journey && errors.length) {
     // The journey could not be loaded: show why rather than an empty page.
     return (

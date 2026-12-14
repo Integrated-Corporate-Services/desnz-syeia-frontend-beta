@@ -1,30 +1,25 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect } from 'react';
 import { OBJECTION_ROUTES } from '../constants/objectionRoutes';
-import { OBJECTION_MESSAGES } from '../constants/objectionContent';
-import { ObjectionJourneyMissing, publicObjectionService } from '../services/publicObjectionService';
+import { useObjectionForm } from './useObjectionForm';
 import type { WithdrawableObjections } from '../types/objectionJourney';
 
 /**
- * The objections the verified email can withdraw (SYEIA-2943), with the saved selection and reason (SYEIA-2958).
+ * The withdraw pages' form, with the objections the verified email can withdraw (SYEIA-2943) and the saved selection
+ * and reason (SYEIA-2958) taken from the same journey read, so the CPO shown is always the one they belong to.
  * Without a verified withdraw journey, back to the start. `setWithdrawable` keeps the page in step after a Remove.
  */
 export function useWithdrawableObjections() {
-  const navigate = useNavigate();
-  const [withdrawable, setWithdrawable] = useState<WithdrawableObjections | null>(null);
-  const [loadError, setLoadError] = useState('');
+  const form = useObjectionForm();
+  const { journey, setJourney, navigate } = form;
+  const withdrawable = journey?.withdrawable ?? null;
 
   useEffect(() => {
-    let active = true;
-    publicObjectionService.getWithdrawable()
-      .then((loaded) => { if (active) setWithdrawable(loaded); })
-      .catch((failure) => {
-        if (!active) return;
-        if (failure instanceof ObjectionJourneyMissing) navigate(OBJECTION_ROUTES.REFERENCE, { replace: true });
-        else setLoadError((failure as Error).message || OBJECTION_MESSAGES.SERVICE_ERROR);
-      });
-    return () => { active = false; };
-  }, [navigate]);
+    if (journey && !journey.withdrawable) navigate(OBJECTION_ROUTES.REFERENCE, { replace: true });
+  }, [journey, navigate]);
 
-  return { withdrawable, setWithdrawable, loadError };
+  const setWithdrawable = useCallback((next: WithdrawableObjections) => {
+    setJourney((current) => (current ? { ...current, withdrawable: next } : current));
+  }, [setJourney]);
+
+  return { ...form, withdrawable, setWithdrawable };
 }

@@ -70,7 +70,7 @@ axios.interceptors.response.use(
         return Promise.reject(error);
       }
       
-      if (status === 403) {
+      if (status === 403 && !(error.config as { skipForbiddenRedirect?: boolean })?.skipForbiddenRedirect) {
         logger.warn('Access forbidden, redirecting to landing page');
         window.location.href = '/landingPage';
         return Promise.reject(error);

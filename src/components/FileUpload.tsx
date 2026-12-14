@@ -86,7 +86,11 @@ export interface FileUploadProps {
   ) => void;
   uploadImmediately?: boolean; // New prop to control upload timing
   onPendingFilesChange?: (files: File[]) => void; // New prop to notify parent of pending files
-  uploadEndpoints?: { presignedUrl: string; confirm: string };
+  uploadEndpoints?: { presignedUrl: string; confirm: string; scanStatus?: string };
+  // For files that are not application documents (for example a public objection): how to download and delete them.
+  fileActions?: { download: (file: UploadedFile) => void; delete: (fileId: string) => Promise<void> };
+  // Called when an upload batch ends, whether it succeeded or not.
+  onUploadSettled?: () => void;
 }
 
 export interface FileUploadHandle {
@@ -124,6 +128,8 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
   uploadImmediately = false, // Changed: Wait for "Save and Continue" by default
   onPendingFilesChange,
   uploadEndpoints,
+  fileActions,
+  onUploadSettled,
 }, ref) => {
   // Get user from auth context
   const { user } = useAuthUserContext();
@@ -133,6 +139,29 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
   const [pendingFiles, setPendingFiles] = useState<File[]>([]); // New state for files awaiting upload
   const [rejectedFiles, setRejectedFiles] = useState<RejectedFile[]>([]); // Infected/failed-scan files - kept visible so the user can delete them
   const [isScanning, setIsScanning] = useState<boolean>(false);
+  // Selections and drops from their validation until their immediate upload settles, so isBusy() covers the whole batch.
+  const activeBatchesRef = useRef(0);
+  const whileBusy = <T,>(work: () => Promise<T>): Promise<T> => {
+    activeBatchesRef.current += 1;
+    return work().finally(() => {
+      activeBatchesRef.current -= 1;
+    });
+  };
+
+  // One delete at a time: overlapping deletes could finish out of order and list a deleted file again.
+  const deleteInProgressRef = useRef(false);
+  const [deleting, setDeleting] = useState(false);
+  const oneDeleteAtATime = async (work: () => Promise<void>) => {
+    if (deleteInProgressRef.current) return;
+    deleteInProgressRef.current = true;
+    setDeleting(true);
+    try {
+      await work();
+    } finally {
+      deleteInProgressRef.current = false;
+      setDeleting(false);
+    }
+  };
 
   const onValidationErrorsRef = useRef(onValidationErrors);
   const onPendingFilesChangeRef = useRef(onPendingFilesChange);
@@ -140,6 +169,12 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
   useEffect(() => {
     onValidationErrorsRef.current = onValidationErrors;
   }, [onValidationErrors]);
+
+  // For the uploadedFiles sync below; it is declared first so it is current when that effect runs.
+  const rejectedFilesRef = useRef(rejectedFiles);
+  useEffect(() => {
+    rejectedFilesRef.current = rejectedFiles;
+  }, [rejectedFiles]);
 
   useEffect(() => {
     onPendingFilesChangeRef.current = onPendingFilesChange;
@@ -173,7 +208,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       return { uploadedFiles: [], applicationDocuments: [], scanErrors: unresolvedRejectedErrors };
     },
     getPendingFiles: () => pendingFiles,
-    isBusy: () => isScanning,
+    isBusy: () => isScanning || activeBatchesRef.current > 0,
   }));
 
   // Notify parent when pending files change
@@ -194,17 +229,24 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
         virusName: f.virusName,
       }));
 
-    let failedFiles: RejectedFile[] = [];
-    setRejectedFiles((prev) => {
-      failedFiles = prev.filter((f) => f.reason === 'FAILED');
-      return [...failedFiles, ...infectedFiles];
-    });
+    // A scan that timed out here may finish later: once the page lists the file with a scan state that is not failed
+    // (as the public objection journey does), its local failure is obsolete. A listing without a scan state says
+    // nothing about the scan, so the failure stays.
+    const listedFileIds = new Set(
+      (uploadedFiles || []).filter((f: UploadedFile) => f.scanStatus && f.scanStatus !== 'FAILED').map((f: UploadedFile) => f.id)
+    );
+    const isStillFailed = (f: RejectedFile) => f.reason === 'FAILED' && !listedFileIds.has(f.id);
+    // Read from the rendered state: an updater function may run after this effect has used its result.
+    const failedFiles = rejectedFilesRef.current.filter(isStillFailed);
+    const droppedObsolete = rejectedFilesRef.current.some((f) => f.reason === 'FAILED' && listedFileIds.has(f.id));
+    setRejectedFiles((prev) => [...prev.filter(isStillFailed), ...infectedFiles]);
     
     if (onValidationErrorsRef.current) {
       const failedMessages = failedFiles.map(getRejectedFileMessage);
       const infectedMessages = infectedFiles.map(getRejectedFileMessage);
       const allErrors = [...failedMessages, ...infectedMessages];
-      if (allErrors.length > 0) {
+      // Also when a timed-out file has just been listed, so its error is taken away with it.
+      if (allErrors.length > 0 || droppedObsolete) {
         onValidationErrorsRef.current(allErrors);
       }
     }
@@ -287,9 +329,11 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       }
 
       if (uploadImmediately) {
-        setTimeout(() => {
-          uploadFiles(result.validFiles);
-        }, 0);
+        // Counted as busy until the upload settles, so a page cannot move on before it starts.
+        void whileBusy(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          await uploadFiles(result.validFiles);
+        });
       } else {
         // Store files for later upload
         const newPendingFiles = [...pendingFiles, ...result.validFiles];
@@ -366,9 +410,11 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       }
 
       if (uploadImmediately) {
-        setTimeout(() => {
-          uploadFiles(result.validFiles);
-        }, 0);
+        // Counted as busy until the upload settles, so a page cannot move on before it starts.
+        void whileBusy(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          await uploadFiles(result.validFiles);
+        });
       } else {
         // Store files for later upload
         const newPendingFiles = [...pendingFiles, ...result.validFiles];
@@ -404,6 +450,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       const fileMetas = uploadFiles.map((f) => ({
         filename: prefix ? `${prefix}/${f.name}` : f.name,
         contentType: getMimeType(f),
+        size: f.size,
       }));
 
       const data = await getPresignedUrls(fileMetas, applicationId, uploadEndpoints?.presignedUrl);
@@ -531,7 +578,8 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       });
 
       const scanOutcomes = await waitForScanResults(
-        confirmedOutcomes.map(({ confirmResponse }) => confirmResponse.fileId)
+        confirmedOutcomes.map(({ confirmResponse }) => confirmResponse.fileId),
+        uploadEndpoints?.scanStatus
       );
 
       logger.debug('[FileUpload.tsx][uploadFiles] Scan wait phase completed', {
@@ -652,12 +700,22 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       return { uploadedFiles: [], applicationDocuments: [], scanErrors: [] };
     } finally {
       setIsScanning(false);
+      // Also after a failure: files confirmed before the scan wait failed are stored and the parent may list them.
+      onUploadSettled?.();
     }
   };
 
   // Handle file deletion from S3
   const handleDeleteFile = async (fileId: string, s3Key: string) => {
     try {
+      if (fileActions) {
+        await fileActions.delete(fileId);
+        // A timed-out scan may also have left this file in the failed list.
+        setRejectedFiles((prev) => prev.filter((f) => f.id !== fileId));
+        onDeleteFile?.(fileId);
+        onValidationErrorsRef.current?.([]);
+        return;
+      }
       if (!applicationId) {
         const msg = 'Application ID is required to delete files';
         onValidationErrors?.([msg]);
@@ -707,6 +765,12 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
   // Handle deletion of an infected/failed-scan file (same S3+DB delete as a clean file)
   const handleDeleteRejectedFile = async (fileId: string, s3Key: string) => {
     try {
+      if (fileActions) {
+        await fileActions.delete(fileId);
+        setRejectedFiles((prev) => prev.filter((f) => f.id !== fileId));
+        onValidationErrorsRef.current?.([]);
+        return;
+      }
       if (!applicationId) {
         const msg = 'Application ID is required to delete files';
         onValidationErrorsRef.current?.([msg]);
@@ -739,15 +803,24 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
         <div className="govuk-!-margin-bottom-6">
           <h3 className="govuk-visually-hidden">Documents uploaded</h3>
           <ul className="govuk-task-list">
-              {uploadedFiles.map((file: UploadedFile, idx: number) => (
+              {uploadedFiles.map((file: UploadedFile, idx: number) => file.scanResult === 'INFECTED' ? null : (
                 <li key={file.id} className="govuk-task-list__item">
                   <span className="govuk-task-list__name-and-hint">
+                    {/* A public objection document is listed while it is scanned, and cannot be downloaded until the scan finishes. */}
+                    {fileActions && (file.scanStatus === 'PENDING' || file.scanStatus === 'PROCESSING') ? (
+                      <>
+                        <span>{file.filename ? file.filename.split("/").pop() : ""}</span>
+                        <span className="govuk-task-list__hint">Checking for viruses</span>
+                      </>
+                    ) : (
                     <a
                       href="#"
                       className="govuk-link"
                       onClick={async (e) => {
                         e.preventDefault();
-                        if (file.s3Key) {
+                        if (fileActions) {
+                          fileActions.download(file);
+                        } else if (file.s3Key) {
                           try {
                             const documentId = applicationDocuments?.find((doc) => doc.fileId === file.id)?.documentId;
                             await downloadS3FileOnSameTab(file.s3Key, file.id, applicationId, documentId);
@@ -763,15 +836,17 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
                     >
                       {file.filename ? file.filename.split("/").pop() : ""}
                     </a>
+                    )}
                   </span>
                   <span className="govuk-task-list__status">
                     <a
                       href="#"
                       className="govuk-link"
+                      aria-disabled={deleting || undefined}
                       onClick={async (e) => {
                         e.preventDefault();
-                        if (onDeleteFile) {
-                          await handleDeleteFile(file.id, file.s3Key);
+                        if (onDeleteFile || fileActions) {
+                          await oneDeleteAtATime(() => handleDeleteFile(file.id, file.s3Key));
                         } else if (onRemoveFile) {
                           onRemoveFile(idx);
                         }
@@ -802,9 +877,10 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
                     <a
                       href="#"
                       className="govuk-link"
+                      aria-disabled={deleting || undefined}
                       onClick={async (e) => {
                         e.preventDefault();
-                        await handleDeleteRejectedFile(file.id, file.s3Key);
+                        await oneDeleteAtATime(() => handleDeleteRejectedFile(file.id, file.s3Key));
                       }}
                     >
                       Delete<span className="govuk-visually-hidden"> {file.filename ? file.filename.split("/").pop() : "file"}</span>
@@ -903,7 +979,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
             e.preventDefault();
             return;
           }
-          handleDrop(e);
+          void whileBusy(() => handleDrop(e));
         }}
         onDragOver={(e) => {
           if (isScanning) {
@@ -933,7 +1009,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
           ref={fileInputRef}
           id="file-upload-input"
           className="govuk-visually-hidden"
-          onChange={handleFileChange}
+          onChange={(e) => void whileBusy(() => handleFileChange(e))}
           accept=".pdf,.jpg,.jpeg,.png,.msg,.doc,.docx,.xls,.xlsx"
           disabled={isScanning}
         />

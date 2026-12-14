@@ -62,7 +62,8 @@ export const PAYMENT_ERROR_MESSAGES = {
   // Input errors
   TRANSACTION_NUMBER_REQUIRED: 'You must provide the transaction number',
   TRANSACTION_NUMBER_INVALID: 'Transaction number must contain only letters, numbers, and hyphens',
-  
+  FILE_SCAN_IN_PROGRESS: 'File scan is in progress. Wait for the scan to finish before continuing.',
+
   // API errors
   PAYMENT_CREATION_FAILED: 'Failed to initiate payment',
   SUBMISSION_FAILED: 'Failed to submit application',

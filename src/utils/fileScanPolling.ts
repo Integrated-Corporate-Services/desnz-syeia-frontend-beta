@@ -14,14 +14,14 @@ export interface ScanOutcome {
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export async function waitForScanResults(fileIds: string[]): Promise<Map<string, ScanOutcome>> {
+export async function waitForScanResults(fileIds: string[], statusEndpoint?: string): Promise<Map<string, ScanOutcome>> {
   logger.debug('[fileScanPolling.ts][waitForScanResults] STARTs', { fileCount: fileIds.length });
   const outcomes = new Map<string, ScanOutcome>();
   const pending = new Set(fileIds);
 
   for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS && pending.size > 0; attempt++) {
     const pollStartedAt = Date.now();
-    const { statuses } = await getFileScanStatuses(Array.from(pending));
+    const { statuses } = await getFileScanStatuses(Array.from(pending), statusEndpoint);
 
     for (const entry of statuses) {
       if (entry && (entry.scanStatus === 'COMPLETED' || entry.scanStatus === 'FAILED')) {

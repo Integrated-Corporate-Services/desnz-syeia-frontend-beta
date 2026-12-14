@@ -74,6 +74,12 @@
   }
 }
 
+/* Keeps the line breaks typed into an objection or withdrawal reason (as the CPO check-and-submit summary does). */
+.cpo-summary-value--multiline {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /* The shared pagination also prints a short "Next" label for the dashboard on small screens. Centred, as in the design. */
 .cpo-objections .app-pagination-short-label {
   display: none;
