@@ -200,6 +200,28 @@ describe('useCardPaymentReconciliation', () => {
     expect(onSettled).toHaveBeenCalledTimes(1);
   });
 
+  it('does not check a card attempt on a withdrawn request', async () => {
+    const { onSettled, onUnresolved } = render({
+      step: '/result',
+      req: { ...request(attempt('ACTIVE')), status: 'WITHDRAWN' },
+    });
+    await flush(allTries);
+    expect(reconcile).not.toHaveBeenCalled();
+    expect(onSettled).not.toHaveBeenCalled();
+    expect(onUnresolved).not.toHaveBeenCalled();
+  });
+
+  it('stops a check in progress and shows no delayed-payment message once the request is withdrawn', async () => {
+    reconcile.mockResolvedValue(attempt('ACTIVE'));
+    const { rerender, onSettled, onUnresolved } = render({ step: '/result', req: request(attempt('ACTIVE')) });
+    await flush();
+    rerender({ step: '/result', req: { ...request(attempt('ACTIVE')), status: 'WITHDRAWN' } });
+    await flush(allTries);
+    expect(reconcile).toHaveBeenCalledTimes(1);
+    expect(onUnresolved).not.toHaveBeenCalled();
+    expect(onSettled).not.toHaveBeenCalled();
+  });
+
   it('stops checking when the page is closed', async () => {
     reconcile.mockResolvedValue(attempt('ACTIVE'));
     const { unmount, onSettled, onUnresolved } = render({ step: '/result', req: request(attempt('ACTIVE')) });

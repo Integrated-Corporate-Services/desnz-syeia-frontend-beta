@@ -13,6 +13,7 @@ export type AdditionalPaymentStep =
 export type AdditionalPaymentView =
   | 'loading'
   | 'unavailable'
+  | 'withdrawn'
   | 'receipt'
   | 'generating'
   | 'invoice'
@@ -88,6 +89,9 @@ export function getAdditionalPaymentView({
   if (!request) {
     return 'unavailable';
   }
+  if (request.status === 'WITHDRAWN') {
+    return 'withdrawn';
+  }
   if (request.status === 'PAID' || request.status === 'PROCESSING') {
     return 'receipt';
   }
@@ -125,7 +129,8 @@ export function additionalPaymentPageId(
 ): AdditionalPaymentPageId {
   if (view === 'receipt') return ADDITIONAL_PAYMENT_PAGE_IDS.PAYMENT_CONFIRMATION;
   if (view === 'generating') return ADDITIONAL_PAYMENT_PAGE_IDS.PAYMENT_REQUIRED;
-  const shown: AdditionalPaymentStep = view === 'loading' || view === 'unavailable' || view === 'invoice' ? step : view;
+  const shown: AdditionalPaymentStep =
+    view === 'loading' || view === 'unavailable' || view === 'withdrawn' || view === 'invoice' ? step : view;
   const page = STEP_PAGE_IDS[view === 'invoice' ? '' : shown];
   if (page) return page;
   return hasInvoice ? ADDITIONAL_PAYMENT_PAGE_IDS.YOUR_INVOICE : ADDITIONAL_PAYMENT_PAGE_IDS.PAYMENT_REQUIRED;

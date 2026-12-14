@@ -175,6 +175,9 @@ export function useAdditionalPayment() {
         if (!latest) {
           return;
         }
+        if (latest.status === 'WITHDRAWN') {
+          return;
+        }
         if (TERMINAL_REQUEST_STATUSES.includes(latest.status)) {
           setError(ADDITIONAL_PAYMENT_ERRORS.ALREADY_SETTLED);
           return;

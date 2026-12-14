@@ -1,9 +1,10 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import InvoiceGeneratingBanner from '../../Payments/components/InvoiceGeneratingBanner';
 import { CONFIRM_BANK_TRANSFER_FIELD_ID } from '../../Payments/components/BankTransferInstructions';
 import { AdditionalPaymentView } from '../utils/additionalPaymentView';
 import { useAdditionalPayment } from '../hooks/useAdditionalPayment';
-import { ADDITIONAL_PAYMENT_COPY, ADDITIONAL_PAYMENT_TITLES } from '../constants/additionalPayments';
+import { ADDITIONAL_PAYMENT_BUTTONS, ADDITIONAL_PAYMENT_COPY, ADDITIONAL_PAYMENT_TITLES } from '../constants/additionalPayments';
 import AdditionalPaymentInvoice from './AdditionalPaymentInvoice';
 import AdditionalPaymentMethod from './AdditionalPaymentMethod';
 import AdditionalPaymentBankTransfer from './AdditionalPaymentBankTransfer';
@@ -44,6 +45,19 @@ const AdditionalPaymentContent: React.FC<AdditionalPaymentContentProps> = ({
         <>
           <h1 className="govuk-heading-xl">{ADDITIONAL_PAYMENT_TITLES.UNAVAILABLE}</h1>
           <p className="govuk-body">{ADDITIONAL_PAYMENT_COPY.UNAVAILABLE_BODY}</p>
+        </>
+      );
+
+    case 'withdrawn':
+      return (
+        <>
+          <h1 className="govuk-heading-xl">{ADDITIONAL_PAYMENT_TITLES.WITHDRAWN}</h1>
+          <p className="govuk-body">{ADDITIONAL_PAYMENT_COPY.WITHDRAWN_BODY}</p>
+          <div className="govuk-button-group">
+            <Link className="govuk-button" to={summaryPath}>
+              {ADDITIONAL_PAYMENT_BUTTONS.RETURN_TO_APPLICATION_SUMMARY}
+            </Link>
+          </div>
         </>
       );
 
