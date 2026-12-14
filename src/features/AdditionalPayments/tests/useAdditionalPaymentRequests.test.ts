@@ -51,6 +51,16 @@ describe('useAdditionalPaymentRequests', () => {
     expect(listAdditionalPayments).toHaveBeenCalledWith('application-1', ADDITIONAL_PAYMENT_PAGE_IDS.APPLICATION_SUMMARY);
   });
 
+  it('keeps a withdrawn request with the settled requests so its card is still shown', async () => {
+    listAdditionalPayments.mockResolvedValue([request('not-paid', 'NOT_PAID'), request('withdrawn', 'WITHDRAWN')]);
+
+    const { result } = renderHook(() => useAdditionalPaymentRequests('application-1', true));
+
+    await waitFor(() => expect(result.current.settled).toHaveLength(1));
+    expect(result.current.outstanding.map((r) => r.request_id)).toEqual(['not-paid']);
+    expect(result.current.settled.map((r) => r.request_id)).toEqual(['withdrawn']);
+  });
+
   it('treats a 404 as no requests', async () => {
     listAdditionalPayments.mockRejectedValue(new AdditionalPaymentError('Not found', 404));
 

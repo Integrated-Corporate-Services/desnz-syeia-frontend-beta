@@ -10,6 +10,8 @@ import {
 
 const logger = createLogger('useAdditionalPaymentRequests');
 
+const SETTLED_STATUSES: AdditionalPaymentRequest['status'][] = ['PROCESSING', 'PAID', 'WITHDRAWN'];
+
 export interface AdditionalPaymentRequestGroups {
   outstanding: AdditionalPaymentRequest[];
   settled: AdditionalPaymentRequest[];
@@ -18,7 +20,7 @@ export interface AdditionalPaymentRequestGroups {
 export function groupAdditionalPaymentRequests(requests: AdditionalPaymentRequest[]): AdditionalPaymentRequestGroups {
   return {
     outstanding: requests.filter((request) => request.status === 'NOT_PAID'),
-    settled: requests.filter((request) => request.status === 'PROCESSING' || request.status === 'PAID'),
+    settled: requests.filter((request) => SETTLED_STATUSES.includes(request.status)),
   };
 }
 

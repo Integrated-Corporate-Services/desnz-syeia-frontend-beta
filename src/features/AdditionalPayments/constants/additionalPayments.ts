@@ -9,6 +9,7 @@ export const ADDITIONAL_PAYMENT_TITLES = {
   PAYMENT_RECEIVED: 'Payment received',
   PAYMENT_UNSUCCESSFUL: 'The payment was unsuccessful',
   UNAVAILABLE: 'Additional payment unavailable',
+  WITHDRAWN: 'Additional payment request withdrawn',
 } as const;
 
 export const ADDITIONAL_PAYMENT_BUTTONS = {
@@ -42,6 +43,7 @@ export const ADDITIONAL_PAYMENT_COPY = {
   PAYMENT_STATUS_LABEL: 'Payment status',
   INVOICE_LABEL: 'Invoice',
   UNAVAILABLE_BODY: 'There is no additional payment request to show for this application.',
+  WITHDRAWN_BODY: 'This additional payment request has been withdrawn. You do not need to pay it.',
   BREADCRUMB_APPLICATIONS: 'Applications',
   BREADCRUMB_APPLICATION_FALLBACK: 'Application',
 } as const;
@@ -50,12 +52,14 @@ export const ADDITIONAL_PAYMENT_STATUS_LABELS: Record<string, string> = {
   NOT_PAID: 'Not paid',
   PROCESSING: 'Processing additional payment',
   PAID: 'Paid',
+  WITHDRAWN: 'Request withdrawn',
 };
 
 export const ADDITIONAL_PAYMENT_STATUS_TAG_CLASS: Record<string, string> = {
   NOT_PAID: 'govuk-tag govuk-tag--red',
   PROCESSING: 'govuk-tag govuk-tag--blue',
   PAID: 'govuk-tag govuk-tag--green',
+  WITHDRAWN: 'govuk-tag govuk-tag--grey',
 };
 
 export const ADDITIONAL_PAYMENT_ERRORS = {
@@ -67,8 +71,7 @@ export const ADDITIONAL_PAYMENT_ERRORS = {
   CARD_CHECK_DELAYED:
     'We could not confirm your card payment yet. Wait a few minutes, then refresh this page to check again.',
   AMOUNT_UNAVAILABLE: 'The payment amount is not available. Please return to the application summary and try again.',
-  ALREADY_SETTLED: 'This additional payment request has already been settled and can no longer be paid.',
-  ATTEMPT_IN_PROGRESS: "We're checking a previous payment attempt. Please wait a moment and try again.",
+  ALREADY_SETTLED: 'This additional payment request has already been settled and can no longer be paid.',  ATTEMPT_IN_PROGRESS: "We're checking a previous payment attempt. Please wait a moment and try again.",
   BANK_TRANSFER_IN_PROGRESS:
     'You have already chosen to pay by bank transfer. Provide proof of payment to complete this additional payment.',
 } as const;

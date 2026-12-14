@@ -58,7 +58,14 @@ export function useCardPaymentReconciliation({
   }, []);
 
   useEffect(() => {
-    if (!request || !RESULT_STEPS.includes(step) || !isRouteRequest(request, applicationId, requestId)) {
+    if (!request || !isRouteRequest(request, applicationId, requestId)) {
+      return;
+    }
+    if (request.status === 'WITHDRAWN') {
+      startedKeyRef.current = null;
+      return;
+    }
+    if (!RESULT_STEPS.includes(step)) {
       return;
     }
     const attemptId = getReconcilableCardAttempt(request)?.attempt_id;
