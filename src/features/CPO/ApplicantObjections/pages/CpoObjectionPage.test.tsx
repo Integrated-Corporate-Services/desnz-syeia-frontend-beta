@@ -1,6 +1,6 @@
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BreadcrumbProvider, useBreadcrumbContext } from '../../../../context/BreadcrumbContext';
 import CpoObjectionPage from './CpoObjectionPage';
@@ -136,6 +136,26 @@ describe('CpoObjectionPage (SYEIA-3001)', () => {
     await screen.findByRole('heading', { level: 2, name: 'Overview' });
     expect(within(screen.getByRole('navigation', { name: 'Page navigation' })).getByRole('link', { name: 'Back' }))
       .toHaveAttribute('href', '/cpo/app-1/objections');
+  });
+
+  it('drops the last objection when another reference is opened and cannot be loaded', async () => {
+    vi.spyOn(applicantObjectionsService, 'get')
+      .mockResolvedValueOnce(objection())
+      .mockRejectedValueOnce(new ObjectionsLoadError(404));
+    render(
+      <BreadcrumbProvider><MemoryRouter initialEntries={['/cpo/app-1/objections/OBJ-000108']}>
+        <Link to="/cpo/app-1/objections/OBJ-000200">Next objection</Link>
+        <Routes><Route path="/cpo/:applicationId/objections/:objectionReference" element={<CpoObjectionPage />} /></Routes>
+      </MemoryRouter></BreadcrumbProvider>
+    );
+
+    await screen.findByRole('heading', { level: 2, name: 'Overview' });
+    fireEvent.click(screen.getByRole('link', { name: 'Next objection' }));
+
+    expect(await screen.findByText('Objection not found.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Objection OBJ-000200' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Overview' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /ridge-lane-photos.pdf/ })).not.toBeInTheDocument();
   });
 
   it('says when the objection is not found', async () => {

@@ -27,6 +27,8 @@ const CpoObjectionPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
+    // Never show the last objection under another reference while this one loads or if it fails.
+    setObjection(null);
     setError('');
     applicantObjectionsService.get(applicationId, objectionReference)
       .then((result) => { if (active) setObjection(result); })

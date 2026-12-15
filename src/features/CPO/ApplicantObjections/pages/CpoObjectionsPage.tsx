@@ -69,7 +69,9 @@ const CpoObjectionsPage: React.FC = () => {
           ))}
         </ul>
         <div className="govuk-tabs__panel cpo-objections" id="objections-panel" aria-busy={loading}>
-          {data.objections.length === 0 ? <p className="govuk-body">{NO_OBJECTIONS_MESSAGES[tab]}</p> : <>
+          {/* The last response belongs to another tab or page: never show its rows under this one. */}
+          {loading ? <p className="govuk-body" role="status">Loading objections...</p>
+            : data.objections.length === 0 ? <p className="govuk-body">{NO_OBJECTIONS_MESSAGES[tab]}</p> : <>
             <table className="govuk-table">
               <caption className="govuk-table__caption govuk-visually-hidden">
                 {OBJECTIONS_TABS.find((option) => option.value === tab)?.label} objections

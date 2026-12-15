@@ -98,6 +98,25 @@ describe('CpoObjectionsPage', () => {
     expect(listSpy).toHaveBeenLastCalledWith('app-1', 'withdrawn', 2);
   });
 
+  it('keeps the tabs but shows loading, not the last tab\'s rows, while another tab loads', async () => {
+    let resolveLive: (value: ApplicantObjectionList) => void = () => undefined;
+    vi.spyOn(applicantObjectionsService, 'list')
+      .mockResolvedValueOnce(list('withdrawn'))
+      .mockReturnValueOnce(new Promise((resolve) => { resolveLive = resolve; }));
+    renderPage('/cpo/app-1/objections?status=withdrawn');
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Live (15)' }));
+
+    expect(screen.getByRole('link', { name: 'Live (15)' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading objections...');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'OBJ-000001' })).not.toBeInTheDocument();
+
+    resolveLive(list('live'));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(headers()).toEqual(['Reference', 'Contact', 'Objection date']);
+  });
+
   it('has no pagination when everything fits on one page', async () => {
     vi.spyOn(applicantObjectionsService, 'list').mockResolvedValue(list('all', { totalPages: 1 }));
     renderPage();
