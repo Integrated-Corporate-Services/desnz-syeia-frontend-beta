@@ -152,7 +152,7 @@ describe('CpoObjectionPage (SYEIA-3001)', () => {
     await screen.findByRole('heading', { level: 2, name: 'Overview' });
     fireEvent.click(screen.getByRole('link', { name: 'Next objection' }));
 
-    expect(await screen.findByText('Objection not found.')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Objection not found.');
     expect(screen.getByRole('heading', { level: 1, name: 'Objection OBJ-000200' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 2, name: 'Overview' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /ridge-lane-photos.pdf/ })).not.toBeInTheDocument();
@@ -162,6 +162,6 @@ describe('CpoObjectionPage (SYEIA-3001)', () => {
     vi.spyOn(applicantObjectionsService, 'get').mockRejectedValue(new ObjectionsLoadError(404));
     renderPage();
 
-    expect(await screen.findByText('Objection not found.')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Objection not found.');
   });
 });

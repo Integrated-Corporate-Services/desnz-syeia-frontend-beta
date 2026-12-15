@@ -44,7 +44,7 @@ const CpoObjectionPage: React.FC = () => {
     <PageTitle title={heading} />
     <div className="govuk-width-container"><div className="govuk-grid-row"><div className="govuk-grid-column-two-thirds">
       <h1 className="govuk-heading-l">{heading}</h1>
-      {error && <p className="govuk-body">{error}</p>}
+      {error && <p className="govuk-body" role="alert">{error}</p>}
       {!objection && !error && <p className="govuk-body" role="status">Loading the objection...</p>}
       {objection && <>
         <h2 className="govuk-heading-m">Status</h2>

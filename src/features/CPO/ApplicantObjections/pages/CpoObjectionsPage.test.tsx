@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BreadcrumbProvider, useBreadcrumbContext } from '../../../../context/BreadcrumbContext';
@@ -151,7 +151,7 @@ describe('CpoObjectionsPage', () => {
 
     expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Go to next page/ })).not.toBeInTheDocument();
-    expect(document.activeElement).toBe(document.getElementById('objections-panel'));
+    await waitFor(() => expect(document.activeElement).toBe(document.getElementById('objections-panel')));
   });
 
   it('has no pagination when everything fits on one page', async () => {
@@ -178,7 +178,7 @@ describe('CpoObjectionsPage', () => {
     vi.spyOn(applicantObjectionsService, 'list').mockRejectedValue(new ObjectionsLoadError(403));
     renderPage();
 
-    expect(await screen.findByText('You do not have permission to view these objections.')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('You do not have permission to view these objections.');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 });

@@ -72,7 +72,7 @@ const CpoObjectionsPage: React.FC = () => {
     <div className="govuk-width-container"><div className="govuk-grid-row"><div className="govuk-grid-column-full">
       {data && <span className="govuk-caption-l">{data.reference}</span>}
       <h1 className="govuk-heading-l">{HEADING}</h1>
-      {error && <p className="govuk-body">{error}</p>}
+      {error && <p className="govuk-body" role="alert">{error}</p>}
       {!error && data && <div className="govuk-tabs">
         <h2 className="govuk-visually-hidden">Objection status</h2>
         <ul className="govuk-tabs__list">
