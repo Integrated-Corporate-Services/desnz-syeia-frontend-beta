@@ -75,9 +75,7 @@ export interface FileUploadProps {
   showMaxFilesHint?: boolean;
   addedBy?: string;
   consultationId?: string;
-  showDocumentsHeading?: boolean;
-  // Shows the Documents uploaded heading on screen (for example a public objection), not only to screen readers.
-  visibleDocumentsHeading?: boolean;
+  showDocumentsHeading?: boolean | 'visible';
   showTitle?: boolean;
   titleHeadingLevel?: 'h2' | 'h3' | 'h4';
   hasExternalLabel?: boolean;
@@ -122,7 +120,6 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
   addedBy, // eslint-disable-line @typescript-eslint/no-unused-vars
   consultationId,
   showDocumentsHeading = true,
-  visibleDocumentsHeading = false,
   showTitle = true,
   titleHeadingLevel = 'h2',
   hasExternalLabel = false,
@@ -804,7 +801,7 @@ const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(({
       {/* Documents Uploaded Section - Show uploaded files first */}
       {showDocumentsHeading && Array.isArray(uploadedFiles) && uploadedFiles.length > 0 && (
         <div className="govuk-!-margin-bottom-6">
-          {visibleDocumentsHeading
+          {showDocumentsHeading === 'visible'
             ? <TitleHeading className="govuk-heading-s">Documents uploaded</TitleHeading>
             : <h3 className="govuk-visually-hidden">Documents uploaded</h3>}
           <ul className="govuk-task-list">
