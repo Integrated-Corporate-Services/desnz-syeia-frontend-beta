@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import PageTitle from '../../../../components/PageTitle';
 import { CPO_BASE_URL } from '../../../../constants/cpo';
@@ -47,6 +47,20 @@ const CpoObjectionsPage: React.FC = () => {
     return () => { active = false; };
   }, [applicationId, tab, page]);
 
+  // On the first or last page the Previous or Next link that was used is gone, and keyboard focus with it:
+  // once that page has loaded, focus moves to the results instead.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const focusAfterPaging = useRef(false);
+  useEffect(() => {
+    if (loading || !focusAfterPaging.current) return;
+    focusAfterPaging.current = false;
+    if (!document.activeElement || document.activeElement === document.body) panelRef.current?.focus();
+  }, [loading]);
+  const goToPage = (target: number) => {
+    focusAfterPaging.current = true;
+    navigate(listHref(tab, target));
+  };
+
   // The detail page's Back link returns to this tab and page (SYEIA-3001 AC10).
   const from = `${location.pathname}${location.search}`;
   const withdrawnTab = tab === 'withdrawn';
@@ -70,7 +84,7 @@ const CpoObjectionsPage: React.FC = () => {
             </li>
           ))}
         </ul>
-        <div className="govuk-tabs__panel cpo-objections" id="objections-panel" aria-busy={loading}>
+        <div className="govuk-tabs__panel cpo-objections" id="objections-panel" aria-busy={loading} ref={panelRef} tabIndex={-1}>
           {/* The last response belongs to another tab or page: never show its rows under this one. */}
           {loading ? <p className="govuk-body" role="status">Loading objections...</p>
             : data.objections.length === 0 ? <p className="govuk-body">{NO_OBJECTIONS_MESSAGES[tab]}</p> : <>
@@ -108,7 +122,7 @@ const CpoObjectionsPage: React.FC = () => {
             currentPage={loading ? page : data.page}
             totalPages={data.totalPages}
             pageHref={(target) => listHref(tab, target)}
-            onPageChange={(target) => navigate(listHref(tab, target))}
+            onPageChange={goToPage}
           />}
         </div>
       </div>}

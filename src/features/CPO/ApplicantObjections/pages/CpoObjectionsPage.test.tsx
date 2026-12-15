@@ -139,6 +139,21 @@ describe('CpoObjectionsPage', () => {
     expect(await screen.findByRole('table')).toBeInTheDocument();
   });
 
+  it('moves focus to the results when Next to the last page removes the Next link', async () => {
+    vi.spyOn(applicantObjectionsService, 'list')
+      .mockResolvedValueOnce(list('withdrawn', { page: 2 }))
+      .mockResolvedValueOnce(list('withdrawn', { page: 3 }));
+    renderPage('/cpo/app-1/objections?status=withdrawn&page=2');
+
+    const next = await screen.findByRole('link', { name: 'Go to next page, page 3 of 3' });
+    next.focus();
+    fireEvent.click(next);
+
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Go to next page/ })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(document.getElementById('objections-panel'));
+  });
+
   it('has no pagination when everything fits on one page', async () => {
     vi.spyOn(applicantObjectionsService, 'list').mockResolvedValue(list('all', { totalPages: 1 }));
     renderPage();
