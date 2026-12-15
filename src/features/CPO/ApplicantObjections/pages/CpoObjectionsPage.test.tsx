@@ -111,10 +111,32 @@ describe('CpoObjectionsPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading objections...');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'OBJ-000001' })).not.toBeInTheDocument();
+    // The Withdrawn tab's pages do not apply to the Live tab.
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument();
 
     resolveLive(list('live'));
     expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(headers()).toEqual(['Reference', 'Contact', 'Objection date']);
+  });
+
+  it('keeps the pagination, and the focused link, while the next page loads', async () => {
+    let resolvePage2: (value: ApplicantObjectionList) => void = () => undefined;
+    vi.spyOn(applicantObjectionsService, 'list')
+      .mockResolvedValueOnce(list('withdrawn'))
+      .mockReturnValueOnce(new Promise((resolve) => { resolvePage2 = resolve; }));
+    renderPage('/cpo/app-1/objections?status=withdrawn');
+
+    const next = await screen.findByRole('link', { name: 'Go to next page, page 2 of 3' });
+    next.focus();
+    fireEvent.click(next);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading objections...');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Pagination' })).toBeInTheDocument();
+    expect(document.activeElement).toHaveAccessibleName('Go to next page, page 3 of 3');
+
+    resolvePage2(list('withdrawn', { page: 2 }));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
   });
 
   it('has no pagination when everything fits on one page', async () => {

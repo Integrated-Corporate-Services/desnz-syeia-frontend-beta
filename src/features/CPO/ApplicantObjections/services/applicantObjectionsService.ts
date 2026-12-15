@@ -1,4 +1,5 @@
 import { buildBackendUrl } from '../../../../utils/apiConfig';
+import { handleApiError } from '../../../../utils/apiErrorHandler';
 import { OBJECTIONS_MESSAGES } from '../constants/applicantObjectionsContent';
 import type { ApplicantObjection, ApplicantObjectionList, ObjectionsTab } from '../types/applicantObjections';
 
@@ -20,6 +21,8 @@ export class ObjectionsLoadError extends Error {
 const read = async <T>(url: string): Promise<T> => {
   const response = await fetch(url, { credentials: 'include' }).catch(() => null);
   if (!response) throw new ObjectionsLoadError();
+  // A session that has ended cannot be fixed by trying again: sign the user out, as other API calls do.
+  if (response.status === 401) await handleApiError(response);
   if (!response.ok) throw new ObjectionsLoadError(response.status);
   return response.json();
 };

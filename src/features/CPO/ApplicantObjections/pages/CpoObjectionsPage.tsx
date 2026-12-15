@@ -50,6 +50,8 @@ const CpoObjectionsPage: React.FC = () => {
   // The detail page's Back link returns to this tab and page (SYEIA-3001 AC10).
   const from = `${location.pathname}${location.search}`;
   const withdrawnTab = tab === 'withdrawn';
+  // While another page of the same tab loads, the pagination stays, so the link that was used keeps keyboard focus.
+  const showPagination = !!data && data.objections.length > 0 && (!loading || data.tab === tab);
 
   return <>
     <PageTitle title={HEADING} />
@@ -101,13 +103,13 @@ const CpoObjectionsPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
-            <Pagination
-              currentPage={data.page}
-              totalPages={data.totalPages}
-              pageHref={(target) => listHref(tab, target)}
-              onPageChange={(target) => navigate(listHref(tab, target))}
-            />
           </>}
+          {showPagination && <Pagination
+            currentPage={loading ? page : data.page}
+            totalPages={data.totalPages}
+            pageHref={(target) => listHref(tab, target)}
+            onPageChange={(target) => navigate(listHref(tab, target))}
+          />}
         </div>
       </div>}
       {loading && !data && !error && <p className="govuk-body" role="status">Loading objections...</p>}
