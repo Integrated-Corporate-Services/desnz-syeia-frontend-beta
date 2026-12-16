@@ -66,7 +66,7 @@ const CpoObjectionPage: React.FC = () => {
         <h2 className="govuk-heading-m">Objection details</h2>
         <ObjectionSummaryCard title="Contact details" rows={[
           { label: 'Full name', value: objection.fullName },
-          { label: 'Email address', value: objection.email },
+          { label: 'Email address', value: objection.email || NO_VALUE },
           { label: 'Postal address', value: <AddressLines address={objection.address} /> },
           { label: 'Objector type', value: OBJECTOR_TYPE_LABELS[objection.objectorType] },
           ...(organisation ? [{ label: 'Organisation name', value: objection.organisationName || NO_VALUE }] : []),

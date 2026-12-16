@@ -60,6 +60,16 @@ describe('CpoObjectionsPage', () => {
       .toHaveAttribute('href', '/cpo/app-1/application-summary');
   });
 
+  it('shows a dash as the contact of a letter objection recorded without an email', async () => {
+    vi.spyOn(applicantObjectionsService, 'list').mockResolvedValue(list('live', {
+      objections: [{ reference: 'OBJ-000005', contact: null, objectionDate: '2026-12-14T00:00:00.000Z', withdrawalDate: null, status: 'live' }],
+    }));
+    renderPage('/cpo/app-1/objections?status=live');
+
+    const reference = await screen.findByRole('link', { name: 'OBJ-000005' });
+    expect(reference.closest('tr')!.querySelectorAll('td')[1]).toHaveTextContent('-');
+  });
+
   it('shows the Live tab without a Status column (SYEIA-2794 AC1, AC2)', async () => {
     const listSpy = vi.spyOn(applicantObjectionsService, 'list').mockResolvedValue(list('live'));
     renderPage('/cpo/app-1/objections?status=live');

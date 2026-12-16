@@ -73,6 +73,18 @@ describe('CpoObjectionPage (SYEIA-3001)', () => {
     expect(value('Withdrawal details', 'Reason given')).toHaveTextContent('Agreed with the council');
   });
 
+  it.each([
+    ['email', 'Email'],
+    ['letter', 'Letter'],
+  ] as const)('shows an objection a case officer recorded from an %s (AC1)', async (submissionType, label) => {
+    vi.spyOn(applicantObjectionsService, 'get').mockResolvedValue(objection({ submissionType, email: null }));
+    renderPage();
+
+    await screen.findByRole('heading', { level: 2, name: 'Overview' });
+    expect(value('Overview', 'Submission type')).toHaveTextContent(label);
+    expect(value('Contact details', 'Email address')).toHaveTextContent('-');
+  });
+
   it('shows a dash when no withdrawal reason was given (AC4)', async () => {
     vi.spyOn(applicantObjectionsService, 'get').mockResolvedValue(objection({ status: 'withdrawn', withdrawalDate: '2026-10-09T10:00:00.000Z' }));
     renderPage();

@@ -10,6 +10,7 @@ import ObjectionStatusTag from '../components/ObjectionStatusTag';
 import {
   isObjectionsTab,
   NO_OBJECTIONS_MESSAGES,
+  NO_VALUE,
   objectionDateText,
   objectionUrl,
   OBJECTIONS_TABS,
@@ -109,7 +110,7 @@ const CpoObjectionsPage: React.FC = () => {
                         {objection.reference}
                       </Link>
                     </td>
-                    <td className="govuk-table__cell govuk-!-text-break-word">{objection.contact}</td>
+                    <td className="govuk-table__cell govuk-!-text-break-word">{objection.contact || NO_VALUE}</td>
                     <td className="govuk-table__cell">{objectionDateText(objection.objectionDate)}</td>
                     {tab === 'all' && <td className="govuk-table__cell"><ObjectionStatusTag status={objection.status} /></td>}
                     {withdrawnTab && <td className="govuk-table__cell">{objectionDateText(objection.withdrawalDate)}</td>}

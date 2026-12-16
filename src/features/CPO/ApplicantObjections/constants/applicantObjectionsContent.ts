@@ -1,5 +1,5 @@
 import { CPO_BASE_URL } from '../../../../constants/cpo';
-import type { ApplicantObjectionStatus, ObjectionsTab } from '../types/applicantObjections';
+import type { ApplicantObjectionStatus, ObjectionsTab, SubmissionType } from '../types/applicantObjections';
 
 // SYEIA-2791 / SYEIA-2794 / SYEIA-2795: the tabs on the objections list, in order.
 export const OBJECTIONS_TABS: { value: ObjectionsTab; label: string }[] = [
@@ -24,8 +24,12 @@ export const OBJECTION_STATUS_TAGS: Record<ApplicantObjectionStatus, { label: st
   withdrawn: { label: 'Withdrawn', className: 'govuk-tag--green' },
 };
 
-// SYEIA-3001 AC1: objections in this service are made with the online form.
-export const SUBMISSION_TYPE_LABELS = { online: 'Online form' } as const;
+// SYEIA-3001 AC1: how the objection was made. Email and letter objections are recorded by a case officer in Salesforce.
+export const SUBMISSION_TYPE_LABELS: Record<SubmissionType, string> = {
+  online: 'Online form',
+  email: 'Email',
+  letter: 'Letter',
+};
 
 // Shown for a date or answer that has not been given, as in the design.
 export const NO_VALUE = '-';
