@@ -8,7 +8,7 @@ export const ORDER_DOCUMENTS_COPY: Record<UploadStep, { heading: string; descrip
   order: {
     heading: 'Upload the order documents', description: 'The order documents include:',
     uploadTitle: 'Upload an order document', hint: 'Upload them as separate files.', guidanceTitle: 'Order and map requirements',
-    points: ['the digitally certified order', 'all digitally certified order maps'],
+    points: ['the order', 'all order maps'],
   },
   maps: {
     heading: 'Upload the order maps', description: 'The order maps show which land the order affects. They form part of the order, so they must be sealed and dated on the same day.',
