@@ -71,6 +71,7 @@ describe('CPO applicant onboarding pages', () => {
   });
   it('shows additional contacts, the reference and accessible CPO Change links', async () => {
     renderPage(true); await ready();
+    expect(screen.queryByRole('link', { name: 'Back' })).not.toBeInTheDocument();
     expect(screen.getByText('old@example.gov.uk')).toBeInTheDocument();
     expect(screen.getByText('REF')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Change additional contacts' })).toHaveAttribute('href', '/cpo/app/applicant-details#emailAddress');
