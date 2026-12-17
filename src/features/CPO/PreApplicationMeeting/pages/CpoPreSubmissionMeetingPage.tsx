@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import PageTitle from '../../../../components/PageTitle';
 import { CPO_BASE_URL } from '../../../../constants/cpo';
 import { cpoPreSubmissionMeetingService } from '../services/cpoPreSubmissionMeetingService';
@@ -113,7 +113,6 @@ const CpoPreSubmissionMeetingPage: React.FC = () => {
     <>
       <PageTitle title={error ? `Error: ${heading}` : heading} />
       <div className="govuk-width-container">
-        <Link className="govuk-back-link govuk-!-margin-bottom-6" to={`${CPO_BASE_URL}/${applicationId}/task-list`}>Back</Link>
         <div className="govuk-grid-row">
           <div className="govuk-grid-column-two-thirds">
             {error && (

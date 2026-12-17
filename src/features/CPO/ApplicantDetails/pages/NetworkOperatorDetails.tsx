@@ -1,5 +1,5 @@
 import React, { useEffect, useCallback, useState } from "react";
-import { useNavigate, Link, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useApplication } from "../../../../hooks/useApplication";
 import { applicationApiService } from "../../../../services/applicationApiService";
 import { useGetApplicationId } from "../../../../hooks/useGetApplicationId";
@@ -164,7 +164,6 @@ const NetworkOperatorDetails: React.FC = () => {
     <>
       <PageTitle title="Applicant details" />
             <div className="govuk-width-container">
-              <Link className="govuk-back-link govuk-!-margin-bottom-6" to={`${CPO_BASE_URL}/who-is-applying?applicationId=${appId}`}>Back</Link>
               <div className="govuk-grid-row">
           <div className="govuk-grid-column-two-thirds">
             <h1 className="govuk-heading-l">Applicant details</h1>

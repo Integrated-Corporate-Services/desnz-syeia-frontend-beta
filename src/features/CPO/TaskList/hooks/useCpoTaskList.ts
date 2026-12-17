@@ -25,7 +25,8 @@ export const useCpoTaskList = (applicationId: string) => {
   }, [applicationId]);
 
   const progressByTask = useMemo(() => buildProgressByTask(progress), [progress]);
-  const statusOf = (subsection: string): CpoTaskStatus => getTaskStatus(subsection, progressByTask);
+  const statusOf = (subsection: string): CpoTaskStatus =>
+    getTaskStatus(subsection, progressByTask, application?.application_party?.contact_isconfirmed);
 
   return { application, loading, error, statusOf };
 };

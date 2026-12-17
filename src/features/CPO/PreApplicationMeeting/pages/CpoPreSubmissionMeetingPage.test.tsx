@@ -47,6 +47,7 @@ describe('CPO pre-submission meeting', () => {
   it('requires a choice before completing the task', async () => {
     renderPage();
     await waitForForm();
+    expect(screen.queryByRole('link', { name: 'Back' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
     expect(screen.getByRole('alert')).toHaveFocus();
     expect(cpoPreSubmissionMeetingService.save).not.toHaveBeenCalled();
@@ -130,7 +131,7 @@ describe('CPO pre-submission meeting', () => {
   it('reveals and requires a reason only when a meeting is not needed', async () => {
     renderPage(); await waitForForm();
     expect(screen.getByRole('heading', { name: 'Have you had a pre-application meeting?' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/cpo/application-id/task-list');
+    expect(screen.queryByRole('link', { name: 'Back' })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("No, I don’t need this meeting"));
     const reason = screen.getByRole('textbox', { name: "Explain why you don't need this meeting" });
