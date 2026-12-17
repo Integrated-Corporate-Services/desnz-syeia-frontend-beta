@@ -102,6 +102,7 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     fireEvent.change(screen.getByLabelText('Upload documents (optional)'), { target: { files: [file] } });
 
     expect(await screen.findByRole('link', { name: 'ridge-lane-photos.pdf' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Documents uploaded' })).toHaveClass('govuk-heading-s');
     expect(screen.getByRole('link', { name: 'Delete ridge-lane-photos.pdf' })).toBeInTheDocument();
     expect(getPresignedUrls).toHaveBeenCalledWith(
       [{ filename: 'ridge-lane-photos.pdf', contentType: 'application/pdf', size: 4 }], undefined, '/api/cpo/public-objection/journey/documents/presigned-url',
