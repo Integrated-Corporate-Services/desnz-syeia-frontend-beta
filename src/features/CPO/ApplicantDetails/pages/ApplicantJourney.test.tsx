@@ -35,7 +35,7 @@ describe('CPO applicant onboarding pages', () => {
     renderPage(); await ready();
     await waitFor(() => expect(screen.getByRole('combobox')).toHaveTextContent('Alex Smith'));
     expect(screen.getByLabelText("Applicant's reference (optional)")).toHaveValue('REF');
-    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/cpo/who-is-applying?applicationId=app');
+    expect(screen.queryByRole('link', { name: 'Back' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app/network-operator-contact-details'));
     expect(applicationApiService.createApplication).not.toHaveBeenCalled();
