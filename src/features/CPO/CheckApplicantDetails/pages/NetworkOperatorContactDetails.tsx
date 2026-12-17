@@ -88,7 +88,7 @@ return (
         )}
 
         <form onSubmit={event => { event.preventDefault(); if (ready) void handleSubmit(event); }} noValidate>
-          <ContactDetailsSummary contactDetails={contactDetails} additionalContacts={party?.additional_contact || ''} reference={application?.operator_ref} changeUrl={ready ? changeUrl : undefined} />
+          <ContactDetailsSummary contactDetails={contactDetails} additionalContacts={party?.additional_contact || ''} reference={application?.operator_ref} changeUrl={ready && party?.contact_isconfirmed !== true ? changeUrl : undefined} />
 
           <fieldset className="govuk-fieldset" disabled={!ready || saving}>
           <ContactConfirmationRadios
