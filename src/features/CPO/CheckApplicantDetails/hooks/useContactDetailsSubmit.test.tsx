@@ -36,4 +36,14 @@ describe('CPO applicant contact confirmation', () => {
     expect(navigate).not.toHaveBeenCalled();
     expect(progressApiService.updateApplicationProgress).not.toHaveBeenCalled();
   });
+  it.each([[false, 'task-list'], [true, 'check-and-submit']])(
+    'returns to %s confirmation destination %s when coming from review',
+    async (confirmed, destination) => {
+      const reviewWrapper = ({ children }: { children: React.ReactNode }) =>
+        <MemoryRouter initialEntries={['/?from=check-and-submit']}>{children}</MemoryRouter>;
+      const { result } = renderHook(() => useContactDetailsSubmit({ application, appId: 'app', contactIsConfirmed: confirmed, setError }), { wrapper: reviewWrapper });
+      await act(() => result.current.handleSubmit({ preventDefault: vi.fn() } as any));
+      expect(navigate).toHaveBeenCalledWith(`/cpo/app/${destination}`);
+    },
+  );
 });
