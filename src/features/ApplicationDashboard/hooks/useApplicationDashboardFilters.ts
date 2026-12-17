@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import type { Application } from "../../../types/application";
 import type { TabType } from "../constants/filterOptions";
 import { normalizeApplicationType } from "../../../utils/formatters";
@@ -112,6 +112,7 @@ export const useApplicationDashboardFilters = (
           "representation stage",
           "in-abeyance",
           "in abeyance",
+          "inquiry",
         ];
         if (!activeStatuses.includes(statusLower)) return false;
       }
@@ -151,6 +152,7 @@ export const useApplicationDashboardFilters = (
       "representation stage",
       "in-abeyance",
       "in abeyance",
+      "inquiry",
     ];
     const completedStatuses = [
       "completed",
