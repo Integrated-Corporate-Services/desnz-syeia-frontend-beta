@@ -15,7 +15,7 @@ export const RELATED_TYPE_LABELS: Record<RelatedType, string> = {
 export const RELATED_TYPES = ['DCO', 'S37', 'CPO', 'OTHER'] as const;
 
 export const ORDER_COPY: Record<OrderStep, { heading: string; hint?: string }> = {
-  name: { heading: 'Enter the order title', hint: 'Use exactly the same title used in the certified order.' },
+  name: { heading: 'Enter the order title', hint: 'Use exactly the same title used in the order.' },
   purpose: { heading: 'Explain what the order is for', hint: 'Describe the rights you seek and why, similar to the summary on your order.' },
   'special-land': { heading: 'Does the order include common land, open space, or a fuel or field garden allotment?', hint: 'This decides which prescribed form your order must use, and whether you need a certificate under section 19 of the Acquisition of Land Act 1981.' },
   'exchange-land': { heading: 'Are you providing land in exchange?', hint: 'Exchange land is land given in place of the common land, open space or allotment being acquired.' },
