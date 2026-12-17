@@ -51,6 +51,9 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Provide the objection' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Read the guidance on objecting to a CPO (opens in a new tab)' }))
       .toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: 'Read the guidance on objecting to a CPO (opens in a new tab)' }))
+      .toHaveClass('govuk-link--no-visited-state');
+    expect(screen.getByText('Enter the objection')).toHaveClass('govuk-!-margin-bottom-3');
     expect(screen.getByText('You have 3,990 characters remaining')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
