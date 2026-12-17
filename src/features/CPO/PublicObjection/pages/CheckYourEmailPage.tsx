@@ -74,7 +74,7 @@ const CheckYourEmailPage: React.FC = () => {
               </button>
             </p>
             <p className="govuk-body">
-              <Link className="govuk-link" to={OBJECTION_ROUTES.EMAIL}>Change your email address</Link> if it is not correct.
+              <Link className="govuk-link govuk-link--no-visited-state" to={OBJECTION_ROUTES.EMAIL}>Change your email address</Link> if it is not correct.
             </p>
           </Details>
         </>

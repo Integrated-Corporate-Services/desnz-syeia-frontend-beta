@@ -25,7 +25,7 @@ const ObjectionPage: React.FC<ObjectionPageProps> = ({ title, backTo, errors, ch
   return (
     <>
       <PageTitle title={errors.length ? `Error: ${title}` : title} />
-      <Link className="govuk-back-link" to={backTo}>Back</Link>
+      <Link className="govuk-back-link govuk-!-margin-bottom-6" to={backTo}>Back</Link>
       <div className="govuk-grid-row">
         <div className="govuk-grid-column-two-thirds">
           <ErrorSummary ref={summaryRef} errors={errors} />
