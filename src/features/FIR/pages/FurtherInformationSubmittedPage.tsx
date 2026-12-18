@@ -11,7 +11,9 @@ export const FurtherInformationSubmittedPage: React.FC = () => {
   useEffect(() => {
     if (applicationId && requestId) void getFurtherInformationRequest(applicationId, requestId).then(setRequest).catch(() => {});
   }, [applicationId, requestId]);
-  const contactEmail = location.pathname.startsWith('/nwl/') ? FIR_CONTACT_EMAIL.NWL : FIR_CONTACT_EMAIL.S37;
+  const contactEmail = location.pathname.startsWith('/nwl/')
+    ? FIR_CONTACT_EMAIL.NWL
+    : location.pathname.startsWith('/cpo/') ? FIR_CONTACT_EMAIL.CPO : FIR_CONTACT_EMAIL.S37;
   return (
     <div className="govuk-width-container">
       <div className="govuk-panel govuk-panel--confirmation">
