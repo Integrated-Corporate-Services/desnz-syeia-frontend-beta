@@ -22,27 +22,27 @@ function renderCard(data: Record<string, unknown>) {
 describe('ApplicantDetailsSummaryCard address', () => {
   it('shows town or city and county between the address lines and the postcode', () => {
     const row = renderCard({
-      address_line1: 'HERALD WAY',
-      address_line2: 'EAST MIDLANDS AIRPORT',
-      town_city: 'DERBY City',
-      county: 'Derbyshire',
-      postcode: 'DE74 2TU',
+      address_line1: '1 Example Street',
+      address_line2: 'Example Business Park',
+      town_city: 'Exampletown',
+      county: 'Exampleshire',
+      postcode: 'EX1 1AA',
     });
 
     const value = row.querySelector('.govuk-summary-list__value') as HTMLElement;
     expect(addressLines(value)).toEqual([
-      'HERALD WAY',
-      'EAST MIDLANDS AIRPORT',
-      'DERBY City',
-      'Derbyshire',
-      'DE74 2TU',
+      '1 Example Street',
+      'Example Business Park',
+      'Exampletown',
+      'Exampleshire',
+      'EX1 1AA',
     ]);
   });
 
   it('leaves out address parts that are missing', () => {
-    const row = renderCard({ address_line1: 'HERALD WAY', town_city: null, county: '', postcode: 'DE74 2TU' });
+    const row = renderCard({ address_line1: '1 Example Street', town_city: null, county: '', postcode: 'EX1 1AA' });
 
     const value = row.querySelector('.govuk-summary-list__value') as HTMLElement;
-    expect(addressLines(value)).toEqual(['HERALD WAY', 'DE74 2TU']);
+    expect(addressLines(value)).toEqual(['1 Example Street', 'EX1 1AA']);
   });
 });

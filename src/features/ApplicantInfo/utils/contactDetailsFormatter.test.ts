@@ -5,13 +5,13 @@ import { formatContactDetails as formatCpo } from '../../CPO/CheckApplicantDetai
 import type { ApplicationParty } from '../../../types/application';
 
 const party = {
-  organisation_name: 'National Grid Electricity Distribution',
-  contact_person_name: 'Hannah Martin',
-  contact_person_line1: 'HERALD WAY',
-  contact_person_line2: 'EAST MIDLANDS AIRPORT',
-  contact_person_city: 'DERBY City',
-  contact_person_county: 'Derbyshire',
-  contact_person_postcode: 'DE74 2TU',
+  organisation_name: 'Example Network Operator Ltd',
+  contact_person_name: 'Test Contact',
+  contact_person_line1: '1 Example Street',
+  contact_person_line2: 'Example Business Park',
+  contact_person_city: 'Exampletown',
+  contact_person_county: 'Exampleshire',
+  contact_person_postcode: 'EX1 1AA',
 } as ApplicationParty;
 
 describe.each([
@@ -21,11 +21,11 @@ describe.each([
 ])('%s formatContactDetails', (_journey, format) => {
   it('reads the contact person county sent by the backend', () => {
     expect(format(party).address).toEqual({
-      line1: 'HERALD WAY',
-      line2: 'EAST MIDLANDS AIRPORT',
-      city: 'DERBY City',
-      county: 'Derbyshire',
-      postcode: 'DE74 2TU',
+      line1: '1 Example Street',
+      line2: 'Example Business Park',
+      city: 'Exampletown',
+      county: 'Exampleshire',
+      postcode: 'EX1 1AA',
     });
   });
 
