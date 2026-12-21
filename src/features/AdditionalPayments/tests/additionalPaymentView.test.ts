@@ -104,7 +104,7 @@ describe('additional payment attempt routing', () => {
   );
 
   it('shows the receipt once the bank transfer is confirmed', () => {
-    const req = request({ status: 'PROCESSING', latest_attempt: attempt({ method: 'BACS', status: 'ACTIVE' }) });
+    const req = request({ status: 'PROCESSING_ADDITIONAL_PAYMENT', latest_attempt: attempt({ method: 'BACS', status: 'ACTIVE' }) });
     expect(view(req, '/processing')).toBe('receipt');
   });
 
