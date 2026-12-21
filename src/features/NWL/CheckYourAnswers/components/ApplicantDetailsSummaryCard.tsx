@@ -44,7 +44,7 @@ export const ApplicantDetailsSummaryCard: React.FC<Props> = ({ data, application
     // Applicant contact name
     rows.push(createSummaryRow(CONSTANTS.APPLICANT_FIELDS.CONTACT_NAME, data.applicant_contact_name || CONSTANTS.DEFAULTS.EMPTY));
 
-    const addressParts = [data.address_line1, data.address_line2, data.postcode].filter((part) => part && part !== '-');
+    const addressParts = [data.address_line1, data.address_line2, data.town_city, data.county, data.postcode].filter((part) => part && part !== '-');
     if (addressParts.length > 0) {
         rows.push({
             key: { text: CONSTANTS.APPLICANT_FIELDS.ADDRESS },

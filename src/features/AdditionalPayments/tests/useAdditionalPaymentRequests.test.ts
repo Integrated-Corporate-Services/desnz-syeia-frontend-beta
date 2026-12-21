@@ -38,7 +38,7 @@ describe('useAdditionalPaymentRequests', () => {
   it('fetches once and splits not paid from processing and paid requests', async () => {
     listAdditionalPayments.mockResolvedValue([
       request('not-paid', 'NOT_PAID'),
-      request('processing', 'PROCESSING'),
+      request('processing', 'PROCESSING_ADDITIONAL_PAYMENT'),
       request('paid', 'PAID'),
     ]);
 

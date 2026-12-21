@@ -10,7 +10,7 @@ import {
 
 const logger = createLogger('useAdditionalPaymentRequests');
 
-const SETTLED_STATUSES: AdditionalPaymentRequest['status'][] = ['PROCESSING', 'PAID', 'WITHDRAWN'];
+const SETTLED_STATUSES: AdditionalPaymentRequest['status'][] = ['PROCESSING_ADDITIONAL_PAYMENT', 'PAID', 'WITHDRAWN'];
 
 export interface AdditionalPaymentRequestGroups {
   outstanding: AdditionalPaymentRequest[];
