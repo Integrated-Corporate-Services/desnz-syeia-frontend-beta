@@ -27,7 +27,7 @@ const DocumentLinks: React.FC<{ documents: ObjectionJourney['documents'] }> = ({
               <span className="govuk-hint govuk-!-margin-bottom-0">{DOCUMENT_STATUS_TEXT.checking}</span>
             </>
           ) : (
-            <a className="govuk-link" href={publicObjectionService.documentDownloadUrl(document.fileId)} target="_blank" rel="noopener noreferrer">
+            <a className="govuk-link govuk-link--no-visited-state" href={publicObjectionService.documentDownloadUrl(document.fileId)} target="_blank" rel="noopener noreferrer">
               {document.fileName}<span className="govuk-visually-hidden"> (opens in a new tab)</span>
             </a>
           )}
