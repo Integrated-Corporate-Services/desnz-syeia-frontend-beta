@@ -50,14 +50,14 @@ export const ADDITIONAL_PAYMENT_COPY = {
 
 export const ADDITIONAL_PAYMENT_STATUS_LABELS: Record<string, string> = {
   NOT_PAID: 'Not paid',
-  PROCESSING: 'Processing additional payment',
+  PROCESSING_ADDITIONAL_PAYMENT: 'Processing additional payment',
   PAID: 'Paid',
   WITHDRAWN: 'Request withdrawn',
 };
 
 export const ADDITIONAL_PAYMENT_STATUS_TAG_CLASS: Record<string, string> = {
   NOT_PAID: 'govuk-tag govuk-tag--red',
-  PROCESSING: 'govuk-tag govuk-tag--blue',
+  PROCESSING_ADDITIONAL_PAYMENT: 'govuk-tag govuk-tag--blue',
   PAID: 'govuk-tag govuk-tag--green',
   WITHDRAWN: 'govuk-tag govuk-tag--grey',
 };
