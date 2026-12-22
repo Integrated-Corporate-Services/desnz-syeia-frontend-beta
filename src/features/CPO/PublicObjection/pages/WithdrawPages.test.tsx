@@ -155,6 +155,14 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
       expect(within(reasonCard).getByRole('link', { name: 'Change reason for withdrawal' })).toHaveAttribute('href', '/object-to-a-cpo/withdraw');
       expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/object-to-a-cpo/withdraw');
       expect(screen.getByRole('link', { name: 'Read the guidance on objecting to a CPO (opens in a new tab)' })).toHaveAttribute('target', '_blank');
+      // SYEIA-3143 / SYEIA-3144: the guidance from the user story, and links that stay blue once visited.
+      expect(screen.getByRole('link', { name: 'Read the guidance on objecting to a CPO (opens in a new tab)' }))
+        .toHaveAttribute('href', 'https://www.gov.uk/guidance/compulsory-purchase-and-compensation-guide-1-procedure#objecting-to-a-cpo');
+      expect(screen.getByRole('link', { name: 'Read the guidance on objecting to a CPO (opens in a new tab)' })).toHaveClass('govuk-link--no-visited-state');
+      expect(within(reasonCard).getByRole('link', { name: 'Change reason for withdrawal' })).toHaveClass('govuk-link--no-visited-state');
+      // SYEIA-3143: cards without Change links give the answers the full width.
+      const orderCard = screen.getByRole('heading', { level: 2, name: 'Compulsory purchase order' }).closest('.govuk-summary-card') as HTMLElement;
+      expect(orderCard.querySelector('.govuk-summary-list__row--no-actions')).toBeNull();
     });
 
     it('says when no reason was given', async () => {
@@ -282,6 +290,9 @@ describe('Withdraw pages (SYEIA-2943 / SYEIA-2946 / SYEIA-2958 / SYEIA-2959)', (
       expect(screen.getByText('We will tell Northtown Power Networks Ltd that you have withdrawn this objection.')).toBeInTheDocument();
       expect(screen.getByText('This objection stays on record, but will not be considered when the decision on the CPO is made.')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Submit or withdraw another objection to a CPO' })).toHaveAttribute('href', '/object-to-a-cpo');
+      // SYEIA-3143: space under the panel and a link that stays blue once visited.
+      expect(screen.getByRole('heading', { level: 1, name: 'Objection withdrawn' }).parentElement).toHaveClass('govuk-!-margin-bottom-6');
+      expect(screen.getByRole('link', { name: 'Submit or withdraw another objection to a CPO' })).toHaveClass('govuk-link--no-visited-state');
     });
 
     it('lists several withdrawn objections (SYEIA-2960)', async () => {

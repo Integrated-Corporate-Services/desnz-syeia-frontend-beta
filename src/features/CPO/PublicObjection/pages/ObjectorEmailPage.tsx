@@ -57,7 +57,7 @@ const ObjectorEmailPage: React.FC = () => {
               </summary>
               <div className="govuk-details__text">
                 If you do not have access to the email address used to submit the objection, you can email{' '}
-                <a className="govuk-link" href={`mailto:${OBJECTION_CONTACT_EMAIL}`}>{OBJECTION_CONTACT_EMAIL}</a> for assistance.
+                <a className="govuk-link govuk-link--no-visited-state" href={`mailto:${OBJECTION_CONTACT_EMAIL}`}>{OBJECTION_CONTACT_EMAIL}</a> for assistance.
               </div>
             </details>
           )}
