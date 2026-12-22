@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -24,13 +26,38 @@ const securityHeadersPlugin = () => ({
     },
 });
 
+// GOV.UK Frontend CSS loads GDS Transport from /assets/fonts, which Vite does not copy from node_modules.
+// Serve the package's own font files in dev and add them to the build, so none are committed.
+const govukFontsPlugin = () => {
+    const fontsDir = path.resolve('node_modules/govuk-frontend/dist/govuk/assets/fonts');
+    const fonts = readdirSync(fontsDir);
+    return {
+        name: 'govuk-fonts',
+        configureServer(server) {
+            server.middlewares.use('/assets/fonts', (req, res, next) => {
+                const font = fonts.find((name) => name === req.url.slice(1).split('?')[0]);
+                if (!font) return next();
+                res.setHeader('Content-Type', `font/${path.extname(font).slice(1)}`);
+                res.end(readFileSync(path.join(fontsDir, font)));
+            });
+        },
+        generateBundle() {
+            fonts.forEach((font) => this.emitFile({
+                type: 'asset',
+                fileName: `assets/fonts/${font}`,
+                source: readFileSync(path.join(fontsDir, font)),
+            }));
+        },
+    };
+};
+
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), '');
     const isProduction = mode === 'production';
     
     return {
         base: env.VITE_ROUTER_BASENAME || '/',
-        plugins: [react(), securityHeadersPlugin()],
+        plugins: [react(), securityHeadersPlugin(), govukFontsPlugin()],
         
         define: {
             ...(isProduction && {
