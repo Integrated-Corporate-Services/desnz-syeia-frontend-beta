@@ -32,6 +32,7 @@ describe('ObjectionSubmittedPage', () => {
     expect(screen.getByText('You can withdraw this objection at any time before a decision on the CPO is made.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Submit or withdraw another objection to a CPO' }))
       .toHaveAttribute('href', '/object-to-a-cpo');
+    expect(screen.getByRole('link', { name: 'Submit or withdraw another objection to a CPO' })).toHaveClass('govuk-link--no-visited-state');
   });
 
   it('shows a table of references for several objectors (SYEIA-2934)', async () => {

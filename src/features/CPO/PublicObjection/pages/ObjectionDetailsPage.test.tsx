@@ -53,6 +53,8 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
       .toHaveAttribute('target', '_blank');
     expect(screen.getByRole('link', { name: 'Read the guidance on objecting to a CPO (opens in a new tab)' }))
       .toHaveClass('govuk-link--no-visited-state');
+    expect(screen.getByRole('link', { name: 'Read the guidance on objecting to a CPO (opens in a new tab)' }))
+      .toHaveAttribute('href', 'https://www.gov.uk/guidance/compulsory-purchase-and-compensation-guide-1-procedure#objecting-to-a-cpo');
     expect(screen.getByText('Enter the objection')).toHaveClass('govuk-!-margin-bottom-3');
     expect(screen.getByText('You have 3,990 characters remaining')).toBeInTheDocument();
 

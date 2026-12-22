@@ -5,7 +5,7 @@ import CpoOrderSummaryCard from '../components/CpoOrderSummaryCard';
 import WithdrawableObjectionSummaryCard from '../components/WithdrawableObjectionSummaryCard';
 import WithdrawalReasonSummaryCard from '../components/WithdrawalReasonSummaryCard';
 import { OBJECTION_ROUTES } from '../constants/objectionRoutes';
-import { OBJECTION_FIELD_IDS, OBJECTION_GUIDANCE_URL } from '../constants/objectionContent';
+import { OBJECTION_FIELD_IDS, OBJECTION_PROCEDURE_GUIDANCE_URL } from '../constants/objectionContent';
 import { useWithdrawableObjections } from '../hooks/useWithdrawableObjections';
 import { publicObjectionService } from '../services/publicObjectionService';
 
@@ -97,7 +97,7 @@ const WithdrawConfirmPage: React.FC = () => {
       <WithdrawalReasonSummaryCard reason={reason} />
       <form onSubmit={submit} noValidate>
         <p className="govuk-body">
-          <a className="govuk-link" href={OBJECTION_GUIDANCE_URL} target="_blank" rel="noreferrer noopener">
+          <a className="govuk-link govuk-link--no-visited-state" href={OBJECTION_PROCEDURE_GUIDANCE_URL} target="_blank" rel="noreferrer noopener">
             Read the guidance on objecting to a CPO (opens in a new tab)
           </a>{' '}
           to learn more about the process.
