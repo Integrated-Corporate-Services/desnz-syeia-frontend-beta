@@ -64,10 +64,12 @@ describe('CPO order details journey', () => {
     expect(cpoOrderDetailsService.save).toHaveBeenCalledWith('application-id', 'name', { orderName: 'North Ridge CPO' }, false);
   });
 
-  it('does not show Save for later on the order title step', async () => {
+  it('saves an incomplete order title as a draft and exits to the dashboard', async () => {
     renderStep();
     await ready();
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/application-dashboard'));
+    expect(cpoOrderDetailsService.save).toHaveBeenCalledWith('application-id', 'name', { orderName: '' }, true);
   });
 
   it('restores a saved purpose and rejects more than 4000 characters', async () => {
@@ -159,10 +161,10 @@ describe('CPO order details journey', () => {
     await waitFor(() => expect(stored.relatedApplications[0].relationship).toBe('Depends on this order'));
   });
 
-  it('does not show Save for later on the add related application step', async () => {
+  it('shows Save for later on the add related application step', async () => {
     renderStep('add-related-application');
     await ready();
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save for later' })).toBeEnabled();
   });
 
   it('shows only Change actions for related applications', async () => {
@@ -270,6 +272,8 @@ describe('CPO order details journey', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Unable to load'));
     expect(screen.getByRole('alert')).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Save and continue' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
+    expect(cpoOrderDetailsService.save).not.toHaveBeenCalled();
   });
 
   it('saves the purpose and proceeds directly to order review', async () => {
@@ -280,9 +284,9 @@ describe('CPO order details journey', () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/order-details/check'));
   });
 
-  it('does not show Save for later on the order review step', async () => {
+  it('shows Save for later on the order review step', async () => {
     renderStep('check'); await ready();
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save for later' })).toBeEnabled();
   });
 
   it('returns a completed common-land answer to the document journey', async () => {

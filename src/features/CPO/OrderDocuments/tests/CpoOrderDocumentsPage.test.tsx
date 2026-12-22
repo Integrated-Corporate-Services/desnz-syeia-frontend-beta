@@ -108,11 +108,13 @@ describe('CPO order documents journey', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('contains a virus'));
     expect(navigateMock).not.toHaveBeenCalled();
   });
-  it('does not show Save for later', async () => {
+  it('saves without required documents as a draft and exits to the dashboard', async () => {
     stored.documents = [];
     renderStep();
     await ready();
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/application-dashboard'));
+    expect(cpoOrderDocumentsService.save).toHaveBeenCalledWith('application-id', 'order', true, null);
   });
   it('returns a changed document group directly to review', async () => {
     renderStep('maps', '?from=check');
@@ -171,6 +173,8 @@ describe('CPO order documents journey', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Unable to load'));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
     expect(screen.getByRole('button', { name: 'Save and continue' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
+    expect(cpoOrderDocumentsService.save).not.toHaveBeenCalled();
   });
   it('matches the reference guidance and Back navigation', async () => {
     renderStep(); await ready();
