@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cpoOrderDetailsService } from './cpoOrderDetailsService';
+import type { OrderDetails } from '../types/orderDetails';
 
 vi.mock('../../../../utils/apiConfig', () => ({ buildBackendUrl: (path: string) => path }));
 vi.mock('../../../../utils/csrf', () => ({
@@ -51,7 +52,7 @@ describe('cpoOrderDetailsService', () => {
     expect(init).toMatchObject({ method: 'PATCH', credentials: 'include' });
     expect(init.headers).toMatchObject({ 'Content-Type': 'application/json', 'X-CSRF-Token': 'test-token' });
     expect(JSON.parse(init.body)).toEqual({
-      expected_content_version: 7, expected_row_version: 2, page_id: 'order-name', data: { order_name: 'New title' },
+      expected_content_version: 7, expected_row_version: 2, page_id: 'order-name', saveForLater: false, data: { order_name: 'New title' },
     });
     expect(result.details.orderName).toBe('New title');
   });
@@ -69,7 +70,7 @@ describe('cpoOrderDetailsService', () => {
     await cpoOrderDetailsService.save(id, 'purpose', { purpose: 'Acquire land' }, false);
 
     expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({
-      expected_content_version: 8, expected_row_version: 3, page_id: 'purpose', data: { purpose: 'Acquire land' },
+      expected_content_version: 8, expected_row_version: 3, page_id: 'purpose', saveForLater: false, data: { purpose: 'Acquire land' },
     });
   });
 
@@ -95,23 +96,42 @@ describe('cpoOrderDetailsService', () => {
     await cpoOrderDetailsService.save(id, 'name', {}, true);
 
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).data).toEqual({ order_name: '' });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).saveForLater).toBe(true);
   });
 
-  it.each(['special-land', 'exchange-land', 'related-applications', 'check'])(
-    'does not call the backend for the on-screen step %s',
-    async (step) => {
-      const fetchMock = vi.fn().mockResolvedValue(json(apiResponse()));
+  it.each<[string, Partial<OrderDetails>, Record<string, unknown>]>([
+    ['special-land', { includesSpecialLand: true }, { includes_special_land: true }],
+    ['exchange-land', { exchangeLand: false }, { exchange_land: false }],
+    ['related-applications', { hasRelatedApplications: null }, { has_related_applications: null }],
+    ['related-applications-list', { relatedApplications: [] }, { related_applications: [] }],
+    ['check', {}, {}],
+  ])(
+    'persists the legacy/review step %s rather than returning an in-memory result',
+    async (step, changes, data) => {
+      const fetchMock = vi.fn().mockImplementation(async () => json(apiResponse()));
       vi.stubGlobal('fetch', fetchMock);
       const id = newApp();
       await cpoOrderDetailsService.get(id);
       fetchMock.mockClear();
 
-      const result = await cpoOrderDetailsService.save(id, step, { includesSpecialLand: true }, false);
+      await cpoOrderDetailsService.save(id, step, { ...changes }, true);
 
-      expect(fetchMock).not.toHaveBeenCalled();
-      expect(result.details).toMatchObject({ orderName: 'North Ridge CPO', includesSpecialLand: true });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+        expected_content_version: 7, expected_row_version: 2, page_id: step, saveForLater: true, data,
+      });
     }
   );
+
+  it('restores persisted legacy answers and incomplete related applications', async () => {
+    const related = { id: 'draft-id', type: '', otherType: '', reference: 'EN010145', siteAddress: '', relationship: '' };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(apiResponse({
+      includes_special_land: false, exchange_land: null, has_related_applications: true, related_applications: [related],
+    }))));
+    expect((await cpoOrderDetailsService.get(newApp())).details).toMatchObject({
+      includesSpecialLand: false, exchangeLand: null, hasRelatedApplications: true, relatedApplications: [related],
+    });
+  });
 
   it.each([
     [401, 'session has expired'],

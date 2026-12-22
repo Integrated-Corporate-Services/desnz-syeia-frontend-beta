@@ -88,8 +88,8 @@ const CpoProjectOverviewPage: React.FC = () => {
       await cpoProjectOverviewService.save(applicationId, {
         projectName: details.projectName.trim(),
         projectSummary: details.projectSummary.trim(),
-      });
-      navigate(exitUrl);
+      }, saveForLater);
+      navigate(saveForLater ? `${CPO_BASE_URL}/${applicationId}/task-list` : exitUrl);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to save the project overview. Try again.';
       const fieldId = /summary/i.test(message) ? 'projectSummary' : /name/i.test(message) ? 'projectName' : 'project-overview-heading';

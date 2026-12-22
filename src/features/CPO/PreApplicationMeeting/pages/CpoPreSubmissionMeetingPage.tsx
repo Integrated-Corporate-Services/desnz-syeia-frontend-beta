@@ -98,7 +98,7 @@ const CpoPreSubmissionMeetingPage: React.FC = () => {
         answer, reason: answer === 'No, I don’t need this meeting' ? reason.trim() : '',
       }, complete);
       navigate(!complete
-        ? '/application-dashboard'
+        ? `${CPO_BASE_URL}/${applicationId}/task-list`
         : `${CPO_BASE_URL}/${applicationId}/pre-submission-meeting/confirmation`);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Unable to save your answer. Try again.');

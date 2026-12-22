@@ -98,7 +98,7 @@ const CpoOrderDocumentsOrderPage: React.FC = () => {
       }
       const result = await cpoOrderDocumentsService.save(applicationId, step, saveForLater, step === 'check' ? !saveForLater : null);
       setData((current) => result);
-      if (saveForLater) { navigate('/application-dashboard'); return; }
+      if (saveForLater) { navigate(`/cpo/${applicationId}/task-list`); return; }
       const next = fromCheck ? 'check' : DOCUMENT_STEPS[DOCUMENT_STEPS.indexOf(step) + 1];
       navigate(step === 'check' ? `${CPO_BASE_URL}/${applicationId}/${fromApplicationReview ? 'check-and-submit' : 'task-list'}` : `${base}/${next}${fromApplicationReview ? '?from=check-and-submit' : ''}`);
     } catch (failure) {

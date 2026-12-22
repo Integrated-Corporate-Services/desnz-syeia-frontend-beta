@@ -161,7 +161,7 @@ const CpoOrderDetailsPage: React.FC<Props> = ({ fixedStep }) => {
       }
       const result = await cpoOrderDetailsService.save(applicationId, savedStep, changes, saveForLater);
       setDetails({ ...EMPTY_ORDER_DETAILS, ...result.details });
-      if (saveForLater) { navigate('/application-dashboard'); return; }
+      if (saveForLater) { navigate(`/cpo/${applicationId}/task-list`); return; }
       if (fromOrderDocuments && ['special-land', 'exchange-land'].includes(step)) {
         navigate(step === 'special-land' && result.details.includesSpecialLand === true && result.details.exchangeLand === null
           ? `${base}/exchange-land?${searchParams.toString()}` : documentsUrl);

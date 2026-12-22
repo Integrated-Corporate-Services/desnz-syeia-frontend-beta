@@ -117,7 +117,7 @@ const CpoNoticeNewspapersPage: React.FC = () => {
       if (step === 'site' || step === 'people') nextAnswer.evidence = nextAnswer.evidence?.map(entry => ({ ...entry, date: entry.date || nextAnswer.completionDate || '' }));
       const result = await cpoNoticesService.save(applicationId, step, nextAnswer, saveForLater);
       setData({ ...result }); setAnswer(nextAnswer);
-      if (saveForLater) { navigate('/application-dashboard'); return; }
+      if (saveForLater) { navigate(`/cpo/${applicationId}/task-list`); return; }
       if (step === 'check') navigate(`${CPO_BASE_URL}/${applicationId}/${fromApplicationReview ? 'check-and-submit' : 'task-list'}`);
       else navigate(`${base}/${searchParams.get('from') === 'check' || fromApplicationReview ? 'check' : step === 'website' ? 'site' : NOTICE_STEPS[NOTICE_STEPS.indexOf(step) + 1]}${fromApplicationReview ? '?from=check-and-submit' : ''}`);
     } catch (failure) { const message = failure instanceof Error ? failure.message : 'Unable to save your publicity record. Try again.'; setErrors([{ id: noticeErrorField(step, message, !!category), message }]); }

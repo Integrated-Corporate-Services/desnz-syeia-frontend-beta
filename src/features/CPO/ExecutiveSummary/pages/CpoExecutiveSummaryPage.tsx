@@ -70,7 +70,7 @@ const CpoExecutiveSummaryPage: React.FC = () => {
       }
       const result = await cpoExecutiveSummaryService.save(applicationId, saveForLater);
       setDocuments(result.documents);
-      navigate(saveForLater ? '/application-dashboard' : exitUrl);
+      navigate(saveForLater ? `/cpo/${applicationId}/task-list` : exitUrl);
     } catch (error) {
       setErrors(toUploadErrors([error instanceof Error ? error.message : 'Unable to save the executive summary. Try again.']));
     } finally { setSaving(false); }

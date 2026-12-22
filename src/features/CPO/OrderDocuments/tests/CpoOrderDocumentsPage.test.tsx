@@ -108,11 +108,13 @@ describe('CPO order documents journey', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('contains a virus'));
     expect(navigateMock).not.toHaveBeenCalled();
   });
-  it('does not show Save for later', async () => {
+  it.each(['order', 'reasons', 'additional', 'check'])('saves %s for later without required documents and returns to the task list', async (step) => {
     stored.documents = [];
-    renderStep();
+    renderStep(step, '?from=check-and-submit');
     await ready();
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/task-list'));
+    expect(cpoOrderDocumentsService.save).toHaveBeenCalledWith('application-id', step, true, step === 'check' ? false : null);
   });
   it('returns a changed document group directly to review', async () => {
     renderStep('maps', '?from=check');
