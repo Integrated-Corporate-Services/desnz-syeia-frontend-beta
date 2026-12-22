@@ -67,3 +67,24 @@ describe('dashboard assignment visibility', () => {
     expect(result.current.filteredApplications).toEqual([]);
   });
 });
+
+describe('Inquiry status', () => {
+  it.each(['INQUIRY', 'Inquiry', 'inquiry'])(
+    'shows %s in the Submitted tab and its count only',
+    (status) => {
+      const inquiry = application({ type: 'CPO', status });
+      const { result } = renderHook(() =>
+        useApplicationDashboardFilters([inquiry], currentUserId, 'APPLICANT_TEAM_COORDINATOR'),
+      );
+
+      expect(result.current.tabCounts).toEqual({ draft: 0, active: 1, completed: 0, archived: 0 });
+      expect(result.current.filteredApplications).toEqual([]);
+      act(() => result.current.setActiveTab('active'));
+      expect(result.current.filteredApplications).toEqual([inquiry]);
+      act(() => result.current.setActiveTab('completed'));
+      expect(result.current.filteredApplications).toEqual([]);
+      act(() => result.current.setActiveTab('archived'));
+      expect(result.current.filteredApplications).toEqual([]);
+    },
+  );
+});

@@ -4,7 +4,7 @@ export interface Address {
   line1?: string;
   line2?: string;
   city?: string;
-  country?: string;
+  county?: string;
   postcode?: string;
 }
 
@@ -29,7 +29,7 @@ export function formatContactDetails(party?: ApplicationParty): ContactDetails {
       line1: party?.contact_person_line1,
       line2: party?.contact_person_line2,
       city: party?.contact_person_city,
-      country: party?.contact_person_country,
+      county: party?.contact_person_county,
       postcode: party?.contact_person_postcode,
     },
     email: party?.contact_person_email || "",

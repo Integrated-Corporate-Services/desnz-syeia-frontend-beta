@@ -8,7 +8,7 @@ import {
   OBJECTION_DETAILS_MAX_LENGTH,
   OBJECTION_DOCUMENTS_CATEGORY,
   OBJECTION_DOCUMENTS_LABEL,
-  OBJECTION_GUIDANCE_URL,
+  OBJECTION_PROCEDURE_GUIDANCE_URL,
   OBJECTION_MAX_DOCUMENTS,
   OBJECTION_MESSAGES,
 } from '../constants/objectionContent';
@@ -119,14 +119,14 @@ const ObjectionDetailsPage: React.FC = () => {
             Provide as much detail as possible. You can upload one or more documents if you don’t have enough space in the text box.
           </p>
           <p className="govuk-body">
-            <a className="govuk-link" href={OBJECTION_GUIDANCE_URL} target="_blank" rel="noreferrer noopener">
+            <a className="govuk-link govuk-link--no-visited-state" href={OBJECTION_PROCEDURE_GUIDANCE_URL} target="_blank" rel="noreferrer noopener">
               Read the guidance on objecting to a CPO (opens in a new tab)
             </a>{' '}
             to learn more about the process.
           </p>
           <form onSubmit={submit} noValidate>
             <div className={`govuk-form-group govuk-character-count${detailsError ? ' govuk-form-group--error' : ''}`}>
-              <label className="govuk-label govuk-label--s" htmlFor="objection-details">Enter the objection</label>
+              <label className="govuk-label govuk-label--s govuk-!-margin-bottom-3" htmlFor="objection-details">Enter the objection</label>
               <div className="govuk-hint" id="objection-details-hint">
                 Enter a summary of the objection if you are uploading the full objection in a document
               </div>

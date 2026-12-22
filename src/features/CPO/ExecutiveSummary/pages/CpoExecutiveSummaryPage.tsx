@@ -45,7 +45,7 @@ const CpoExecutiveSummaryPage: React.FC = () => {
       const url = window.URL.createObjectURL(await cpoExecutiveSummaryService.downloadTemplate(applicationId));
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Executive_summary_template.docx';
+      a.download = 'Executive Summary 2026.docx';
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);

@@ -5,7 +5,7 @@ import type { ApplicationDocument, UploadedFile } from '../../../types/fileUploa
 
 const logger = createLogger('additionalPaymentsService');
 
-export type AdditionalPaymentStatus = 'NOT_PAID' | 'PROCESSING' | 'PAID' | 'WITHDRAWN';
+export type AdditionalPaymentStatus = 'NOT_PAID' | 'PROCESSING_ADDITIONAL_PAYMENT' | 'PAID' | 'WITHDRAWN';
 export type AdditionalPaymentAttemptStatus = 'INITIATING' | 'ACTIVE' | 'UNKNOWN' | 'SUCCEEDED' | 'FAILED';
 export type AdditionalPaymentMethod = 'CARD' | 'BACS';
 

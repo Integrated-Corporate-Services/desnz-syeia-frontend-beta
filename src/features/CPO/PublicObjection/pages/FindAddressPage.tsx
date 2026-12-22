@@ -47,13 +47,13 @@ const FindAddressPage: React.FC = () => {
           {status === 'none' && (
             <div className="govuk-inset-text" role="status">
               We could not find any addresses for {journey.addressSearch.postcode}. Check the postcode or{' '}
-              <Link className="govuk-link" to={withChange(OBJECTION_ROUTES.MANUAL_ADDRESS)}>enter the address manually</Link>.
+              <Link className="govuk-link govuk-link--no-visited-state" to={withChange(OBJECTION_ROUTES.MANUAL_ADDRESS)}>enter the address manually</Link>.
             </div>
           )}
           {status === 'unavailable' && (
             <div className="govuk-inset-text" role="status">
               Sorry, we cannot find addresses at the moment.{' '}
-              <Link className="govuk-link" to={withChange(OBJECTION_ROUTES.MANUAL_ADDRESS)}>Enter the address manually</Link>.
+              <Link className="govuk-link govuk-link--no-visited-state" to={withChange(OBJECTION_ROUTES.MANUAL_ADDRESS)}>Enter the address manually</Link>.
             </div>
           )}
           <form onSubmit={submit} noValidate>
@@ -78,7 +78,7 @@ const FindAddressPage: React.FC = () => {
               error={errorFor('property')}
             />
             <p className="govuk-body">
-              <Link className="govuk-link" to={withChange(OBJECTION_ROUTES.MANUAL_ADDRESS)}>Enter the address manually</Link>
+              <Link className="govuk-link govuk-link--no-visited-state" to={withChange(OBJECTION_ROUTES.MANUAL_ADDRESS)}>Enter the address manually</Link>
             </p>
             <button className="govuk-button" type="submit" disabled={saving}>Continue</button>
           </form>

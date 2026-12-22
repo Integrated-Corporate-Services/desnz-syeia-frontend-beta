@@ -54,7 +54,7 @@ const ObjectionStartPage: React.FC = () => (
           We will share your objection with the company that made the order, including your personal details and the names of all objectors.
         </p>
         <p className="govuk-body">
-          <a className="govuk-link" href={OBJECTION_GUIDANCE_URL} target="_blank" rel="noreferrer noopener">
+          <a className="govuk-link govuk-link--no-visited-state" href={OBJECTION_GUIDANCE_URL} target="_blank" rel="noreferrer noopener">
             Read more about the compulsory purchase process (opens in a new tab)
           </a>
         </p>

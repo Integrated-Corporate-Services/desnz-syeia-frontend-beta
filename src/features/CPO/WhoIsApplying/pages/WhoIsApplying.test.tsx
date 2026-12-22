@@ -41,6 +41,7 @@ describe('CPO Who is applying', () => {
 
   it('creates a CPO draft, saves the organisation and opens applicant details', async () => {
     renderPage();
+    expect(screen.queryByRole('link', { name: 'Back' })).not.toBeInTheDocument();
     await selectOrganisation();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app-id/applicant-details'));

@@ -59,6 +59,14 @@ describe('CheckAnswersPage (SYEIA-2933 / SYEIA-2939)', () => {
     expect(within(objection).getByText('objection.pdf')).toBeInTheDocument();
     expect(within(objection).getByRole('link', { name: 'Change the objection' })).toHaveAttribute('href', '/object-to-a-cpo/your-objection?change=true');
 
+    // SYEIA-3139 / SYEIA-3145: Change links stay blue once visited.
+    expect(within(objection).getByRole('link', { name: 'Change the objection' })).toHaveClass('govuk-link--no-visited-state');
+    expect(within(details).getByRole('link', { name: 'Change full name' })).toHaveClass('govuk-link--no-visited-state');
+    // SYEIA-3145: the order title card has no Change links, so it has no empty actions column; Your details keeps one
+    // for the email row, which has no Change link while other rows do.
+    expect(card('Compulsory purchase order').querySelector('.govuk-summary-list__row--no-actions')).toBeNull();
+    expect(within(details).getByText('Email address').closest('.govuk-summary-list__row')).toHaveClass('govuk-summary-list__row--no-actions');
+
     expect(screen.queryByRole('heading', { name: 'Objector names' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/object-to-a-cpo/your-objection');
   });

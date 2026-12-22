@@ -15,7 +15,15 @@ export const areAllOtherTasksCompleted = (progressByTask: Map<string, string>): 
     .filter((task) => task.subsection !== CPO_SUBSECTIONS.CHECK_AND_SUBMIT)
     .every((task) => progressByTask.get(task.subsection)?.toLowerCase() === 'completed');
 
-export const getTaskStatus = (subsection: string, progressByTask: Map<string, string>): CpoTaskStatus => {
+export const getTaskStatus = (
+  subsection: string,
+  progressByTask: Map<string, string>,
+  contactIsConfirmed?: boolean | null,
+): CpoTaskStatus => {
+  if (contactIsConfirmed === false) {
+    if (subsection === CPO_SUBSECTIONS.CHECK_APPLICANT_CONTACT_DETAILS) return 'Not completed';
+    if (subsection !== CPO_SUBSECTIONS.APPLICANT_DETAILS) return 'Cannot start yet';
+  }
   if (subsection === CPO_SUBSECTIONS.CHECK_AND_SUBMIT && !areAllOtherTasksCompleted(progressByTask)) {
     return 'Cannot start yet';
   }

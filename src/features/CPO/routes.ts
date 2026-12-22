@@ -13,6 +13,7 @@ import { CpoOrderDocumentsPage } from './OrderDocuments';
 import { CpoNoticesPage, CpoNoticeRequirementsPage, CpoNoticeInspectionPage, CpoNoticeInspectionAddressPage, CpoNoticeInspectionDatePage, CpoNoticeOnlinePage, CpoNoticeWebsitePage, CpoNoticeNewspapersPage, CpoNoticeSitePage, CpoNoticePeoplePage, CpoNoticeCheckPage } from './RecordNotices';
 import { CpoApplicationSubmittedPage, CpoCheckYourAnswersPage } from './CheckAndSubmitApplication';
 import { CpoApplicationSummaryPage } from './ApplicationSummary';
+import { CpoObjectionPage, CpoObjectionsPage } from './ApplicantObjections';
 import WithdrawApplicationPage from '../CheckYourAnswers/pages/WithdrawApplicationPage';
 import WithdrawalConfirmationPage from '../CheckYourAnswers/pages/WithdrawalConfirmationPage';
 import {
@@ -82,6 +83,8 @@ const cpoPageRoutes = [
     { path: `${CPO_BASE_URL}/:applicationId/check-your-answers`, component: CpoCheckYourAnswersPage, auth: true, layout: true },
     { path: `${CPO_BASE_URL}/:applicationId/application-submitted`, component: CpoApplicationSubmittedPage, auth: true, layout: true },
     { path: `${CPO_BASE_URL}/:applicationId/application-summary`, component: CpoApplicationSummaryPage, auth: true, layout: true },
+    { path: `${CPO_BASE_URL}/:applicationId/objections`, component: CpoObjectionsPage, auth: true, layout: true },
+    { path: `${CPO_BASE_URL}/:applicationId/objections/:objectionReference`, component: CpoObjectionPage, auth: true, layout: true },
     { path: `${CPO_BASE_URL}/:applicationId/withdraw`, component: WithdrawApplicationPage, auth: true, layout: true },
     { path: `${CPO_BASE_URL}/:applicationId/withdrawal-confirmation`, component: WithdrawalConfirmationPage, auth: true, layout: true },
     { path: `${CPO_BASE_URL}/:applicationId/order-documents`, component: CpoOrderDocumentsPage, auth: true, layout: true },
@@ -111,6 +114,8 @@ const backendRoutePaths = new Set([
     `${CPO_BASE_URL}/:applicationId/check-your-answers`,
     `${CPO_BASE_URL}/:applicationId/application-submitted`,
     `${CPO_BASE_URL}/:applicationId/application-summary`,
+    `${CPO_BASE_URL}/:applicationId/objections`,
+    `${CPO_BASE_URL}/:applicationId/objections/:objectionReference`,
     `${CPO_BASE_URL}/:applicationId/withdraw`,
     `${CPO_BASE_URL}/:applicationId/withdrawal-confirmation`,
     `${CPO_BASE_URL}/:applicationId/pre-submission-meeting`,
