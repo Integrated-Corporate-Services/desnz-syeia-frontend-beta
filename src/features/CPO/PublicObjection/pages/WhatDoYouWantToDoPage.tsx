@@ -38,7 +38,7 @@ const WhatDoYouWantToDoPage: React.FC = () => {
           {journey.organisation && <p className="govuk-body">This CPO was made by {journey.organisation}.</p>}
           <p className="govuk-body">
             If this is not correct,{' '}
-            <Link className="govuk-link" to={OBJECTION_ROUTES.REFERENCE}>enter a different CPO reference number</Link>.
+            <Link className="govuk-link govuk-link--no-visited-state" to={OBJECTION_ROUTES.REFERENCE}>enter a different CPO reference number</Link>.
           </p>
           <form onSubmit={submit} noValidate>
             <RadioGroup
