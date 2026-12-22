@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { useGetApplicationId } from "../../../../hooks/useGetApplicationId";
 import { useApplication } from "../../../../hooks/useApplication";
 import { useContactConfirmation } from "../hooks/useContactConfirmation";
@@ -65,7 +65,6 @@ return (
     <>
       <PageTitle title="Check applicant contact details" />
       <div className="govuk-width-container">
-      <Link className="govuk-back-link govuk-!-margin-bottom-6" to={changeUrl}>Back</Link>
       <div className="govuk-grid-row">
       <div className="govuk-grid-column-two-thirds">
         <h1 className="govuk-heading-l">{LABELS.PAGE_TITLE}</h1>
@@ -89,7 +88,7 @@ return (
         )}
 
         <form onSubmit={event => { event.preventDefault(); if (ready) void handleSubmit(event); }} noValidate>
-          <ContactDetailsSummary contactDetails={contactDetails} additionalContacts={party?.additional_contact || ''} reference={application?.operator_ref} changeUrl={ready ? changeUrl : undefined} />
+          <ContactDetailsSummary contactDetails={contactDetails} additionalContacts={party?.additional_contact || ''} reference={application?.operator_ref} changeUrl={ready && party?.contact_isconfirmed !== true ? changeUrl : undefined} />
 
           <fieldset className="govuk-fieldset" disabled={!ready || saving}>
           <ContactConfirmationRadios

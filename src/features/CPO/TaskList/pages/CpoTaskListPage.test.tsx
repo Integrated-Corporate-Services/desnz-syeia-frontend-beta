@@ -52,6 +52,35 @@ it('opens the meeting form while the pre-application meeting is not completed', 
   expect(await screen.findByRole('link', { name: 'Pre-application meeting' })).toHaveAttribute('href', '/cpo/application-id/pre-submission-meeting');
 });
 
+it('blocks all subsequent tasks when contact details are not confirmed, without blocking applicant details', async () => {
+  vi.mocked(applicationApiService.getApplicationById).mockResolvedValue({
+    type: 'CPO', application_party: { contact_isconfirmed: false },
+  });
+  vi.mocked(progressApiService.fetchApplicationProgress).mockResolvedValue(completed(Object.values(CPO_SUBSECTIONS)));
+  renderPage();
+
+  const applicant = await screen.findByRole('link', { name: 'Applicant details' });
+  expect(applicant.closest('li')).toHaveTextContent('Completed');
+  const contact = screen.getByRole('link', { name: 'Check applicant details' });
+  expect(contact.closest('li')).toHaveTextContent('Not completed');
+  for (const label of ['Pre-application meeting', 'Project overview', 'Executive summary', 'Order details', 'Order documents', 'Record your notices', 'Check and submit your application']) {
+    const item = screen.getByText(label).closest('li');
+    expect(item).not.toBeNull();
+    expect(item).toHaveTextContent('Cannot start yet');
+    expect(item?.querySelector('a')).not.toBeInTheDocument();
+  }
+});
+
+it('shows previously saved task progress when contact details are confirmed', async () => {
+  vi.mocked(applicationApiService.getApplicationById).mockResolvedValue({
+    type: 'CPO', application_party: { contact_isconfirmed: true },
+  });
+  vi.mocked(progressApiService.fetchApplicationProgress).mockResolvedValue(completed(['Check applicant contact details', 'Order details']));
+  renderPage();
+  expect((await screen.findByRole('link', { name: 'Check applicant details' })).closest('li')).toHaveTextContent('Completed');
+  expect(screen.getByRole('link', { name: 'Order details' }).closest('li')).toHaveTextContent('Completed');
+});
+
 it('lists Project overview first in the Project information section', async () => {
   renderPage();
   const link = await screen.findByRole('link', { name: 'Project overview' });

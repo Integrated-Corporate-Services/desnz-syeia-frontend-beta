@@ -9,6 +9,9 @@ import CheckContactDetails from '../../CheckApplicantDetails/pages/NetworkOperat
 
 const navigate = vi.fn();
 const options = [{ organisation_id: 'org', person_id: 'person', person_name: 'Alex Smith', organisation_name: 'Grid Operator' }];
+const application = { application_id: 'app', type: 'CPO', status: 'DRAFT', operator_ref: 'REF', application_party: {
+  organisation_id: 'org', organisation_name: 'Grid Operator', contact_person_id: 'person', contact_person_name: 'Alex Smith', contact_person_email: 'alex@example.gov.uk', contact_person_phone: '0123456789', contact_person_line1: '1 Street', contact_person_postcode: 'SW1A 1AA', additional_contact: 'old@example.gov.uk',
+} };
 vi.mock('../../../../components/PageTitle', () => ({ default: () => null }));
 vi.mock('../hooks/useRoleBasedNetworkOperators', () => ({ useRoleBasedNetworkOperators: () => ({ coordinators: [] }) }));
 vi.mock('../hooks/useCoordinatorOptions', () => ({ useCoordinatorOptions: () => options }));
@@ -24,9 +27,7 @@ const ready = () => waitFor(() => expect(screen.getByRole('button', { name: 'Con
 describe('CPO applicant onboarding pages', () => {
   beforeEach(() => {
     vi.restoreAllMocks(); vi.clearAllMocks();
-    vi.spyOn(applicationApiService, 'getApplicationById').mockResolvedValue({ application_id: 'app', type: 'CPO', status: 'DRAFT', operator_ref: 'REF', application_party: {
-      organisation_id: 'org', organisation_name: 'Grid Operator', contact_person_id: 'person', contact_person_name: 'Alex Smith', contact_person_email: 'alex@example.gov.uk', contact_person_phone: '0123456789', contact_person_line1: '1 Street', contact_person_postcode: 'SW1A 1AA', additional_contact: 'old@example.gov.uk',
-    } });
+    vi.spyOn(applicationApiService, 'getApplicationById').mockResolvedValue(application);
     vi.spyOn(applicationApiService, 'saveNetworkOperator').mockResolvedValue({});
     vi.spyOn(progressApiService, 'updateApplicationProgress').mockResolvedValue({});
     vi.spyOn(applicationApiService, 'createApplication');
@@ -35,7 +36,7 @@ describe('CPO applicant onboarding pages', () => {
     renderPage(); await ready();
     await waitFor(() => expect(screen.getByRole('combobox')).toHaveTextContent('Alex Smith'));
     expect(screen.getByLabelText("Applicant's reference (optional)")).toHaveValue('REF');
-    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/cpo/who-is-applying?applicationId=app');
+    expect(screen.queryByRole('link', { name: 'Back' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app/network-operator-contact-details'));
     expect(applicationApiService.createApplication).not.toHaveBeenCalled();
@@ -71,6 +72,7 @@ describe('CPO applicant onboarding pages', () => {
   });
   it('shows additional contacts, the reference and accessible CPO Change links', async () => {
     renderPage(true); await ready();
+    expect(screen.queryByRole('link', { name: 'Back' })).not.toBeInTheDocument();
     expect(screen.getByText('old@example.gov.uk')).toBeInTheDocument();
     expect(screen.getByText('REF')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Change additional contacts' })).toHaveAttribute('href', '/cpo/app/applicant-details#emailAddress');
@@ -79,5 +81,41 @@ describe('CPO applicant onboarding pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app/task-list'));
     expect(progressApiService.updateApplicationProgress).toHaveBeenCalledWith('app', 'Check applicant contact details', 'Completed');
+  });
+  it('hides Change links only after confirmation is saved and restores them after saving No', async () => {
+    let confirmed: boolean | null = null;
+    vi.mocked(applicationApiService.getApplicationById).mockImplementation(async () => ({
+      ...application,
+      application_party: { ...application.application_party, contact_isconfirmed: confirmed },
+    }));
+    vi.mocked(applicationApiService.saveNetworkOperator).mockImplementation(async data => {
+      confirmed = data.contact_isconfirmed;
+      return {};
+    });
+
+    const firstVisit = renderPage(true);
+    await ready();
+    expect(screen.getAllByRole('link', { name: /^Change/ })).toHaveLength(3);
+    fireEvent.click(screen.getByLabelText('Yes'));
+    expect(screen.getAllByRole('link', { name: /^Change/ })).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app/task-list'));
+    firstVisit.unmount();
+
+    const confirmedVisit = renderPage(true);
+    await ready();
+    expect(screen.getByLabelText('Yes')).toBeChecked();
+    expect(screen.queryByRole('link', { name: /^Change/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('No'));
+    expect(screen.queryByRole('link', { name: /^Change/ })).not.toBeInTheDocument();
+    navigate.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app/task-list'));
+    confirmedVisit.unmount();
+
+    renderPage(true);
+    await ready();
+    expect(screen.getByLabelText('No')).toBeChecked();
+    expect(screen.getAllByRole('link', { name: /^Change/ })).toHaveLength(3);
   });
 });

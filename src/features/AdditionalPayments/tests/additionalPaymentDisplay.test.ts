@@ -85,7 +85,7 @@ describe('additionalPaymentCardRows', () => {
   it('shows the transaction number for a bank transfer awaiting reconciliation', () => {
     const rows = additionalPaymentCardRows(
       request({
-        status: 'PROCESSING',
+        status: 'PROCESSING_ADDITIONAL_PAYMENT',
         invoice_number: 'INV02/S3700047',
         transaction_number: 'TXN-123',
         latest_attempt: attempt({ method: 'BACS', status: 'ACTIVE' }),
@@ -97,7 +97,7 @@ describe('additionalPaymentCardRows', () => {
 
   it('shows Not provided when a bank transfer has no transaction number', () => {
     const rows = additionalPaymentCardRows(
-      request({ status: 'PROCESSING', latest_attempt: attempt({ method: 'BACS', status: 'ACTIVE' }) })
+      request({ status: 'PROCESSING_ADDITIONAL_PAYMENT', latest_attempt: attempt({ method: 'BACS', status: 'ACTIVE' }) })
     );
     expect(rows[0]).toMatchObject({ label: 'Transaction number', value: 'Not provided' });
   });

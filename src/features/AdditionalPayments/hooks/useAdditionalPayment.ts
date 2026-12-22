@@ -36,7 +36,7 @@ const STEP_SUFFIXES: AdditionalPaymentStep[] = [
   '/processing',
 ];
 
-const TERMINAL_REQUEST_STATUSES = ['PAID', 'PROCESSING'];
+const TERMINAL_REQUEST_STATUSES = ['PAID', 'PROCESSING_ADDITIONAL_PAYMENT'];
 
 interface ActOptions {
   allowOpenBankTransfer?: boolean;
@@ -148,7 +148,7 @@ export function useAdditionalPayment() {
   const actionable =
     request?.status === 'NOT_PAID' && !pending && validAdditionalAmount(request?.amount_pence ?? null);
 
-  const completed = request?.status === 'PAID' || request?.status === 'PROCESSING';
+  const completed = request?.status === 'PAID' || request?.status === 'PROCESSING_ADDITIONAL_PAYMENT';
 
   const failed =
     !loading &&

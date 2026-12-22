@@ -47,7 +47,7 @@ export type ApplicationParty = {
   contact_person_line1?: string;
   contact_person_line2?: string;
   contact_person_city?: string;
-  contact_person_country?: string;
+  contact_person_county?: string;
   contact_person_postcode?: string;
   is_primary: boolean | null;
   contact_isconfirmed?: boolean | null;
