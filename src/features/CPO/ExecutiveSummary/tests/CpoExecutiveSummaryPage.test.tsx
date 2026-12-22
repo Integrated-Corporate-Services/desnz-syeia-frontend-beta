@@ -139,5 +139,7 @@ describe('CPO executive summary', () => {
     renderPage();
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Unable to load'));
     expect(screen.getByRole('button', { name: 'Save and continue' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
+    expect(cpoExecutiveSummaryService.save).not.toHaveBeenCalled();
   });
 });

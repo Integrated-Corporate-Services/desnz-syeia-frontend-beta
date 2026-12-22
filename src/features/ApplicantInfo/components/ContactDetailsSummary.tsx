@@ -33,7 +33,7 @@ export function ContactDetailsSummary({
           {contactDetails.address.line1 && <div>{contactDetails.address.line1}</div>}
           {contactDetails.address.line2 && <div>{contactDetails.address.line2}</div>}
           {contactDetails.address.city && <div>{contactDetails.address.city}</div>}
-          {contactDetails.address.country && <div>{contactDetails.address.country}</div>}
+          {contactDetails.address.county && <div>{contactDetails.address.county}</div>}
           {contactDetails.address.postcode && <div>{contactDetails.address.postcode}</div>}
         </dd>
       </div>

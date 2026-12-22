@@ -173,6 +173,8 @@ describe('CPO order documents journey', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Unable to load'));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
     expect(screen.getByRole('button', { name: 'Save and continue' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
+    expect(cpoOrderDocumentsService.save).not.toHaveBeenCalled();
   });
   it('matches the reference guidance and Back navigation', async () => {
     renderStep(); await ready();

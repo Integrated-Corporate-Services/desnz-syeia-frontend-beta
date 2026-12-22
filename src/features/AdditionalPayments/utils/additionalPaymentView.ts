@@ -92,7 +92,7 @@ export function getAdditionalPaymentView({
   if (request.status === 'WITHDRAWN') {
     return 'withdrawn';
   }
-  if (request.status === 'PAID' || request.status === 'PROCESSING') {
+  if (request.status === 'PAID' || request.status === 'PROCESSING_ADDITIONAL_PAYMENT') {
     return 'receipt';
   }
   if (pending) {

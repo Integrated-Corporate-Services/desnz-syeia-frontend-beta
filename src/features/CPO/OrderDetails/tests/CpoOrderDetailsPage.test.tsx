@@ -277,6 +277,8 @@ describe('CPO order details journey', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Unable to load'));
     expect(screen.getByRole('alert')).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Save and continue' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
+    expect(cpoOrderDetailsService.save).not.toHaveBeenCalled();
   });
 
   it('saves the purpose and proceeds directly to order review', async () => {
