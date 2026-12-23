@@ -43,7 +43,7 @@ export const cpoProjectOverviewService = {
       body: JSON.stringify({
         expected_content_version: contentVersions.get(applicationId),
         page_id: PROJECT_OVERVIEW_PAGE_ID,
-        ...(saveForLater && { saveForLater: true }),
+        saveForLater,
         data: { project_name: details.projectName, project_summary: details.projectSummary },
       }),
     }));
