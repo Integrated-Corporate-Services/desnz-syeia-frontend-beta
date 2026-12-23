@@ -163,6 +163,7 @@ const ObjectionDetailsPage: React.FC = () => {
                 ref={fileUploadRef}
                 title={OBJECTION_DOCUMENTS_LABEL}
                 titleHeadingLevel="h2"
+                showDocumentsHeading="visible"
                 category={OBJECTION_DOCUMENTS_CATEGORY}
                 maxFiles={OBJECTION_MAX_DOCUMENTS}
                 maxFilesError={OBJECTION_MESSAGES.DOCUMENT_TOO_MANY}
