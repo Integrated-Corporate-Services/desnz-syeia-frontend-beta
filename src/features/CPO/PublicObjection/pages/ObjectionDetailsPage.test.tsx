@@ -51,6 +51,11 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Provide the objection' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Read the guidance on objecting to a CPO (opens in a new tab)' }))
       .toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: 'Read the guidance on objecting to a CPO (opens in a new tab)' }))
+      .toHaveClass('govuk-link--no-visited-state');
+    expect(screen.getByRole('link', { name: 'Read the guidance on objecting to a CPO (opens in a new tab)' }))
+      .toHaveAttribute('href', 'https://www.gov.uk/guidance/compulsory-purchase-and-compensation-guide-1-procedure#objecting-to-a-cpo');
+    expect(screen.getByText('Enter the objection')).toHaveClass('govuk-!-margin-bottom-3');
     expect(screen.getByText('You have 3,990 characters remaining')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
@@ -102,6 +107,7 @@ describe('ObjectionDetailsPage (SYEIA-2932)', () => {
     fireEvent.change(screen.getByLabelText('Upload documents (optional)'), { target: { files: [file] } });
 
     expect(await screen.findByRole('link', { name: 'ridge-lane-photos.pdf' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Documents uploaded' })).toHaveClass('govuk-heading-s');
     expect(screen.getByRole('link', { name: 'Delete ridge-lane-photos.pdf' })).toBeInTheDocument();
     expect(getPresignedUrls).toHaveBeenCalledWith(
       [{ filename: 'ridge-lane-photos.pdf', contentType: 'application/pdf', size: 4 }], undefined, '/api/cpo/public-objection/journey/documents/presigned-url',

@@ -32,7 +32,7 @@ const ObjectionSummaryCard: React.FC<ObjectionSummaryCardProps> = ({ title, rows
         <ul className="govuk-summary-card__actions">
           {changeTo && (
             <li className="govuk-summary-card__action">
-              <Link className="govuk-link" to={changeTo}>
+              <Link className="govuk-link govuk-link--no-visited-state" to={changeTo}>
                 Change<span className="govuk-visually-hidden"> {title.toLowerCase()}</span>
               </Link>
             </li>
@@ -50,13 +50,18 @@ const ObjectionSummaryCard: React.FC<ObjectionSummaryCardProps> = ({ title, rows
     </div>
     <div className="govuk-summary-card__content">
       <dl className="govuk-summary-list">
-        {rows.map((row) => (
-          <div className={`govuk-summary-list__row${row.changeTo ? '' : ' govuk-summary-list__row--no-actions'}`} key={row.label} id={row.id}>
+        {/* GOV.UK keeps an empty actions column only when other rows have actions, so cards with none use the full width. */}
+        {rows.map((row, _index, allRows) => (
+          <div
+            className={`govuk-summary-list__row${!row.changeTo && allRows.some((other) => other.changeTo) ? ' govuk-summary-list__row--no-actions' : ''}`}
+            key={row.label}
+            id={row.id}
+          >
             <dt className="govuk-summary-list__key">{row.label}</dt>
             <dd className="govuk-summary-list__value cpo-summary-value--multiline">{row.value}</dd>
             {row.changeTo && (
               <dd className="govuk-summary-list__actions">
-                <Link className="govuk-link" to={row.changeTo}>
+                <Link className="govuk-link govuk-link--no-visited-state" to={row.changeTo}>
                   Change<span className="govuk-visually-hidden"> {row.label.toLowerCase()}</span>
                 </Link>
               </dd>

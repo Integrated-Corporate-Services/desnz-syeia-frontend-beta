@@ -63,7 +63,7 @@ const WithdrawSelectPage: React.FC = () => {
           We could not find any objections to this CPO submitted using {journey.email}, or they have already been withdrawn.
         </p>
         <p className="govuk-body">
-          <Link className="govuk-link" to={OBJECTION_ROUTES.START}>Submit or withdraw another objection to a CPO</Link>
+          <Link className="govuk-link govuk-link--no-visited-state" to={OBJECTION_ROUTES.START}>Submit or withdraw another objection to a CPO</Link>
         </p>
       </ObjectionPage>
     );
