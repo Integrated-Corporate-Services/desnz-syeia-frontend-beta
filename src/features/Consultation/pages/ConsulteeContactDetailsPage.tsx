@@ -3,6 +3,8 @@ import { useNavigate, useParams, Link, useSearchParams } from 'react-router-dom'
 import { S37_BASE_URL } from '../../../constants/s37';
 import { useGetApplicationId } from '../../../hooks/useGetApplicationId';
 import { getConsultationPack } from '../../../services/consultationPackService';
+import { getConsultationDetailsById } from '../../../services/consultationService';
+import { isLpaJourney } from '../../../constants/consultationType';
 import { getLpaDetails, saveLpaDetails } from '../../../services/consultationLpaDetailsService'; 
 import { CONSULTATION_VALIDATION_MESSAGES } from '../../../constants/consultationValidationMessages';
 import { isWithinCharacterLimit } from '../../../utils/validation';
@@ -42,6 +44,7 @@ const ConsulteeContactDetailsPage: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [consulteeName, setConsulteeName] = useState('');
     const [submitted, setSubmitted] = useState(false);
+    const [isLpa, setIsLpa] = useState(true);
 
     useEffect(() => {
         const fetchContactDetails = async () => {
@@ -52,6 +55,9 @@ const ConsulteeContactDetailsPage: React.FC = () => {
                 const data = await getConsultationPack(consultationId, applicationId);
                 const name = data?.consultation?.org_name || consultationName || 'Consultee';
                 setConsulteeName(name);
+
+                const consultationDetails = await getConsultationDetailsById(consultationId).catch(() => null);
+                setIsLpa(isLpaJourney(consultationDetails?.consultationType || ''));
                 
                 // Fetch existing contact details if any
                 const existingDetails = await getLpaDetails(applicationId, consultationId);
@@ -126,7 +132,9 @@ const ConsulteeContactDetailsPage: React.FC = () => {
             await saveLpaDetails(applicationId!, consultationId!, toServicePayload(formData));
             setErrors({});
             setSubmitted(false);
-            navigate(`${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/proposed-development?consultationName=${encodeURIComponent(consultationName)}`);
+            // Only LPAs complete the proposed development details; other consultees go straight to choosing sections
+            const nextPage = isLpa ? 'proposed-development' : 'lpa-share-sections';
+            navigate(`${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/${nextPage}?consultationName=${encodeURIComponent(consultationName)}`);
         } catch (error) {
             log.error('Error saving contact details:', error);
             setErrors((prev) => ({

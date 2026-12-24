@@ -17,6 +17,7 @@ const ConsultationInitialQuestion: React.FC = () => {
   const [alreadySent, setAlreadySent] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLpa, setIsLpa] = useState<boolean>(true);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -44,15 +45,8 @@ const ConsultationInitialQuestion: React.FC = () => {
           return;
         }
         
-        // If consultation type is not LPA or OTHER-LPA (does not follow LPA journey), redirect to ConsultationRequestPage
-        if (!isLpaJourney(consultationDetails?.consultationType || '')) {
-          log.info('[ConsultationInitialQuestion] Redirecting to consultation request page for non-LPA consultation');
-          navigate(
-            `${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/consultation-request?consultationName=${encodeURIComponent(consultationName)}`,
-            { replace: true } // Replace history entry to fix browser back button navigation
-          );
-          return;
-        }
+        // Non-LPA consultees follow a shorter journey but still start with the "already sent" question
+        setIsLpa(isLpaJourney(consultationDetails?.consultationType || ''));
         
         setAlreadySent(
           typeof consultationDetails?.requestAlreadySent === 'boolean'
@@ -89,8 +83,9 @@ const ConsultationInitialQuestion: React.FC = () => {
       // Navigate to provide evidence page (existing ConsultationRequestPage)
       navigate(`${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/consultation-request?consultationName=${encodeURIComponent(consultationName)}`);
     } else {
-      // Navigate to ConsultationRequestNotSent page when "No" is selected
-      navigate(`${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/initial-consultation-question?consultationName=${encodeURIComponent(consultationName)}`);
+      // "No": LPAs first confirm the applicant details; other consultees go straight to their contact details
+      const nextPage = isLpa ? 'initial-consultation-question' : 'consultee-contact-details';
+      navigate(`${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/${nextPage}?consultationName=${encodeURIComponent(consultationName)}`);
     }
   };
 

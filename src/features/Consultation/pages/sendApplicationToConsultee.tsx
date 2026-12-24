@@ -14,6 +14,8 @@ import { getProposedDevelopment, ProposedDevelopmentData } from "../../../servic
 import { downloadS3FileOnSameTab } from '../../../utils/s3DownloadUtil';
 import { buildSectionRows, DocumentLink } from '../../../utils/consultationSectionRows';
 import { getFormMetadata, FormMetadata } from "../../../services/consultationFormMetadataService";
+import { getConsultationDetailsById } from "../../../services/consultationService";
+import { isLpaJourney } from "../../../constants/consultationType";
 
 const SUBJECT_PREFIX = 'Consultation request for overhead lines (Electricity Act 1989)';
 
@@ -42,6 +44,8 @@ const SendApplicationToConsultee: React.FC = () => {
   const [proposedDevelopment, setProposedDevelopment] = useState<ProposedDevelopmentData | null>(null);
   const [formMetadata, setFormMetadata] = useState<FormMetadata | null>(null);
   const [review, setReview] = useState<any>(null);
+  const [isLpa, setIsLpa] = useState(true);
+  const [application, setApplication] = useState<any>(null);
   const emailSubject = `${SUBJECT_PREFIX}${applicantReference ? `: ${applicantReference}` : ''}`;
   const { user } = useAuthUser();
   const userId = user?.email || "";
@@ -77,6 +81,9 @@ const SendApplicationToConsultee: React.FC = () => {
         setPackUploadedFiles(data?.uploadedFiles || []);
         setEmailMessage(data?.consultation?.consultee_email_message || "");
         const application = await applicationApiService.getApplicationById(applicationId).catch(() => null);
+        setApplication(application);
+        const consultationDetails = await getConsultationDetailsById(consultationId).catch(() => null);
+        setIsLpa(isLpaJourney(consultationDetails?.consultationType || ''));
         setApplicantReference(application?.operator_ref || "");
         setLpaOrgName(data?.consultation?.org_name || searchParams.get("consultationName") || "");
         const [lpaResult, proposedResult, metadataResult] = await Promise.all([
@@ -168,10 +175,11 @@ const SendApplicationToConsultee: React.FC = () => {
     ],
     changeUrl: `${consultationBase}/proposed-development?${nameParam}`,
   };
+  const party = application?.application_party || {};
   const applicantItems = [
-    { label: 'Applicant contact name', value: formMetadata?.applicantContactName || '' },
-    { label: 'Applicant name', value: formMetadata?.applicantOrganisationName || '' },
-    { label: 'Applicant reference', value: formMetadata?.applicantReference || '' },
+    { label: 'Applicant contact name', value: formMetadata?.applicantContactName || party.contact_person_name || party.person_name || '' },
+    { label: 'Applicant name', value: formMetadata?.applicantOrganisationName || party.organisation_name || application?.created_by_organisation || '' },
+    { label: 'Applicant reference', value: formMetadata?.applicantReference || application?.operator_ref || '' },
   ];
   const sectionOrder = (key: string) => {
     const index = LPA_CONSULTATION_SECTIONS.indexOf(key);
@@ -228,8 +236,8 @@ const SendApplicationToConsultee: React.FC = () => {
             {lpaOrgName && <span className="govuk-caption-xl govuk-!-margin-top-0">{lpaOrgName}</span>}
             <h1 className="govuk-heading-l">Summary of consultation request information</h1>
 
-            <h2 className="govuk-heading-s">LPA consultation form for electric overhead lines - Part 1</h2>
-            <SummaryCard sections={[consulteeContactSection, proposedDevelopmentSection]} />
+            {isLpa && <h2 className="govuk-heading-s">LPA consultation form for electric overhead lines - Part 1</h2>}
+            <SummaryCard sections={isLpa ? [consulteeContactSection, proposedDevelopmentSection] : [consulteeContactSection]} />
 
             <div className="govuk-!-margin-bottom-4" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <h2 className="govuk-heading-m govuk-!-margin-bottom-0">Sections selected</h2>
