@@ -91,6 +91,7 @@ describe('CpoNoticeNewspapersPage', () => {
   it('preserves an empty first date when saving and reopening a second-date-only draft', async () => {
     const secondDateOnlyDraft: NoticesResponse = {
       ...response,
+      documents: [response.documents[1], response.documents[0]],
       record: {
         ...response.record,
         newspapers: {
@@ -124,8 +125,8 @@ describe('CpoNoticeNewspapersPage', () => {
       'app',
       'newspapers',
       expect.objectContaining({ evidence: [
-        { fileId: 'file-1', date: '' },
         { fileId: 'file-2', date: '2026-10-14' },
+        { fileId: 'file-1', date: '' },
       ] }),
       true
     ));

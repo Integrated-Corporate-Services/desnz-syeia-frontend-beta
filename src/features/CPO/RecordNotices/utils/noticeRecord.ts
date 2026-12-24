@@ -75,6 +75,18 @@ export const publicationDateForFile = (fileId: string, index: number, answer: No
   const previousDates = [...new Set(previous?.evidence?.map(entry => entry.date).filter(Boolean) || [])].sort();
   const first = previous?.firstDate ?? previousDates[0];
   const second = previous?.secondDate ?? previousDates[1];
-  const firstInsertion = previousDate && first && previousDate === first ? true : previousDate && second && previousDate === second ? false : index === 0;
+  if (previousDate && first && previousDate === first) return answer.firstDate || '';
+  if (previousDate && second && previousDate === second) return answer.secondDate || '';
+
+  const otherFiles = (answer.evidence ?? []).filter(entry => entry.fileId !== fileId);
+  const firstIsAssigned = !!first && otherFiles.some(entry =>
+    previous?.evidence?.some(saved => saved.fileId === entry.fileId && saved.date === first)
+  );
+  const secondIsAssigned = !!second && otherFiles.some(entry =>
+    previous?.evidence?.some(saved => saved.fileId === entry.fileId && saved.date === second)
+  );
+  if (firstIsAssigned !== secondIsAssigned) return (firstIsAssigned ? answer.secondDate : answer.firstDate) || '';
+
+  const firstInsertion = index === 0;
   return (firstInsertion ? answer.firstDate : answer.secondDate) || '';
 };
