@@ -9,6 +9,7 @@ export interface ConsultationDetails {
   consulteeOrganisationName: string | null;
   otherConsultee?: string | null;
   status: string;
+  requestAlreadySent?: boolean | null;
   offline?: boolean | null;
   deliveryChannel?: string | null;
   roundNumber?: number;

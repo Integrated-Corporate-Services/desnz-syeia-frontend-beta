@@ -86,7 +86,7 @@ export const ALLOWED_ROUTES = [
   `${S37_BASE_URL}/:applicationId/consultation/:consultationId/initial-question`,
   `${S37_BASE_URL}/:applicationId/consultation/:consultationId/response-initial`,
   `${S37_BASE_URL}/:applicationId/consultation/:consultationId/initial-consultation-question`,
-  `${S37_BASE_URL}/:applicationId/consultation/:consultationId/lpa-details`,
+  `${S37_BASE_URL}/:applicationId/consultation/:consultationId/consultee-contact-details`,
   `${S37_BASE_URL}/:applicationId/consultation/:consultationId/proposed-development`,
   `${S37_BASE_URL}/:applicationId/consultation/:consultationId/download-form`,
   `${S37_BASE_URL}/:applicationId/consultation/:consultationId/evidence-response-not-received`,

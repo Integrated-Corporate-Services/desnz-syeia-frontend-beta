@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { S37_BASE_URL } from '../../../constants/s37';
-import { getConsultationDetailsById } from '../../../services/consultationService';
+import { getConsultationDetailsById, saveRequestAlreadySent } from '../../../services/consultationService';
 import { ConsultationType, isLpaJourney } from '../../../constants/consultationType';
 import log from '../../../logger';
 import PageTitle from '../../../components/PageTitle';
@@ -54,6 +54,11 @@ const ConsultationInitialQuestion: React.FC = () => {
           return;
         }
         
+        setAlreadySent(
+          typeof consultationDetails?.requestAlreadySent === 'boolean'
+            ? (consultationDetails.requestAlreadySent ? 'yes' : 'no')
+            : ''
+        );
         setIsLoading(false);
       } catch (error) {
         log.error('[ConsultationInitialQuestion] Error fetching consultation details:', error);
@@ -64,9 +69,19 @@ const ConsultationInitialQuestion: React.FC = () => {
     fetchConsultationDetails();
   }, [consultationId, applicationId, consultationName, navigate]);
 
-  const handleSaveAndContinue = () => {
+  const handleSaveAndContinue = async () => {
     if (!alreadySent) {
       setError('Select yes if you have already sent a consultation request to this organisation');
+      return;
+    }
+
+    try {
+      if (consultationId) {
+        await saveRequestAlreadySent(consultationId, alreadySent === 'yes');
+      }
+    } catch (err) {
+      log.error('[ConsultationInitialQuestion] Error saving answer:', err);
+      setError('There was a problem saving your answer. Try again.');
       return;
     }
 
