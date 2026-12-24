@@ -59,6 +59,7 @@ describe('CheckYourEmailPage (SYEIA-2929)', () => {
 
     fireEvent.click(await screen.findByText('Email not received?'));
     expect(screen.getByRole('link', { name: 'Change your email address' })).toHaveAttribute('href', '/object-to-a-cpo/your-email');
+    expect(screen.getByRole('link', { name: 'Change your email address' })).toHaveClass('govuk-link--no-visited-state');
     fireEvent.click(screen.getByRole('button', { name: 'Send a new code' }));
 
     expect(await screen.findByText('We have sent a new security code to name@example.com')).toBeInTheDocument();

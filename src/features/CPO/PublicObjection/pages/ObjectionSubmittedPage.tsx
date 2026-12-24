@@ -70,7 +70,7 @@ const ObjectionSubmittedPage: React.FC = () => {
           <h2 className="govuk-heading-m">If you want to withdraw an objection</h2>
           <p className="govuk-body">{copy.withdraw}</p>
           <p className="govuk-body">
-            <Link className="govuk-link" to={OBJECTION_ROUTES.START}>Submit or withdraw another objection to a CPO</Link>
+            <Link className="govuk-link govuk-link--no-visited-state" to={OBJECTION_ROUTES.START}>Submit or withdraw another objection to a CPO</Link>
           </p>
         </div>
       </div>

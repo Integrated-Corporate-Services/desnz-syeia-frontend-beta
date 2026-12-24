@@ -27,6 +27,8 @@ describe('WhatDoYouWantToDoPage (SYEIA-2925)', () => {
     expect(screen.getByText('This CPO was made by Northtown Power Networks Ltd.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'enter a different CPO reference number' }))
       .toHaveAttribute('href', '/object-to-a-cpo/cpo-reference');
+    expect(screen.getByRole('link', { name: 'enter a different CPO reference number' })).toHaveClass('govuk-link--no-visited-state');
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveClass('govuk-!-margin-bottom-6');
   });
 
   it.each([

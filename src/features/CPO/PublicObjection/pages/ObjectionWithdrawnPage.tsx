@@ -38,7 +38,7 @@ const ObjectionWithdrawnPage: React.FC = () => {
       <PageTitle title={TITLE} />
       <div className="govuk-grid-row">
         <div className="govuk-grid-column-two-thirds">
-          <div className="govuk-panel govuk-panel--confirmation govuk-!-margin-top-6">
+          <div className="govuk-panel govuk-panel--confirmation govuk-!-margin-top-6 govuk-!-margin-bottom-6">
             <h1 className="govuk-panel__title">{TITLE}</h1>
           </div>
           {multiple && <ObjectionReferencesTable objections={withdrawn.objections} />}
@@ -60,7 +60,7 @@ const ObjectionWithdrawnPage: React.FC = () => {
               : 'This objection stays on record, but will not be considered when the decision on the CPO is made.'}
           </p>
           <p className="govuk-body">
-            <Link className="govuk-link" to={OBJECTION_ROUTES.START}>Submit or withdraw another objection to a CPO</Link>
+            <Link className="govuk-link govuk-link--no-visited-state" to={OBJECTION_ROUTES.START}>Submit or withdraw another objection to a CPO</Link>
           </p>
         </div>
       </div>

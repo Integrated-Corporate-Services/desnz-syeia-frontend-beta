@@ -62,8 +62,11 @@ export const DOCUMENT_STATUS_TEXT: Partial<Record<ObjectionDocumentStatus, strin
   rejected: 'Could not be uploaded',
 };
 
-// SYEIA-2923 AC5 gives this page; SYEIA-2932 links to it too until the BA confirms otherwise.
+// SYEIA-2923 AC5: "Read more about the compulsory purchase process" on the start page.
 export const OBJECTION_GUIDANCE_URL = 'https://www.gov.uk/government/publications/compulsory-purchase-process-guidance';
+
+// SYEIA-2946 AC8 / SYEIA-2959 AC9: "Read the guidance on objecting to a CPO".
+export const OBJECTION_PROCEDURE_GUIDANCE_URL = 'https://www.gov.uk/guidance/compulsory-purchase-and-compensation-guide-1-procedure#objecting-to-a-cpo';
 
 // Radio labels on who is objecting (SYEIA-2931), repeated on check your answers (SYEIA-2933).
 export const OBJECTOR_TYPE_LABELS: Record<ObjectorType, string> = {

@@ -20,11 +20,11 @@
   }
 
   /* Task list link styling - bold and purple when visited */
-  .govuk-link:visited {
+  .govuk-link:visited:not(.govuk-link--no-visited-state) {
     color: #4c2c92;
   }
   
-  .govuk-link:visited:hover {
+  .govuk-link:visited:hover:not(.govuk-link--no-visited-state) {
     color: #2e1a57;
   }
 

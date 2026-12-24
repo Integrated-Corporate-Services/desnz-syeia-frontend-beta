@@ -13,18 +13,18 @@ const ObjectionStartPage: React.FC = () => (
     <div className="govuk-grid-row">
       <div className="govuk-grid-column-two-thirds">
         <h1 className="govuk-heading-xl govuk-!-margin-top-6">{HEADING}</h1>
-        <p className="govuk-body">
+        <p className="govuk-body govuk-!-margin-bottom-5">
           Use this service to object to a compulsory purchase order (CPO) made by an electricity or gas license holder,
           in accordance with the Electricity Act 1989, the Gas Act 1986 and the Acquisition of Land Act 1981.
         </p>
-        <p className="govuk-body">
+        <p className="govuk-body govuk-!-margin-bottom-6">
           You can also withdraw any objections you submitted using this service before the CPO objection period ends.
         </p>
-        <p className="govuk-body">You can submit an objection for:</p>
+        <p className="govuk-body govuk-!-margin-bottom-0">You can submit an objection for:</p>
         <ul className="govuk-list govuk-list--bullet">
-          <li>yourself</li>
-          <li>an organisation you own or work for</li>
-          <li>a person, group or organisation that you represent as, for example, their solicitor, land agent or family member</li>
+          <li className="govuk-!-margin-bottom-0">yourself</li>
+          <li className="govuk-!-margin-bottom-0">an organisation you own or work for</li>
+          <li className="govuk-!-margin-bottom-0">a person, group or organisation that you represent as, for example, their solicitor, land agent or family member</li>
         </ul>
         <p className="govuk-body">
           If more than one person or organisation has the same objection, you can submit the objections together.
@@ -54,7 +54,7 @@ const ObjectionStartPage: React.FC = () => (
           We will share your objection with the company that made the order, including your personal details and the names of all objectors.
         </p>
         <p className="govuk-body">
-          <a className="govuk-link" href={OBJECTION_GUIDANCE_URL} target="_blank" rel="noreferrer noopener">
+          <a className="govuk-link govuk-link--no-visited-state" href={OBJECTION_GUIDANCE_URL} target="_blank" rel="noreferrer noopener">
             Read more about the compulsory purchase process (opens in a new tab)
           </a>
         </p>
