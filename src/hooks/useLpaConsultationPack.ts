@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getConsultationPack, saveConsultationPack } from '../services/consultationPackService';
 import { ConsultationPack, PackDocument, PackSection } from '../types/consultationPack';
-import { LPA_CONSULTATION_SECTIONS } from '../constants/consultationSections';
+import { LPA_CONSULTATION_SECTIONS, normalizePackSections } from '../constants/consultationSections';
 import { useAuthUser } from './useAuthUser';
 import { createLogger } from '../utils/logger';
 
@@ -47,7 +47,7 @@ export function useLpaConsultationPack(
         if (cancelled) return;
 
         const packId = data?.pack?.packId || '';
-        const savedSections: PackSection[] = data?.packSections || [];
+        const savedSections: PackSection[] = normalizePackSections(data?.packSections || []);
         setSections(
           LPA_CONSULTATION_SECTIONS.map((sectionKey, idx) => {
             const saved = savedSections.find(s => s.sectionKey === sectionKey);

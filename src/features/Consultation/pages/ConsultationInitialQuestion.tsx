@@ -17,7 +17,7 @@ const ConsultationInitialQuestion: React.FC = () => {
   const [alreadySent, setAlreadySent] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isLpa, setIsLpa] = useState<boolean>(true);
+  const [isLpa, setIsLpa] = useState<boolean | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -56,6 +56,7 @@ const ConsultationInitialQuestion: React.FC = () => {
         setIsLoading(false);
       } catch (error) {
         log.error('[ConsultationInitialQuestion] Error fetching consultation details:', error);
+        setError('We could not load the consultation details. Refresh the page and try again.');
         setIsLoading(false);
       }
     };
@@ -64,6 +65,10 @@ const ConsultationInitialQuestion: React.FC = () => {
   }, [consultationId, applicationId, consultationName, navigate]);
 
   const handleSaveAndContinue = async () => {
+    if (isLpa === null) {
+      setError('We could not load the consultation details. Refresh the page and try again.');
+      return;
+    }
     if (!alreadySent) {
       setError('Select yes if you have already sent a consultation request to this organisation');
       return;

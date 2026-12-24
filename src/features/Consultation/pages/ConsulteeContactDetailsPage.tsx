@@ -44,7 +44,8 @@ const ConsulteeContactDetailsPage: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [consulteeName, setConsulteeName] = useState('');
     const [submitted, setSubmitted] = useState(false);
-    const [isLpa, setIsLpa] = useState(true);
+    const [isLpa, setIsLpa] = useState<boolean | null>(null);
+    const [typeLoadError, setTypeLoadError] = useState(false);
 
     useEffect(() => {
         const fetchContactDetails = async () => {
@@ -56,8 +57,9 @@ const ConsulteeContactDetailsPage: React.FC = () => {
                 const name = data?.consultation?.org_name || consultationName || 'Consultee';
                 setConsulteeName(name);
 
-                const consultationDetails = await getConsultationDetailsById(consultationId).catch(() => null);
+                const consultationDetails = await getConsultationDetailsById(consultationId);
                 setIsLpa(isLpaJourney(consultationDetails?.consultationType || ''));
+                setTypeLoadError(false);
                 
                 // Fetch existing contact details if any
                 const existingDetails = await getLpaDetails(applicationId, consultationId);
@@ -75,6 +77,7 @@ const ConsulteeContactDetailsPage: React.FC = () => {
                 log.debug('========================');
             } catch (error) {
                 log.error('Error fetching contact details:', error);
+                setTypeLoadError(true);
             }
         };
 
@@ -123,6 +126,10 @@ const ConsulteeContactDetailsPage: React.FC = () => {
         e.preventDefault();
         setSubmitted(true);
 
+        if (isLpa === null) {
+            return;
+        }
+
         if (!validateForm()) {
             return;
         }
@@ -141,22 +148,6 @@ const ConsulteeContactDetailsPage: React.FC = () => {
                 ...prev,
                 submit: 'Failed to save contact details. Please try again.',
             }));
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleSaveForLater = async (e: React.FormEvent) => {
-        e.preventDefault();
-
-        setLoading(true);
-        try {
-            if (formData.contactName || formData.contactEmail) {
-                await saveLpaDetails(applicationId!, consultationId!, toServicePayload(formData));
-            }
-            navigate(`${S37_BASE_URL}/${applicationId}/consultation-details`);
-        } catch (error) {
-            log.error('Error saving contact details:', error);
         } finally {
             setLoading(false);
         }
@@ -202,6 +193,15 @@ const ConsulteeContactDetailsPage: React.FC = () => {
                                             </li>
                                         ))}
                                     </ul>
+                                </div>
+                            </div>
+                        )}
+
+                        {typeLoadError && (
+                            <div className="govuk-error-summary" role="alert">
+                                <h2 className="govuk-error-summary__title">There is a problem</h2>
+                                <div className="govuk-error-summary__body">
+                                    <p className="govuk-body">We could not load the consultation details. Refresh the page and try again.</p>
                                 </div>
                             </div>
                         )}
@@ -279,12 +279,9 @@ const ConsulteeContactDetailsPage: React.FC = () => {
 
                             {/* Buttons */}
                             <div className="govuk-button-group">
-                                <button type="submit" className="govuk-button" disabled={loading}>
+                                <button type="submit" className="govuk-button" disabled={loading || isLpa === null}>
                                     {loading ? 'Saving...' : 'Save and continue'}
                                 </button>
-                                {/* <button type="button" className="govuk-button govuk-button--secondary" onClick={handleSaveForLater} disabled={loading}>
-                                    Save for later
-                                </button> */}
                             </div>
                         </form>
                     </div>

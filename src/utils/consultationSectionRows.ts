@@ -40,7 +40,7 @@ const yesNoString = (value: unknown): string =>
 // Keeps only the documents the applicant selected to share in this consultation
 const selectedDocsRow = (label: string, docs: any[] | undefined, selected: Set<string>): SectionRow => {
   const links: DocumentLink[] = (docs || [])
-    .filter(doc => doc.title && selected.has(doc.title))
+    .filter(doc => doc.title && doc.document_id && selected.has(doc.document_id))
     .map(doc => ({ title: doc.title, key: doc.s3_key || doc.file_id, fileId: doc.file_id, documentId: doc.document_id }));
   return { label, value: links.length ? links.map(link => link.title).join('\n') : DASH, docs: links };
 };
@@ -61,7 +61,7 @@ const WORKS_DOCUMENT_LABELS: Record<string, string> = {
 
 export function buildSectionRows(review: any, selectedDocuments: SelectedPackDocument[]): Record<string, SectionRow[]> {
   const sections = review?.sections || {};
-  const selected = new Set(selectedDocuments.map(doc => doc.title));
+  const selected = new Set(selectedDocuments.flatMap(doc => (doc.documentId ? [doc.documentId] : [])));
 
   const overview = sections.projectDetails?.overview;
   const project = { ...(overview?.project_details || {}), ...(overview?.application_project_overview || {}) };
@@ -154,8 +154,8 @@ export function buildSectionRows(review: any, selectedDocuments: SelectedPackDoc
         const points = (route.gridPoints || []).map((point: any) => `${point.easting}, ${point.northing}`).join('\n');
         return [
           { label: `Route ${String.fromCharCode(65 + index)} (easting, northing)`, value: points || DASH },
-          ...(route.disconnected_route_justification
-            ? [{ label: 'Disconnected route justification', value: route.disconnected_route_justification }]
+          ...(route.disconnectedroute_justification
+            ? [{ label: 'Disconnected route justification', value: route.disconnectedroute_justification }]
             : []),
         ];
       })
@@ -206,7 +206,7 @@ export function buildSectionRows(review: any, selectedDocuments: SelectedPackDoc
     },
     {
       label: 'Is this application for screening only?',
-      value: eia && eia.is_eia_development === false ? 'No' : eia && eia.screening_only !== undefined ? yesNo(eia.screening_only) : DASH,
+      value: eia && eia.screening_only !== undefined ? yesNo(eia.screening_only) : DASH,
     },
   ];
 

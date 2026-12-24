@@ -4,7 +4,7 @@ import { useLocation, useNavigate, Link, useParams } from "react-router-dom";
 import { getConsultationPack } from "../../../services/consultationPackService";
 import { sendNotificationEmail } from '../../../services/notifyService';
 import SummaryCard from '../../../components/SummaryCard';
-import { LPA_CONSULTATION_SECTIONS } from '../../../constants/consultationSections';
+import { LPA_CONSULTATION_SECTIONS, normalizePackSections } from '../../../constants/consultationSections';
 import { useAuthUser } from "../../../hooks/useAuthUser";
 import PageTitle from "../../../components/PageTitle";
 import { useBreadcrumb } from "../../../context/BreadcrumbContext";
@@ -76,13 +76,13 @@ const SendApplicationToConsultee: React.FC = () => {
       try {
         const data = await getConsultationPack(consultationId, applicationId);
         setOrgEmail(data?.consultation?.consultee_email_address || "");
-        setPackSections((data?.packSections || []).filter((s: any) => s.include));
+        setPackSections(normalizePackSections((data?.packSections || []).filter((s: any) => s.include)));
         setPackDocuments((data?.packDocuments || []).filter((d: any) => d.include));
         setPackUploadedFiles(data?.uploadedFiles || []);
         setEmailMessage(data?.consultation?.consultee_email_message || "");
         const application = await applicationApiService.getApplicationById(applicationId).catch(() => null);
         setApplication(application);
-        const consultationDetails = await getConsultationDetailsById(consultationId).catch(() => null);
+        const consultationDetails = await getConsultationDetailsById(consultationId);
         setIsLpa(isLpaJourney(consultationDetails?.consultationType || ''));
         setApplicantReference(application?.operator_ref || "");
         setLpaOrgName(data?.consultation?.org_name || searchParams.get("consultationName") || "");
@@ -91,7 +91,7 @@ const SendApplicationToConsultee: React.FC = () => {
           getProposedDevelopment(applicationId, consultationId).catch(() => null),
           getFormMetadata(applicationId, consultationId).catch(() => null),
         ]);
-        setReview(await applicationApiService.getApplicationReview(applicationId).catch(() => null));
+        setReview(await applicationApiService.getApplicationReview(applicationId));
         setLpaDetails(lpaResult);
         setProposedDevelopment(proposedResult);
         setFormMetadata(metadataResult);
