@@ -120,9 +120,11 @@ describe('CPO executive summary', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Documents uploaded' })).not.toBeInTheDocument());
   });
 
-  it('does not show Save for later', async () => {
+  it('saves for later without a required upload and returns to the task list', async () => {
     renderPage(); await ready();
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/task-list'));
+    expect(cpoExecutiveSummaryService.save).toHaveBeenCalledWith('application-id', true);
   });
 
   it('shows an error when the template cannot be downloaded', async () => {
@@ -137,5 +139,7 @@ describe('CPO executive summary', () => {
     renderPage();
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Unable to load'));
     expect(screen.getByRole('button', { name: 'Save and continue' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
+    expect(cpoExecutiveSummaryService.save).not.toHaveBeenCalled();
   });
 });

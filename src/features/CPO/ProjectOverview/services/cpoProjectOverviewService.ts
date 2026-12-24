@@ -30,7 +30,7 @@ async function readResponse(response: Response): Promise<ProjectOverviewResponse
 export const cpoProjectOverviewService = {
   get: async (applicationId: string): Promise<ProjectOverviewResponse> =>
     readResponse(await fetch(buildBackendUrl(`/api/cpo/${applicationId}/project-overview`), { credentials: 'include' })),
-  save: async (applicationId: string, details: ProjectOverview): Promise<ProjectOverviewResponse> => {
+  save: async (applicationId: string, details: ProjectOverview, saveForLater = false): Promise<ProjectOverviewResponse> => {
     if (!contentVersions.has(applicationId)) await cpoProjectOverviewService.get(applicationId);
     let headers = getCsrfHeaders();
     if (!headers['X-CSRF-Token']) {
@@ -43,6 +43,7 @@ export const cpoProjectOverviewService = {
       body: JSON.stringify({
         expected_content_version: contentVersions.get(applicationId),
         page_id: PROJECT_OVERVIEW_PAGE_ID,
+        saveForLater,
         data: { project_name: details.projectName, project_summary: details.projectSummary },
       }),
     }));

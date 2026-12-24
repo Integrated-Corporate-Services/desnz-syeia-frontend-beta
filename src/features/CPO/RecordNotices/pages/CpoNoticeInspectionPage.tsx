@@ -71,7 +71,7 @@ const CpoNoticeInspectionPage: React.FC = () => {
       const addresses = addressPage || datePage ? list.some(item => item.id === address.id)
         ? list.map(item => item.id === address.id ? savedAddress : item) : [...list, savedAddress] : list;
       await cpoNoticesService.save(applicationId, 'inspection', { ...data?.record.inspection, format: 'reference', addresses }, later || addressPage || datePage);
-      if (later) navigate('/application-dashboard');
+      if (later) navigate(`/cpo/${applicationId}/task-list`);
       else if (addressPage) navigate(entryUrl('inspection-date', address.id));
       else if (datePage) navigate(`${base}/inspection${returnQuery}`);
       else navigate(`${base}/${params.get('from') ? 'check' : 'online'}${params.get('from') === 'check-and-submit' ? '?from=check-and-submit' : ''}`);
@@ -109,7 +109,7 @@ const CpoNoticeInspectionPage: React.FC = () => {
             </>}
         {canEdit && (addressPage || datePage
           ? <div className="govuk-button-group"><button className="govuk-button" type="submit">Continue</button></div>
-          : <div className="govuk-button-group">{!!list.length && <button className="govuk-button" type="submit">Save and continue</button>}{/* SYEIA-2918: Save for later hidden until functionality is built. Uncomment to restore. */}{/* <button className="govuk-button govuk-button--secondary" type="button" onClick={() => void save(true)}>Save for later</button> */}</div>)}
+          : <div className="govuk-button-group">{!!list.length && <button className="govuk-button" type="submit">Save and continue</button>}<button className="govuk-button govuk-button--secondary" type="button" onClick={() => void save(true)}>Save for later</button></div>)}
       </fieldset></form>
     </div></div></div>
   </>;

@@ -98,7 +98,7 @@ const CpoOrderDocumentsReasonsPage: React.FC = () => {
       }
       const result = await cpoOrderDocumentsService.save(applicationId, step, saveForLater, step === 'check' ? !saveForLater : null);
       setData((current) => result);
-      if (saveForLater) { navigate('/application-dashboard'); return; }
+      if (saveForLater) { navigate(`/cpo/${applicationId}/task-list`); return; }
       const next = fromCheck ? 'check' : DOCUMENT_STEPS[DOCUMENT_STEPS.indexOf(step) + 1];
       navigate(step === 'check' ? `${CPO_BASE_URL}/${applicationId}/${fromApplicationReview ? 'check-and-submit' : 'task-list'}` : `${base}/${next}${fromApplicationReview ? '?from=check-and-submit' : ''}`);
     } catch (failure) {
@@ -164,7 +164,7 @@ const CpoOrderDocumentsReasonsPage: React.FC = () => {
               </div>;
             })}</dl>
           </>}
-          <div className="govuk-button-group"><button className="govuk-button" type="submit">Save and continue</button>{/* SYEIA-2918: Save for later hidden until functionality is built. Uncomment to restore. */}{/* <button className="govuk-button govuk-button--secondary" type="button" onClick={() => void save(true)}>Save for later</button> */}</div>
+          <div className="govuk-button-group"><button className="govuk-button" type="submit">Save and continue</button><button className="govuk-button govuk-button--secondary" type="button" onClick={() => void save(true)}>Save for later</button></div>
         </fieldset>
       </form>
       {saving && <p className="govuk-body" role="status">Saving order documents...</p>}

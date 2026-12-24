@@ -73,7 +73,7 @@ describe('CpoNoticeNewspapersPage', () => {
       </BreadcrumbProvider>
     );
 
-    await screen.findByText('week-one.pdf');
+    await screen.findByRole('link', { name: 'week-one.pdf' });
     await act(async () => upload.props?.onValidationErrors?.(['You can upload no more than 2 newspaper notice documents.']));
     expect(await screen.findByRole('alert')).toHaveTextContent('You can upload no more than 2 newspaper notice documents.');
 
@@ -86,5 +86,55 @@ describe('CpoNoticeNewspapersPage', () => {
       ] }), false
     ));
     expect(navigation.navigate).toHaveBeenCalledWith('/cpo/app/record-notices/site');
+  });
+
+  it('preserves an empty first date when saving and reopening a second-date-only draft', async () => {
+    const secondDateOnlyDraft: NoticesResponse = {
+      ...response,
+      documents: [response.documents[1], response.documents[0]],
+      record: {
+        ...response.record,
+        newspapers: {
+          format: 'reference',
+          firstDate: '',
+          secondDate: '2026-10-14',
+          evidence: [{ fileId: 'file-2', date: '2026-10-14' }],
+        },
+      },
+    };
+    vi.mocked(cpoNoticesService.get).mockResolvedValue(secondDateOnlyDraft);
+    vi.mocked(cpoNoticesService.save).mockResolvedValue(secondDateOnlyDraft);
+
+    const renderPage = () => render(
+      <BreadcrumbProvider>
+        <MemoryRouter initialEntries={['/cpo/app/record-notices/newspapers']}>
+          <Routes>
+            <Route path="/cpo/:applicationId/record-notices/newspapers" element={<CpoNoticeNewspapersPage />} />
+          </Routes>
+        </MemoryRouter>
+      </BreadcrumbProvider>
+    );
+
+    const firstRender = renderPage();
+    await screen.findByRole('link', { name: 'week-one.pdf' });
+    expect(document.getElementById('firstDate-day')).toHaveValue('');
+    expect(document.getElementById('secondDate-day')).toHaveValue('14');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(cpoNoticesService.save).toHaveBeenCalledWith(
+      'app',
+      'newspapers',
+      expect.objectContaining({ evidence: [
+        { fileId: 'file-2', date: '2026-10-14' },
+        { fileId: 'file-1', date: '' },
+      ] }),
+      true
+    ));
+
+    firstRender.unmount();
+    renderPage();
+    await screen.findByRole('link', { name: 'week-one.pdf' });
+    expect(document.getElementById('firstDate-day')).toHaveValue('');
+    expect(document.getElementById('secondDate-day')).toHaveValue('14');
   });
 });

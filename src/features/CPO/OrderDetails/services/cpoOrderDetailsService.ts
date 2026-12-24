@@ -11,18 +11,24 @@ type OrderDetailsApiResponse = Versions & {
   order_name: string;
   purpose: string;
   can_edit: boolean;
+  includes_special_land?: boolean | null;
+  exchange_land?: boolean | null;
+  has_related_applications?: boolean | null;
+  related_applications?: OrderDetails['relatedApplications'];
 };
 
-type Snapshot = { versions: Versions; response: OrderDetailsResponse };
-
-// Only these steps are saved by the backend; the other steps are answered on screen only.
-const PAGES: Partial<Record<OrderStep, { pageId: string; field: 'order_name' | 'purpose'; key: 'orderName' | 'purpose' }>> = {
+const PAGES: Partial<Record<OrderStep, { pageId: string; field?: string; key?: keyof OrderDetails }>> = {
   name: { pageId: 'order-name', field: 'order_name', key: 'orderName' },
   purpose: { pageId: 'purpose', field: 'purpose', key: 'purpose' },
+  'special-land': { pageId: 'special-land', field: 'includes_special_land', key: 'includesSpecialLand' },
+  'exchange-land': { pageId: 'exchange-land', field: 'exchange_land', key: 'exchangeLand' },
+  'related-applications': { pageId: 'related-applications', field: 'has_related_applications', key: 'hasRelatedApplications' },
+  'related-applications-list': { pageId: 'related-applications-list', field: 'related_applications', key: 'relatedApplications' },
+  check: { pageId: 'check' },
 };
 
 // Latest versions seen per application in this tab; every GET and PATCH refreshes them.
-const snapshots = new Map<string, Snapshot>();
+const versions = new Map<string, Versions>();
 
 const endpoint = (applicationId: string) => buildBackendUrl(`/api/cpo/${applicationId}/order-details`);
 
@@ -40,14 +46,17 @@ async function readResponse(applicationId: string, response: Response): Promise<
   }
   const result: OrderDetailsApiResponse = await response.json();
   const mapped: OrderDetailsResponse = {
-    details: { ...EMPTY_ORDER_DETAILS, orderName: result.order_name ?? '', purpose: result.purpose ?? '' },
+    details: {
+      ...EMPTY_ORDER_DETAILS, orderName: result.order_name ?? '', purpose: result.purpose ?? '',
+      includesSpecialLand: result.includes_special_land ?? null,
+      exchangeLand: result.exchange_land ?? null,
+      hasRelatedApplications: result.has_related_applications ?? null,
+      relatedApplications: result.related_applications ?? [],
+    },
     documents: [],
     canEdit: result.can_edit,
   };
-  snapshots.set(applicationId, {
-    versions: { content_version: result.content_version, row_version: result.row_version },
-    response: mapped,
-  });
+  versions.set(applicationId, { content_version: result.content_version, row_version: result.row_version });
   return mapped;
 }
 
@@ -58,12 +67,9 @@ export const cpoOrderDetailsService = {
       headers: { 'X-Correlation-ID': generateCorrelationId() },
     })),
 
-  save: async (applicationId: string, step: string, changes: Partial<OrderDetails>, _saveForLater: boolean): Promise<OrderDetailsResponse> => {
+  save: async (applicationId: string, step: string, changes: Partial<OrderDetails>, saveForLater: boolean): Promise<OrderDetailsResponse> => {
     const page = PAGES[step as OrderStep];
-    if (!page) {
-      const current = snapshots.get(applicationId)?.response ?? { details: EMPTY_ORDER_DETAILS, documents: [] };
-      return { ...current, details: { ...current.details, ...changes } };
-    }
+    if (!page) throw new Error('Unable to save this order details page. Return to the task list and try again.');
 
     let headers = getCsrfHeaders();
     if (!headers['X-CSRF-Token']) {
@@ -72,16 +78,22 @@ export const cpoOrderDetailsService = {
     }
     if (!headers['X-CSRF-Token']) throw new Error('Unable to obtain CSRF token. Refresh the page.');
 
-    if (!snapshots.has(applicationId)) await cpoOrderDetailsService.get(applicationId);
-    const { versions } = snapshots.get(applicationId)!;
+    if (!versions.has(applicationId)) await cpoOrderDetailsService.get(applicationId);
+    const currentVersions = versions.get(applicationId)!;
     return readResponse(applicationId, await fetch(endpoint(applicationId), {
       method: 'PATCH', credentials: 'include',
       headers: { 'Content-Type': 'application/json', 'X-Correlation-ID': generateCorrelationId(), ...headers },
       body: JSON.stringify({
-        expected_content_version: versions.content_version,
-        expected_row_version: versions.row_version,
+        expected_content_version: currentVersions.content_version,
+        expected_row_version: currentVersions.row_version,
         page_id: page.pageId,
-        data: { [page.field]: changes[page.key] ?? '' },
+        saveForLater,
+        data: page.field && page.key ? {
+          [page.field]: changes[page.key] ?? (
+            page.key === 'orderName' || page.key === 'purpose' ? ''
+              : page.key === 'relatedApplications' ? [] : null
+          ),
+        } : {},
       }),
     }));
   },

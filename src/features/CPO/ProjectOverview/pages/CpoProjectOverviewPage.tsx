@@ -67,20 +67,20 @@ const CpoProjectOverviewPage: React.FC = () => {
   const errorFor = (id: string) => errors.find((error) => error.id === id)?.message;
   const inlineError = (id: string) => errorFor(id) && <p className="govuk-error-message" id={`${id}-error`}><span className="govuk-visually-hidden">Error:</span> {errorFor(id)}</p>;
 
-  const validate = (): FormError[] => {
+  const validate = (saveForLater = false): FormError[] => {
     const result: FormError[] = [];
     const projectName = details.projectName.trim();
     const projectSummary = details.projectSummary.trim();
-    if (!projectName) result.push({ id: 'projectName', message: ERRORS.projectNameRequired });
+    if (!projectName) { if (!saveForLater) result.push({ id: 'projectName', message: ERRORS.projectNameRequired }); }
     else if (projectName.length > PROJECT_NAME_MAX_LENGTH) result.push({ id: 'projectName', message: ERRORS.projectNameMax });
-    if (!projectSummary) result.push({ id: 'projectSummary', message: ERRORS.projectSummaryRequired });
+    if (!projectSummary) { if (!saveForLater) result.push({ id: 'projectSummary', message: ERRORS.projectSummaryRequired }); }
     else if (projectSummary.length > PROJECT_SUMMARY_MAX_LENGTH) result.push({ id: 'projectSummary', message: ERRORS.projectSummaryMax });
     return result;
   };
 
-  const save = async () => {
+  const save = async (saveForLater = false) => {
     if (loading || saving || loadFailed) return;
-    const validationErrors = validate();
+    const validationErrors = validate(saveForLater);
     if (validationErrors.length) { setErrors(validationErrors); return; }
     setSaving(true);
     setErrors([]);
@@ -88,8 +88,8 @@ const CpoProjectOverviewPage: React.FC = () => {
       await cpoProjectOverviewService.save(applicationId, {
         projectName: details.projectName.trim(),
         projectSummary: details.projectSummary.trim(),
-      });
-      navigate(exitUrl);
+      }, saveForLater);
+      navigate(saveForLater ? `${CPO_BASE_URL}/${applicationId}/task-list` : exitUrl);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to save the project overview. Try again.';
       const fieldId = /summary/i.test(message) ? 'projectSummary' : /name/i.test(message) ? 'projectName' : 'project-overview-heading';
@@ -130,7 +130,7 @@ const CpoProjectOverviewPage: React.FC = () => {
               <div className="govuk-character-count__sr-status govuk-visually-hidden" aria-live="polite">{count}</div>
             </div>
           </div>
-          <div className="govuk-button-group govuk-!-margin-top-6"><button className="govuk-button" type="submit">Save and continue</button></div>
+          <div className="govuk-button-group govuk-!-margin-top-6"><button className="govuk-button" type="submit">Save and continue</button><button className="govuk-button govuk-button--secondary" type="button" onClick={() => void save(true)}>Save for later</button></div>
         </fieldset>
       </form>
       {saving && <p className="govuk-body" role="status">Saving project overview...</p>}

@@ -72,7 +72,7 @@ const CpoNoticeInspectionAddressPage: React.FC = () => {
       const addresses = addressPage || datePage ? list.some(item => item.id === address.id)
         ? list.map(item => item.id === address.id ? savedAddress : item) : [...list, savedAddress] : list;
       const result = await cpoNoticesService.save(applicationId, 'inspection', { ...data?.record.inspection, format: 'reference', addresses }, later || addressPage || datePage);
-      if (later) navigate('/application-dashboard');
+      if (later) navigate(`/cpo/${applicationId}/task-list`);
       else if (addressPage) {
         const persistedAddresses = inspectionAddresses(result.record.inspection);
         const persistedAddress = persistedAddresses.find(item => item.id === address.id)
