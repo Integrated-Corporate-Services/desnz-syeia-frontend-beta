@@ -64,7 +64,7 @@ const CpoNoticeNewspapersPage: React.FC = () => {
         setData(result);
         const saved = result.record[step] || {};
         const dates = [...new Set(saved.evidence?.map(entry => entry.date).filter(Boolean) || [])].sort();
-        setAnswer(step === 'check' ? { confirmed: null } : step === 'newspapers' ? { ...saved, firstDate: saved.firstDate || dates[0] || '', secondDate: saved.secondDate || dates[1] || '' } : saved);
+        setAnswer(step === 'check' ? { confirmed: null } : step === 'newspapers' ? { ...saved, firstDate: saved.firstDate ?? dates[0] ?? '', secondDate: saved.secondDate ?? dates[1] ?? '' } : saved);
       }
     }).catch((failure) => { if (active) { setLoadFailed(true); setErrors([{ id: 'notices-heading', message: failure instanceof Error ? failure.message : 'Unable to load your publicity record. Refresh the page.' }]); } })
       .finally(() => { if (active) setLoading(false); });

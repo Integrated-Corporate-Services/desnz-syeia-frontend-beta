@@ -73,8 +73,8 @@ export const inspectionErrorField = (message: string, addressPage: boolean, date
 export const publicationDateForFile = (fileId: string, index: number, answer: NoticeAnswer, previous?: NoticeAnswer) => {
   const previousDate = previous?.evidence?.find(entry => entry.fileId === fileId)?.date;
   const previousDates = [...new Set(previous?.evidence?.map(entry => entry.date).filter(Boolean) || [])].sort();
-  const first = previous?.firstDate || previousDates[0];
-  const second = previous?.secondDate || previousDates[1];
+  const first = previous?.firstDate ?? previousDates[0];
+  const second = previous?.secondDate ?? previousDates[1];
   const firstInsertion = previousDate && first && previousDate === first ? true : previousDate && second && previousDate === second ? false : index === 0;
   return (firstInsertion ? answer.firstDate : answer.secondDate) || '';
 };
