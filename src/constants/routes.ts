@@ -1,4 +1,4 @@
-﻿import { S37_BASE_URL } from './s37';
+import { S37_BASE_URL } from './s37';
 // import { TLP_BASE_URL } from './tlp';
 import { NWL_BASE_URL } from './nwl';
 import { CPO_BASE_URL } from './cpo';
@@ -148,7 +148,10 @@ import RouteMapOnlyPage from '../features/RouteMap/page/RouteMapOnlyPage';
 import ConsultationInitialQuestion from '../features/Consultation/pages/ConsultationInitialQuestion';
 import ConsultationResponseInitialQuestion from '../features/Consultation/pages/ConsultationResponseInitialQuestion';
 import ConsultationRequestNotSent from '../features/Consultation/pages/ConsultationRequestNotSent';
-import LPADetailsPage from '../features/Consultation/pages/LPADetailsPage';
+import ConsulteeContactDetailsPage from '../features/Consultation/pages/ConsulteeContactDetailsPage';
+import LpaShareSectionsPage from '../features/Consultation/pages/LpaShareSectionsPage';
+import LpaShareDocumentsPage from '../features/Consultation/pages/LpaShareDocumentsPage';
+import LpaAdditionalDocumentsPage from '../features/Consultation/pages/LpaAdditionalDocumentsPage';
 import ProposedDevelopmentPage from '../features/Consultation/pages/ProposedDevelopmentPage';
 import EvidenceResponseNotReceivedPage from '../features/Consultation/pages/EvidenceResponseNotReceivedPage';
 import RemoveConsultation from '../features/Consultation/pages/RemoveConsultation';
@@ -406,6 +409,27 @@ export const ROUTE_CONFIG: RouteConfig[] = [
     },
 
     {
+        path: `${S37_BASE_URL}/:applicationId/consultation/:consultationId/lpa-share-sections`,
+        component: LpaShareSectionsPage,
+        auth: true,
+        layout: true,
+    },
+
+    {
+        path: `${S37_BASE_URL}/:applicationId/consultation/:consultationId/lpa-share-documents`,
+        component: LpaShareDocumentsPage,
+        auth: true,
+        layout: true,
+    },
+
+    {
+        path: `${S37_BASE_URL}/:applicationId/consultation/:consultationId/lpa-additional-documents`,
+        component: LpaAdditionalDocumentsPage,
+        auth: true,
+        layout: true,
+    },
+
+    {
         path: `${S37_BASE_URL}/:applicationId/consultation/:consultationId/download-form`,
         component: DownloadLpaConsultationFormPage,
         auth: true,
@@ -413,8 +437,8 @@ export const ROUTE_CONFIG: RouteConfig[] = [
     },
 
     {
-        path: `${S37_BASE_URL}/:applicationId/consultation/:consultationId/lpa-details`,
-        component: LPADetailsPage,
+        path: `${S37_BASE_URL}/:applicationId/consultation/:consultationId/consultee-contact-details`,
+        component: ConsulteeContactDetailsPage,
         auth: true,
         layout: true,
     },

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { S37_BASE_URL } from '../../../constants/s37';
-import { getConsultationDetailsById } from '../../../services/consultationService';
+import { getConsultationDetailsById, saveRequestAlreadySent } from '../../../services/consultationService';
 import { ConsultationType, isLpaJourney } from '../../../constants/consultationType';
 import log from '../../../logger';
 import PageTitle from '../../../components/PageTitle';
@@ -17,6 +17,7 @@ const ConsultationInitialQuestion: React.FC = () => {
   const [alreadySent, setAlreadySent] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLpa, setIsLpa] = useState<boolean | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -44,19 +45,18 @@ const ConsultationInitialQuestion: React.FC = () => {
           return;
         }
         
-        // If consultation type is not LPA or OTHER-LPA (does not follow LPA journey), redirect to ConsultationRequestPage
-        if (!isLpaJourney(consultationDetails?.consultationType || '')) {
-          log.info('[ConsultationInitialQuestion] Redirecting to consultation request page for non-LPA consultation');
-          navigate(
-            `${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/consultation-request?consultationName=${encodeURIComponent(consultationName)}`,
-            { replace: true } // Replace history entry to fix browser back button navigation
-          );
-          return;
-        }
+        // Non-LPA consultees follow a shorter journey but still start with the "already sent" question
+        setIsLpa(isLpaJourney(consultationDetails?.consultationType || ''));
         
+        setAlreadySent(
+          typeof consultationDetails?.requestAlreadySent === 'boolean'
+            ? (consultationDetails.requestAlreadySent ? 'yes' : 'no')
+            : ''
+        );
         setIsLoading(false);
       } catch (error) {
         log.error('[ConsultationInitialQuestion] Error fetching consultation details:', error);
+        setError('We could not load the consultation details. Refresh the page and try again.');
         setIsLoading(false);
       }
     };
@@ -64,9 +64,23 @@ const ConsultationInitialQuestion: React.FC = () => {
     fetchConsultationDetails();
   }, [consultationId, applicationId, consultationName, navigate]);
 
-  const handleSaveAndContinue = () => {
+  const handleSaveAndContinue = async () => {
+    if (isLpa === null) {
+      setError('We could not load the consultation details. Refresh the page and try again.');
+      return;
+    }
     if (!alreadySent) {
       setError('Select yes if you have already sent a consultation request to this organisation');
+      return;
+    }
+
+    try {
+      if (consultationId) {
+        await saveRequestAlreadySent(consultationId, alreadySent === 'yes');
+      }
+    } catch (err) {
+      log.error('[ConsultationInitialQuestion] Error saving answer:', err);
+      setError('There was a problem saving your answer. Try again.');
       return;
     }
 
@@ -74,8 +88,9 @@ const ConsultationInitialQuestion: React.FC = () => {
       // Navigate to provide evidence page (existing ConsultationRequestPage)
       navigate(`${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/consultation-request?consultationName=${encodeURIComponent(consultationName)}`);
     } else {
-      // Navigate to ConsultationRequestNotSent page when "No" is selected
-      navigate(`${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/initial-consultation-question?consultationName=${encodeURIComponent(consultationName)}`);
+      // "No": LPAs first confirm the applicant details; other consultees go straight to their contact details
+      const nextPage = isLpa ? 'initial-consultation-question' : 'consultee-contact-details';
+      navigate(`${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/${nextPage}?consultationName=${encodeURIComponent(consultationName)}`);
     }
   };
 

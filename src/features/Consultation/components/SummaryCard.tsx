@@ -110,8 +110,6 @@ const ConsultationSummaryCard: React.FC<ConsultationSummaryCardProps> = ({
         requestUrlWithParams = `${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/public-notices?consultationName=${encodedName}`;
     } else if (isLpaJourney) {
         requestUrlWithParams = `${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/initial-question?consultationName=${encodedName}`;
-    } else if (statusDisplay === ConsultationStatus.DRAFT) {
-        requestUrlWithParams = `${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/consultation-request?consultationName=${encodedName}`;
     }
 
     const notRequiredPageUrl = `${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/not-required`;

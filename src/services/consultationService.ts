@@ -32,6 +32,11 @@ export async function saveConsultationMessage(consultationId: string, message: s
     return response.data;
 }
 
+export async function saveRequestAlreadySent(consultationId: string, requestAlreadySent: boolean): Promise<any> {
+    const response = await axios.post(`/api/consultations/${consultationId}/request-already-sent`, { requestAlreadySent });
+    return response.data;
+}
+
 export async function withdrawConsultationRequest({ applicationId, consultationId, updatedBy }: { applicationId: string; consultationId: string; updatedBy: string }): Promise<any> {
     const url = buildBackendUrl(`/api/consultations/${applicationId}/${consultationId}/withdraw-consultation`);
     const response = await fetch(url, {

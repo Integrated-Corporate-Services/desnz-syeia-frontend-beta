@@ -1,11 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { useParams, useSearchParams, Link, useNavigate } from "react-router-dom";
 import { useAuthUser } from "../../../hooks/useAuthUser";
 import { S37_BASE_URL } from "../../../constants/s37";
 import { getConsultationDetailsById, saveConsultationMessage } from "../../../services/consultationService";
+import { getLpaDetails } from "../../../services/consultationLpaDetailsService";
 import PageTitle from "../../../components/PageTitle";
 import { useBreadcrumb } from "../../../context/BreadcrumbContext";
+import { applicationApiService } from "../../../services/applicationApiService";
 
+const SUBJECT_PREFIX = "Consultation request for overhead lines (Electricity Act 1989)";
+const MAX_MESSAGE_LENGTH = 4000;
+const buildDefaultMessage = (replyEmail: string) =>
+  "An application has been sent to the Secretary of State under section 37 of the Electricity Act 1989 seeking consent to install or keep installed an electric line above ground.\n\n" +
+  "Your views are requested to inform a decision as to whether to grant this consent. Application details, including associated documents, are available to download using the link in this email.\n\n" ;
 const EmailTemplate: React.FC = () => {
   const [searchParams] = useSearchParams();
   const { applicationId, consultationId } = useParams();
@@ -14,14 +21,18 @@ const EmailTemplate: React.FC = () => {
   const userId = user?.email || "";
   const navigate = useNavigate();
 
-  const [message, setMessage] = useState(
-    "An application has been sent to the Secretary of State under s37 of the Electricity Act 1989 seeking consent to install or keep installed an electric line above ground.\n\n" +
-    "The views of your authority are required to inform a decision as to whether to grant this consent. Application details, including associated documents, can be viewed in this email."
-  );
+  const [message, setMessage] = useState("");
+  const [hasSavedMessage, setHasSavedMessage] = useState(false);
+  const [detailsLoaded, setDetailsLoaded] = useState(false);
   const [consulteeEmailAddress, setConsulteeEmailAddress] = useState("");
+  const [consulteeName, setConsulteeName] = useState(orgname);
+  const [applicantReference, setApplicantReference] = useState("");
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [consulteeEmailError, setConsulteeEmailError] = useState<string | null>(null);
+
+  const subject = `${SUBJECT_PREFIX}${applicantReference ? `: ${applicantReference}` : ""}`;
 
   useBreadcrumb(
     <nav className="govuk-breadcrumbs" aria-label="Breadcrumb">
@@ -49,24 +60,57 @@ const EmailTemplate: React.FC = () => {
       setError(null);
       try {
         const data = await getConsultationDetailsById(consultationId);
-        if (data.consulteeEmailMessage) setMessage(data.consulteeEmailMessage);
-        if (data.consulteeEmailAddress) setConsulteeEmailAddress(data.consulteeEmailAddress);
+        if (data.consulteeEmailMessage) {
+          setMessage(data.consulteeEmailMessage);
+          setHasSavedMessage(true);
+        }
+        if (data.consulteeOrganisationName && !orgname) setConsulteeName(data.consulteeOrganisationName);
+
+        // The consultee email comes from the consultee contact details page
+        let email = "";
+        if (applicationId) {
+          try {
+            const contact = await getLpaDetails(applicationId, consultationId);
+            email = contact?.lpaContactEmail || "";
+          } catch {
+            email = "";
+          }
+        }
+        setConsulteeEmailAddress(email || data.consulteeEmailAddress || "");
       } catch (err: any) {
         setError(err.message);
       } finally {
+        setDetailsLoaded(true);
         setLoading(false);
       }
     }
     fetchConsultationDetails();
-  }, [consultationId]);
+  }, [consultationId, applicationId, orgname]);
+
+  useEffect(() => {
+    if (detailsLoaded && !hasSavedMessage) setMessage(buildDefaultMessage(userId));
+  }, [detailsLoaded, hasSavedMessage, userId]);
+
+  useEffect(() => {
+    async function fetchReference() {
+      if (!applicationId) return;
+      try {
+        const application = await applicationApiService.getApplicationById(applicationId);
+        setApplicantReference(application?.operator_ref || "");
+      } catch {
+        setApplicantReference("");
+      }
+    }
+    fetchReference();
+  }, [applicationId]);
 
   // Expand textarea to fit content on initial load and when message changes
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
       textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
     }
-  }, [message]);
+  }, [message, loading, detailsLoaded]);
 
   // GOV.UK email validation regex
   const govUkEmailRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -75,21 +119,22 @@ const EmailTemplate: React.FC = () => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setConsulteeEmailError(null);
     // Email validation for Save and continue
     if (action === "continue") {
-      if (!consulteeEmailAddress) {
-        setError("Consultee email address is required.");
+      if (!consulteeEmailAddress.trim()) {
+        setConsulteeEmailError("Enter a consultee email address on the contact details page");
         setLoading(false);
         return;
       }
-      if (!govUkEmailRegex.test(consulteeEmailAddress)) {
-        setError("Enter a valid email address in the correct format, like name@example.com");
+      if (!govUkEmailRegex.test(consulteeEmailAddress.trim())) {
+        setConsulteeEmailError("Enter an email address in the correct format, like name@example.com");
         setLoading(false);
         return;
       }
     }
     try {
-      await saveConsultationMessage(consultationId!, message, consulteeEmailAddress);
+      await saveConsultationMessage(consultationId!, message.trim(), consulteeEmailAddress.trim());
       if (action === "save") {
         navigate(`${S37_BASE_URL}/${applicationId}/consultation-details`);
       } else if (action === "continue") {
@@ -108,39 +153,63 @@ const EmailTemplate: React.FC = () => {
             <div className="govuk-width-container">
             <div className="govuk-grid-row">
         <div className="govuk-grid-column-two-thirds">
-          <p className="govuk-hint govuk-!-margin-top-6">{orgname}</p>
-          <h1 className="govuk-heading-l">Create email to consultee</h1>
+          <h1 className="govuk-heading-l">
+            <span className="govuk-caption-xl govuk-!-margin-top-0">{consulteeName}</span>
+            Create email to consultee
+          </h1>
           <p className="govuk-body">Review the details you're about to send.</p>
-          {error && <div className="govuk-error-summary govuk-!-width-two-thirds">{error}</div>}
-          <form>
-            <div className="govuk-form-group">
-              <label className="govuk-label govuk-label--s" htmlFor="applicant-email">Applicant email address</label>
-              <input className="govuk-input" id="applicant-email" name="applicant-email" type="email" defaultValue={userId} />
+          {(consulteeEmailError || error) && (
+            <div className="govuk-error-summary" role="alert" tabIndex={-1} data-module="govuk-error-summary">
+              <h2 className="govuk-error-summary__title">There is a problem</h2>
+              <div className="govuk-error-summary__body">
+                <ul className="govuk-list govuk-error-summary__list">
+                  {consulteeEmailError && (
+                    <li><a href="#consultee-email">{consulteeEmailError}</a></li>
+                  )}
+                  {error && <li>{error}</li>}
+                </ul>
+              </div>
             </div>
-            <div className="govuk-form-group">
-              <label className="govuk-label govuk-label--s" htmlFor="consultee-email">Consultee email address</label>
-              <span className="govuk-hint">For example: john.smith@example.com</span>
-              <input
-                className="govuk-input"
-                id="consultee-email"
-                name="consultee-email"
-                type="email"
-                value={consulteeEmailAddress}
-                onChange={e => setConsulteeEmailAddress(e.target.value)}
-              />
-            </div>
-            <div className="govuk-form-group">
-              <label className="govuk-label govuk-label--s" htmlFor="subject">Subject</label>
-              <input className="govuk-input" id="subject" name="subject" readOnly type="text" defaultValue="Consultation request for overhead lines (Electricity Act 1989)" />
-            </div>
-            <div className="govuk-form-group">
-              <label className="govuk-label" htmlFor="message">Message</label>
+          )}
+          <form noValidate>
+            <dl className="govuk-summary-list govuk-!-margin-bottom-2">
+              <div className="govuk-summary-list__row govuk-summary-list__row--no-actions">
+                <dt className="govuk-summary-list__key">Applicant email address</dt>
+                <dd className="govuk-summary-list__value" style={{ whiteSpace: "nowrap" }}>{userId}</dd>
+              </div>
+              <div className="govuk-summary-list__row" id="consultee-email">
+                <dt className="govuk-summary-list__key">Consultee email address</dt>
+                <dd className="govuk-summary-list__value" style={{ whiteSpace: "nowrap" }}>{consulteeEmailAddress}</dd>
+                <dd className="govuk-summary-list__actions">
+                  <Link
+                    className="govuk-link"
+                    to={`${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/consultee-contact-details?consultationName=${encodeURIComponent(consulteeName)}`}
+                  >
+                    Change<span className="govuk-visually-hidden"> consultee email address</span>
+                  </Link>
+                </dd>
+              </div>
+              <div className="govuk-summary-list__row govuk-summary-list__row--no-actions">
+                <dt className="govuk-summary-list__key">Subject</dt>
+                <dd className="govuk-summary-list__value">{subject}</dd>
+              </div>
+            </dl>
+            <p className="govuk-hint govuk-!-font-size-16">
+              The applicant email address comes from your account and cannot be changed here.
+            </p>
+
+            <div className="govuk-form-group govuk-!-margin-top-6">
+              <h2 className="govuk-heading-m">
+                <label htmlFor="message">Message</label>
+              </h2>
               <textarea
                 ref={textareaRef}
                 className="govuk-textarea"
                 id="message"
                 name="message"
                 rows={6}
+                maxLength={MAX_MESSAGE_LENGTH}
+                aria-describedby="message-hint"
                 style={{ width: '100%', resize: 'vertical', minHeight: '120px', overflow: 'hidden' }}
                 value={message}
                 onChange={e => setMessage(e.target.value)}
@@ -151,9 +220,9 @@ const EmailTemplate: React.FC = () => {
                 }}
                 disabled={loading}
               />
+              <div id="message-hint" className="govuk-hint">You can enter up to 4,000 characters</div>
             </div>
             <div className="govuk-button-group govuk-!-margin-top-6">
-              <button type="button" className="govuk-button govuk-button--secondary" onClick={e => handleSaveMessage(e, "save")}>Save for later</button>
               <button
                 type="button"
                 className="govuk-button"
@@ -162,6 +231,14 @@ const EmailTemplate: React.FC = () => {
               >
                 Save and continue
               </button>
+              {/* <button
+                type="button"
+                className="govuk-button govuk-button--secondary"
+                onClick={e => handleSaveMessage(e, "save")}
+                disabled={loading}
+              >
+                Save for later
+              </button> */}
             </div>
           </form>
         </div>
