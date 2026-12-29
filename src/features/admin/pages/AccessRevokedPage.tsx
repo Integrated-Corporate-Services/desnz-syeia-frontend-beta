@@ -1,5 +1,5 @@
 import React from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useManageUsersNavigation } from '../../../hooks';
 import PageTitle from '../../../components/PageTitle';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
@@ -23,7 +23,9 @@ const AccessRevokedPage: React.FC = () => {
     </a>
   );
 
-  const state = location.state as { userName?: string; userEmail?: string } | null;
+  const state = location.state as {
+    userName?: string; userEmail?: string; userId?: string; organisationId?: string;
+  } | null;
   const userName = state?.userName || ACCESS_REVOKED_CONSTANTS.DEFAULT_USER_NAME;
   const userEmail = state?.userEmail || '';
 
@@ -56,6 +58,12 @@ const AccessRevokedPage: React.FC = () => {
             <p className="govuk-body govuk-!-margin-bottom-5">{ACCESS_REVOKED_CONSTANTS.NOTIFIED}</p>
             <p className="govuk-body govuk-!-margin-bottom-5">{ACCESS_REVOKED_CONSTANTS.REINSTATE_WINDOW}</p>
             <p className="govuk-body govuk-!-margin-bottom-7">{ACCESS_REVOKED_CONSTANTS.REINSTATE}</p>
+            {state?.userId && <p className="govuk-body">
+              <Link to={`/admin/manage-user/${state.userId}`} className="govuk-link"
+                state={{ organisationId: state.organisationId }}>
+                View this user's access history
+              </Link>
+            </p>}
 
             <button
               type="button"

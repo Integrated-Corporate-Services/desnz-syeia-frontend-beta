@@ -1,12 +1,31 @@
 import { buildBackendUrl } from "../utils/apiConfig";
 import { createLogger } from "../utils/logger";
 import { getCsrfHeaders } from "../utils/csrf";
-import type { User, CreateUserData } from "../types/user";
+import type { User, CreateUserData, UserAccessHistory } from "../types/user";
 import type { ServiceResponse } from "../types/common";
 
 const logger = createLogger("userService");
 
 class UserService {
+  async getUserAccessHistory(
+    userId: string, organisationId?: string, offset = 0
+  ): Promise<ServiceResponse<UserAccessHistory>> {
+    try {
+      const params = new URLSearchParams({ limit: "20", offset: String(offset) });
+      if (organisationId) params.set("organisationId", organisationId);
+      const response = await fetch(
+        buildBackendUrl(`/api/users/${encodeURIComponent(userId)}/access-history?${params}`),
+        { credentials: "include" }
+      );
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data: UserAccessHistory = await response.json();
+      return { success: true, data };
+    } catch (error) {
+      logger.error("Failed to fetch user access history:", error);
+      return { success: false, message: "Failed to load access history. Please try again." };
+    }
+  }
+
   /**
    * Get users for an organization (or all if admin)
    */
@@ -188,14 +207,16 @@ class UserService {
   /**
    * Reactivate user
    */
-  async reactivateUser(userId: string): Promise<ServiceResponse<void>> {
+  async reactivateUser(userId: string, organisationId: string): Promise<ServiceResponse<void>> {
     try {
       const response = await fetch(buildBackendUrl(`/api/users/${userId}/reactivate`), {
         method: "PATCH",
         headers: {
+          "Content-Type": "application/json",
           ...getCsrfHeaders()
         },
-        credentials: "include"
+        credentials: "include",
+        body: JSON.stringify({ organisationId })
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return {

@@ -37,3 +37,26 @@ export interface UserCreatedData {
   organisation: string;
   welcomeEmailSent: boolean;
 }
+
+export interface UserAccessAuditRecord {
+  audit_event_id: string;
+  event_type: "user_access_revoked" | "user_access_reinstated";
+  occurred_at: string;
+  user_id: string;
+  user_name: string;
+  user_email: string | null;
+  actor_id: string;
+  actor_role: string;
+  actor_name: string;
+  actor_email: string | null;
+  organisation_id: string;
+  organisation_name: string | null;
+  role: string;
+  revoked_at: string;
+  reinstatement_deadline: string;
+}
+
+export interface UserAccessHistory {
+  entries: UserAccessAuditRecord[];
+  hasMore: boolean;
+}

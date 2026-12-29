@@ -62,7 +62,9 @@ const RevokeUserAccessPage: React.FC = () => {
     setOrganisationError('');
     setProcessing(true);
     try {
-      await confirmRevokeAccess(userId, navigateToAccessRevoked, targetOrganisationId);
+      await confirmRevokeAccess(userId, data => navigateToAccessRevoked({
+        ...data, userId, organisationId: targetOrganisationId,
+      }), targetOrganisationId);
     } finally {
       setProcessing(false);
     }
