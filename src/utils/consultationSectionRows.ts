@@ -64,7 +64,13 @@ export function buildSectionRows(review: any, selectedDocuments: SelectedPackDoc
   const selected = new Set(selectedDocuments.flatMap(doc => (doc.documentId ? [doc.documentId] : [])));
 
   const overview = sections.projectDetails?.overview;
-  const project = { ...(overview?.project_details || {}), ...(overview?.application_project_overview || {}) };
+  const project = {
+    ...(overview?.project_details || {}),
+    ...(overview?.application_project_overview || {}),
+    project_name: overview?.application_project_overview?.project_name || overview?.project_details?.project_name,
+    project_description: overview?.application_project_overview?.project_description || overview?.project_details?.project_description,
+    projectDescription: overview?.application_project_overview?.projectDescription || overview?.project_details?.projectDescription,
+  };
   const projectName = project.project_name || overview?.application_relations?.[0]?.project_name;
 
   const projectOverview: SectionRow[] = [

@@ -114,7 +114,7 @@ const LpaShareSectionsPage: React.FC = () => {
 
             <form onSubmit={handleSubmit} noValidate>
               <div className={`govuk-form-group ${validationError ? 'govuk-form-group--error' : ''}`}>
-                <fieldset className="govuk-fieldset" aria-describedby="sections-hint">
+                <fieldset className="govuk-fieldset" aria-describedby={`sections-hint${validationError ? ' sections-error' : ''}`}>
                   <legend className="govuk-fieldset__legend govuk-visually-hidden">
                     Choose the sections you want to share
                   </legend>

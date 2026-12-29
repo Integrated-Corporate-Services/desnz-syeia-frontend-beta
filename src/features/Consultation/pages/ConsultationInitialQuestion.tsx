@@ -17,6 +17,7 @@ const ConsultationInitialQuestion: React.FC = () => {
   const [alreadySent, setAlreadySent] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isLpa, setIsLpa] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -65,6 +66,7 @@ const ConsultationInitialQuestion: React.FC = () => {
   }, [consultationId, applicationId, consultationName, navigate]);
 
   const handleSaveAndContinue = async () => {
+    if (isSaving) return;
     if (isLpa === null) {
       setError('We could not load the consultation details. Refresh the page and try again.');
       return;
@@ -74,6 +76,7 @@ const ConsultationInitialQuestion: React.FC = () => {
       return;
     }
 
+    setIsSaving(true);
     try {
       if (consultationId) {
         await saveRequestAlreadySent(consultationId, alreadySent === 'yes');
@@ -81,8 +84,10 @@ const ConsultationInitialQuestion: React.FC = () => {
     } catch (err) {
       log.error('[ConsultationInitialQuestion] Error saving answer:', err);
       setError('There was a problem saving your answer. Try again.');
+      setIsSaving(false);
       return;
     }
+    setIsSaving(false);
 
     if (alreadySent === 'yes') {
       // Navigate to provide evidence page (existing ConsultationRequestPage)
@@ -170,6 +175,7 @@ const ConsultationInitialQuestion: React.FC = () => {
                         type="radio"
                         value="yes"
                         checked={alreadySent === 'yes'}
+                        disabled={isSaving}
                         onChange={(e) => {
                           setAlreadySent(e.target.value);
                           setError('');
@@ -187,6 +193,7 @@ const ConsultationInitialQuestion: React.FC = () => {
                         type="radio"
                         value="no"
                         checked={alreadySent === 'no'}
+                        disabled={isSaving}
                         onChange={(e) => {
                           setAlreadySent(e.target.value);
                           setError('');
@@ -209,6 +216,8 @@ const ConsultationInitialQuestion: React.FC = () => {
                   className="govuk-button"
                   data-module="govuk-button"
                   onClick={handleSaveAndContinue}
+                  disabled={isSaving}
+                  aria-disabled={isSaving}
                 >
                   Save and continue
                 </button>
