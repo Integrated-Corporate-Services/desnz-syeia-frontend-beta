@@ -119,7 +119,7 @@ const SendApplicationToConsultee: React.FC = () => {
         applicationId,
         sections: packSections,
         // Selections left over from a section that is no longer shared must not be sent
-        documents: isLpa ? clearDocumentsOfUnsharedSections(packDocuments, packSections).filter((d: any) => d.include) : packDocuments,
+        documents: clearDocumentsOfUnsharedSections(packDocuments, packSections).filter((d: any) => d.include),
         uploadedFiles,
       });
       const sentParams = new URLSearchParams({

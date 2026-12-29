@@ -69,12 +69,8 @@ const EmailTemplate: React.FC = () => {
         // The consultee email comes from the consultee contact details page
         let email = "";
         if (applicationId) {
-          try {
-            const contact = await getLpaDetails(applicationId, consultationId);
-            email = contact?.lpaContactEmail || "";
-          } catch {
-            email = "";
-          }
+          const contact = await getLpaDetails(applicationId, consultationId);
+          email = contact?.lpaContactEmail || "";
         }
         setConsulteeEmailAddress(email || data.consulteeEmailAddress || "");
       } catch (err: any) {
