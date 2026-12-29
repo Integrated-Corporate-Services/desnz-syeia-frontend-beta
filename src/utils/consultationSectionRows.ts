@@ -152,11 +152,10 @@ export function buildSectionRows(review: any, selectedDocuments: SelectedPackDoc
   const routeRows: SectionRow[] = routes.length
     ? routes.flatMap((route, index) => {
         const points = (route.gridPoints || []).map((point: any) => `${point.easting}, ${point.northing}`).join('\n');
+        const justification = route.disconnected_route_justification || route.disconnectedroute_justification;
         return [
           { label: `Route ${String.fromCharCode(65 + index)} (easting, northing)`, value: points || DASH },
-          ...(route.disconnectedroute_justification
-            ? [{ label: 'Disconnected route justification', value: route.disconnectedroute_justification }]
-            : []),
+          ...(justification ? [{ label: 'Disconnected route justification', value: justification }] : []),
         ];
       })
     : [{ label: 'Route', value: DASH }];
@@ -206,7 +205,12 @@ export function buildSectionRows(review: any, selectedDocuments: SelectedPackDoc
     },
     {
       label: 'Is this application for screening only?',
-      value: eia && eia.screening_only !== undefined ? yesNo(eia.screening_only) : DASH,
+      value:
+        eia && eia.is_eia_development !== undefined && !eia.is_eia_development
+          ? 'No'
+          : eia && eia.screening_only !== undefined
+            ? yesNo(eia.screening_only)
+            : DASH,
     },
   ];
 
