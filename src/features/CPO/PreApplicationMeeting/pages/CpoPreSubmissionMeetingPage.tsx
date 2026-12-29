@@ -98,7 +98,7 @@ const CpoPreSubmissionMeetingPage: React.FC = () => {
         answer, reason: answer === 'No, I don’t need this meeting' ? reason.trim() : '',
       }, complete);
       navigate(!complete
-        ? '/application-dashboard'
+        ? `${CPO_BASE_URL}/${applicationId}/task-list`
         : `${CPO_BASE_URL}/${applicationId}/pre-submission-meeting/confirmation`);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Unable to save your answer. Try again.');
@@ -176,7 +176,7 @@ const CpoPreSubmissionMeetingPage: React.FC = () => {
               {loading && <p className="govuk-body" role="status">Loading your answer...</p>}
               <div className="govuk-button-group">
                 <button className="govuk-button" type="submit" disabled={loading || saving || loadFailed}>Save and continue</button>
-                {/* SYEIA-2918: Save for later hidden until functionality is built. Uncomment to restore. */}{/* <button className="govuk-button govuk-button--secondary" type="button" disabled={loading || saving || loadFailed} onClick={() => void save(false)}>Save for later</button> */}
+                <button className="govuk-button govuk-button--secondary" type="button" disabled={loading || saving || loadFailed} onClick={() => void save(false)}>Save for later</button>
               </div>
               {saving && <p className="govuk-body" role="status">Saving your answer...</p>}
             </form>

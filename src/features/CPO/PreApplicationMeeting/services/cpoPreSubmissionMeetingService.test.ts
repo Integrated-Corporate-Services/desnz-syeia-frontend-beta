@@ -53,6 +53,7 @@ describe('cpoPreSubmissionMeetingService', () => {
       expected_content_version: 7,
       expected_row_version: 2,
       page_id: 'meeting-answer',
+      saveForLater: false,
       data: { answer: 'not-needed', reason: meeting.reason, complete: true },
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -66,6 +67,7 @@ describe('cpoPreSubmissionMeetingService', () => {
 
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
       expected_content_version: 1, expected_row_version: 0, page_id: 'meeting-answer',
+      saveForLater: true,
       data: { answer: null, reason: '', complete: false },
     });
   });

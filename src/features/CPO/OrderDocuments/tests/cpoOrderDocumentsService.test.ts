@@ -53,7 +53,7 @@ describe('cpoOrderDocumentsService', () => {
     expect(init).toMatchObject({ method: 'PATCH', credentials: 'include' });
     expect(init.headers).toMatchObject({ 'Content-Type': 'application/json', 'X-CSRF-Token': 'test-token' });
     expect(JSON.parse(init.body)).toEqual({
-      expected_content_version: 7, page_id: 'order',
+      expected_content_version: 7, page_id: 'order', saveForLater: false,
       data: { documents: [
         { document_id: 'doc-f1', category: 'CPO_ORDER_DOCUMENTS' },
         { document_id: 'doc-f2', category: 'CPO_ORDER_DOCUMENTS' },
@@ -67,7 +67,16 @@ describe('cpoOrderDocumentsService', () => {
 
     await cpoOrderDocumentsService.save(newApp(), 'reasons', true);
 
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({ page_id: 'reasons', data: { documents: [] } });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({ page_id: 'reasons', saveForLater: true, data: { documents: [] } });
+  });
+
+  it('updates persisted progress when saving the check page for later', async () => {
+    const fetchMock = respond([api([])], [api([], 8)]);
+    vi.stubGlobal('fetch', fetchMock);
+    await cpoOrderDocumentsService.save(newApp(), 'check', true);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+      expected_content_version: 7, page_id: 'additional', saveForLater: true, data: { documents: [] },
+    });
   });
 
   it.each([

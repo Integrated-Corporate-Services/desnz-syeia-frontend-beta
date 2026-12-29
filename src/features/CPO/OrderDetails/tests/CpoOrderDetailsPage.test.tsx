@@ -64,10 +64,12 @@ describe('CPO order details journey', () => {
     expect(cpoOrderDetailsService.save).toHaveBeenCalledWith('application-id', 'name', { orderName: 'North Ridge CPO' }, false);
   });
 
-  it('does not show Save for later on the order title step', async () => {
-    renderStep();
+  it.each(['name', 'purpose', 'special-land', 'exchange-land', 'related-applications', 'related-applications-list', 'check'])('saves incomplete %s for later and returns to the task list', async (step) => {
+    renderStep(step, '?from=check-and-submit');
     await ready();
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/task-list'));
+    expect(cpoOrderDetailsService.save).toHaveBeenCalledWith('application-id', step, expect.any(Object), true);
   });
 
   it('restores a saved purpose and rejects more than 4000 characters', async () => {
@@ -159,10 +161,15 @@ describe('CPO order details journey', () => {
     await waitFor(() => expect(stored.relatedApplications[0].relationship).toBe('Depends on this order'));
   });
 
-  it('does not show Save for later on the add related application step', async () => {
+  it('saves an incomplete related application for later without requiring a type or relationship', async () => {
     renderStep('add-related-application');
     await ready();
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Reference number (optional)'), { target: { value: 'EN010145' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/task-list'));
+    expect(cpoOrderDetailsService.save).toHaveBeenCalledWith('application-id', 'related-applications-list', {
+      relatedApplications: [expect.objectContaining({ reference: 'EN010145', type: '', relationship: '' })],
+    }, true);
   });
 
   it('shows only Change actions for related applications', async () => {
@@ -270,6 +277,8 @@ describe('CPO order details journey', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Unable to load'));
     expect(screen.getByRole('alert')).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Save and continue' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
+    expect(cpoOrderDetailsService.save).not.toHaveBeenCalled();
   });
 
   it('saves the purpose and proceeds directly to order review', async () => {
@@ -280,9 +289,12 @@ describe('CPO order details journey', () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/order-details/check'));
   });
 
-  it('does not show Save for later on the order review step', async () => {
+  it('does not navigate on a failed review draft save', async () => {
+    vi.mocked(cpoOrderDetailsService.save).mockRejectedValue(new Error('Unable to save'));
     renderStep('check'); await ready();
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to save');
+    expect(navigateMock).not.toHaveBeenCalled();
   });
 
   it('returns a completed common-land answer to the document journey', async () => {
