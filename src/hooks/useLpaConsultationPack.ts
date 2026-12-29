@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getConsultationPack, saveConsultationPack } from '../services/consultationPackService';
 import { ConsultationPack, PackDocument, PackSection } from '../types/consultationPack';
 import { LPA_CONSULTATION_SECTIONS, normalizePackSections } from '../constants/consultationSections';
+import { clearDocumentsOfUnsharedSections } from '../utils/lpaDocumentSections';
 import { useAuthUser } from './useAuthUser';
 import { createLogger } from '../utils/logger';
 
@@ -116,7 +117,7 @@ export function useLpaConsultationPack(
         sortOrder: idx + 1,
         lastUpdatedBy: userId,
       })),
-      packDocuments: (overrideDocuments || documents).map((doc, idx) => ({ ...doc, sortOrder: idx + 1, lastUpdatedBy: userId })),
+      packDocuments: clearDocumentsOfUnsharedSections(overrideDocuments || documents, sections).map((doc, idx) => ({ ...doc, sortOrder: idx + 1, lastUpdatedBy: userId })),
       uploadedFiles: pack?.uploadedFiles || [],
       applicationDocuments: pack?.applicationDocuments || [],
       appDocs: [],

@@ -16,6 +16,7 @@ import { buildSectionRows, DocumentLink } from '../../../utils/consultationSecti
 import { getFormMetadata, FormMetadata } from "../../../services/consultationFormMetadataService";
 import { getConsultationDetailsById } from "../../../services/consultationService";
 import { isLpaJourney } from "../../../constants/consultationType";
+import { clearDocumentsOfUnsharedSections } from '../../../utils/lpaDocumentSections';
 
 const SUBJECT_PREFIX = 'Consultation request for overhead lines (Electricity Act 1989)';
 
@@ -117,7 +118,8 @@ const SendApplicationToConsultee: React.FC = () => {
         consultationId,
         applicationId,
         sections: packSections,
-        documents: packDocuments,
+        // Selections left over from a section that is no longer shared must not be sent
+        documents: isLpa ? clearDocumentsOfUnsharedSections(packDocuments, packSections).filter((d: any) => d.include) : packDocuments,
         uploadedFiles,
       });
       const sentParams = new URLSearchParams({

@@ -1,19 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { S37_BASE_URL } from '../../../constants/s37';
-import { FILE_CATEGORY_LABELS } from '../../../constants/fileCategoryConstants';
-import { LPA_DOCUMENT_CATEGORY_SECTIONS } from '../../../constants/consultationSections';
 import { useGetApplicationId } from '../../../hooks/useGetApplicationId';
 import { useLpaConsultationPack } from '../../../hooks/useLpaConsultationPack';
 import { PackDocument } from '../../../types/consultationPack';
+import { getLpaDocumentSection as getDocumentSection } from '../../../utils/lpaDocumentSections';
 import { createLogger } from '../../../utils/logger';
 import PageTitle from '../../../components/PageTitle';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
 
 const log = createLogger('LpaShareDocumentsPage');
-
-const getDocumentSection = (doc: PackDocument): string =>
-  LPA_DOCUMENT_CATEGORY_SECTIONS[doc.documentCategory] || FILE_CATEGORY_LABELS[doc.documentCategory] || 'Other documents';
 
 const LpaShareDocumentsPage: React.FC = () => {
   const navigate = useNavigate();
