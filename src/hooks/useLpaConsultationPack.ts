@@ -71,10 +71,10 @@ export function useLpaConsultationPack(
         const newDocuments: PackDocument[] = (data?.appDocs || []).map((doc: any) => ({
           packDocumentId: '',
           packId,
-          documentId: doc.documentId,
+          documentId: doc.document_id || doc.documentId,
           documentTitle: doc.title || '',
           documentCategory: doc.category || '',
-          include: true,
+          include: false,
           sortOrder: 1,
           createdAt: '',
           createdBy: userId,
