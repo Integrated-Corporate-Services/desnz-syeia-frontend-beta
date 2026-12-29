@@ -81,7 +81,8 @@ export const cpoOrderDocumentsService = {
       if (problem) throw new Error(problem);
     }
 
-    const pageId = step === 'check' ? undefined : PAGE_ID[step];
+    // Review drafts still need a progress write; the optional upload page accepts an empty list.
+    const pageId = step === 'check' ? (saveForLater ? 'additional' : undefined) : PAGE_ID[step];
     if (!pageId) return current;
 
     let headers = getCsrfHeaders();
@@ -91,13 +92,14 @@ export const cpoOrderDocumentsService = {
     }
     if (!headers['X-CSRF-Token']) throw new Error('Unable to obtain CSRF token. Refresh the page.');
 
-    const category = DOCUMENT_CATEGORIES[step as UploadStep];
+    const category = DOCUMENT_CATEGORIES[pageId];
     return readResponse(applicationId, await fetch(endpoint(applicationId), {
       method: 'PATCH', credentials: 'include',
       headers: { 'Content-Type': 'application/json', 'X-Correlation-ID': generateCorrelationId(), ...headers },
       body: JSON.stringify({
         expected_content_version: versions.get(applicationId),
         page_id: pageId,
+        saveForLater,
         data: {
           documents: current.documents
             .filter((document) => document.category === category)

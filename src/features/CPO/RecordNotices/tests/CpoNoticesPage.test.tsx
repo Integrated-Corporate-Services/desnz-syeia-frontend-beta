@@ -68,9 +68,14 @@ describe('CPO notices journey', () => {
     renderStep('legacy', '?from=check-and-submit'); await ready();
     expect(navigate).toHaveBeenCalledWith('/cpo/app/record-notices/requirements?from=check-and-submit', { replace: true });
   });
-  it('does not show Save for later on the notice requirements step', async () => {
-    renderStep('requirements'); await ready();
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+  it.each(['requirements', 'inspection', 'online', 'website', 'newspapers', 'site', 'people', 'check'])('saves incomplete %s notices for later and returns to the task list', async (step) => {
+    stored.record = {};
+    renderStep(step, '?from=check-and-submit');
+    const later = await screen.findByRole('button', { name: 'Save for later' });
+    await waitFor(() => expect(later).toBeEnabled());
+    fireEvent.click(later);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app/task-list'));
+    expect(cpoNoticesService.save).toHaveBeenCalledWith('app', step, expect.any(Object), true);
   });
   it('returns a changed requirement acknowledgement to combined review', async () => {
     renderStep('requirements', '?from=check'); await ready();
@@ -98,11 +103,15 @@ describe('CPO notices journey', () => {
     expect(await screen.findAllByText('Date the site notices were displayed cannot be in the future')).not.toHaveLength(0);
     expect(cpoNoticesService.save).not.toHaveBeenCalled();
   });
-  it('does not show Save for later on an incomplete inspection list', async () => {
+  it('allows an incomplete inspection list to be saved for later', async () => {
     stored.record.inspection = { format: 'reference', addresses: [] };
     renderStep('inspection');
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Record order inspection addresses' })).toBeInTheDocument());
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    const later = screen.getByRole('button', { name: 'Save for later' });
+    await waitFor(() => expect(later).toBeEnabled());
+    fireEvent.click(later);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cpo/app/task-list'));
+    expect(cpoNoticesService.save).toHaveBeenCalledWith('app', 'inspection', expect.objectContaining({ addresses: [] }), true);
   });
   it('uses immediate uploads without a separate Upload document action', async () => {
     renderStep('newspapers'); await ready();
@@ -173,7 +182,7 @@ describe('CPO notices journey', () => {
     vi.mocked(cpoNoticesService.get).mockRejectedValue(new Error('Unable to load publicity'));
     renderStep('inspection'); await screen.findByRole('alert');
     await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
   });
   it('removes the document through the existing API and saves the updated evidence list', async () => {
     stored.documents = [{ document_id: 'doc', file_id: 'file', category: 'CPO_NEWSPAPER_NOTICES', filename: 'notice.pdf', s3_key: 'path/notice.pdf' } as NoticesResponse['documents'][number]];

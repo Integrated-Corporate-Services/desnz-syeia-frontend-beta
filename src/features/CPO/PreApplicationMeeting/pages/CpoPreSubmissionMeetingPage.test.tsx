@@ -76,10 +76,12 @@ describe('CPO pre-submission meeting', () => {
     expect(cpoPreSubmissionMeetingService.save).not.toHaveBeenCalled();
   });
 
-  it('does not show Save for later', async () => {
+  it('saves an unanswered meeting for later and returns to the task list', async () => {
     renderPage();
     await waitForForm();
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/task-list'));
+    expect(cpoPreSubmissionMeetingService.save).toHaveBeenCalledWith('application-id', versions, { answer: null, reason: '' }, false);
   });
 
   it('restores the saved answer', async () => {
@@ -117,7 +119,7 @@ describe('CPO pre-submission meeting', () => {
     renderPage();
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Unable to load'));
     expect(screen.getByRole('button', { name: 'Save and continue' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save for later' })).toBeDisabled();
     expect(cpoPreSubmissionMeetingService.save).not.toHaveBeenCalled();
   });
 
@@ -154,10 +156,12 @@ describe('CPO pre-submission meeting', () => {
     await waitFor(() => expect(cpoPreSubmissionMeetingService.save).toHaveBeenCalledWith('application-id', versions, { answer: 'Yes, I’ve had this meeting', reason: '' }, true));
   });
 
-  it('does not show Save for later after choosing that a meeting is not needed', async () => {
+  it('saves a meeting choice for later without requiring its reason', async () => {
     renderPage(); await waitForForm();
     fireEvent.click(screen.getByLabelText("No, I don’t need this meeting"));
-    expect(screen.queryByRole('button', { name: 'Save for later' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/task-list'));
+    expect(cpoPreSubmissionMeetingService.save).toHaveBeenCalledWith('application-id', versions, { answer: 'No, I don’t need this meeting', reason: '' }, false);
   });
 
   it('sends a completed meeting to its confirmation page instead of the form', async () => {

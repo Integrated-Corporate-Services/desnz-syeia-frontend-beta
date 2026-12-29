@@ -63,6 +63,7 @@ export const cpoPreSubmissionMeetingService = {
         expected_content_version: versions.content_version,
         expected_row_version: versions.row_version,
         page_id: PAGE_ID,
+        saveForLater: !complete,
         data: {
           answer: meeting.answer === null ? null : CPO_MEETING_CODE_BY_ANSWER[meeting.answer],
           reason: meeting.reason,

@@ -36,8 +36,25 @@ describe('cpoProjectOverviewService', () => {
       body: JSON.stringify({
         expected_content_version: 4,
         page_id: 'project-overview',
+        saveForLater: false,
         data: { project_name: 'North Ridge', project_summary: 'Summary' },
       }),
+    });
+  });
+
+  it('includes saveForLater when saving the project overview for later', async () => {
+    const details = { projectName: '', projectSummary: '' };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(json({ application_id: 'app-draft', content_version: 4, details }))
+      .mockResolvedValueOnce(json({ application_id: 'app-draft', content_version: 5, details }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await cpoProjectOverviewService.save('app-draft', details, true);
+
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({
+      page_id: 'project-overview',
+      saveForLater: true,
+      data: { project_name: '', project_summary: '' },
     });
   });
 

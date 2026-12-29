@@ -39,7 +39,7 @@ describe('CPO project overview page', () => {
     vi.spyOn(cpoProjectOverviewService, 'save').mockImplementation(async (_id, details) => ({ details }));
   });
 
-  it('shows the heading, both questions, the character count, a back link and only Save and continue', async () => {
+  it('shows the heading, both questions, the character count, a back link and both save actions', async () => {
     renderPage();
     await ready();
     expect(screen.getByRole('heading', { level: 1, name: 'Project overview' })).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe('CPO project overview page', () => {
     expect(screen.getByText('Provide a brief summary of the project that this CPO application supports.')).toBeInTheDocument();
     expect(screen.getAllByText('You can enter up to 4,000 characters').length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/cpo/application-id/task-list');
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Save for later' })).toBeEnabled();
   });
 
   it('shows both errors and focuses the summary when nothing is entered', async () => {
@@ -98,7 +98,25 @@ describe('CPO project overview page', () => {
     fireEvent.change(summaryInput(), { target: { value: ' Grid reinforcement ' } });
     fireEvent.click(button());
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/task-list'));
-    expect(cpoProjectOverviewService.save).toHaveBeenCalledWith('application-id', { projectName: 'North Ridge', projectSummary: 'Grid reinforcement' });
+    expect(cpoProjectOverviewService.save).toHaveBeenCalledWith('application-id', { projectName: 'North Ridge', projectSummary: 'Grid reinforcement' }, false);
+  });
+
+  it.each(['', '?from=check-and-submit'])('saves partial answers for later and returns to the task list from %s', async (query) => {
+    renderPage(query);
+    await ready();
+    fireEvent.change(nameInput(), { target: { value: '  North Ridge  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/cpo/application-id/task-list'));
+    expect(cpoProjectOverviewService.save).toHaveBeenCalledWith('application-id', { projectName: 'North Ridge', projectSummary: '' }, true);
+  });
+
+  it('does not navigate on a failed partial save', async () => {
+    vi.mocked(cpoProjectOverviewService.save).mockRejectedValue(new Error('Unable to save'));
+    renderPage();
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to save');
+    expect(navigateMock).not.toHaveBeenCalled();
   });
 
   it('returns to check your answers when opened from the application review', async () => {
