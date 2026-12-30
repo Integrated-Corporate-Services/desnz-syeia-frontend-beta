@@ -3,19 +3,13 @@ import { Link, useLocation } from "react-router-dom";
 import { useGetApplicationId } from "../../../../hooks/useGetApplicationId";
 import { useApplication } from "../../../../hooks/useApplication";
 import { useContactConfirmation } from "../hooks/useContactConfirmation";
-import {
-  saveContactConfirmation,
-  useContactDetailsSubmit,
-} from "../hooks/useContactDetailsSubmit";
+import { useContactDetailsSubmit } from "../hooks/useContactDetailsSubmit";
 import { formatContactDetails } from "../utils/contactDetailsFormatter";
 import { ContactDetailsSummary } from "../components/ContactDetailsSummary";
 import { ContactConfirmationRadios } from "../components/ContactConfirmationRadios";
 import { BREADCRUMBS, LABELS } from "../constants/contactDetailsConstants";
 import PageTitle from "../../../../components/PageTitle";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
-import SaveForLaterButton from "../../components/SaveForLaterButton";
-import { useSaveForLater } from "../../hooks/useSaveForLater";
-import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 const NWL_BASE_URL = "/nwl";
 
@@ -51,29 +45,16 @@ const NetworkOperatorContactDetails: React.FC = () => {
     </nav>
   );
 
-  const [hasLoaded, setHasLoaded] = useState(false);
-
   // Fetch application data on mount and when navigating to this page
   useEffect(() => {
     if (appId) {
       Promise.resolve(fetchApplication(appId))
-        .catch(() => undefined) // useApplication records the error
-        .finally(() => setHasLoaded(true));
+        .catch(() => undefined); // useApplication records the error
     }
   }, [appId, fetchApplication, location.key]);
 
   const { contactIsConfirmed, setContactIsConfirmed } =
     useContactConfirmation(application);
-
-  const saveForLater = useSaveForLater({
-    subsection: NWL_SUBSECTIONS.CHECK_APPLICANT_CONTACT_DETAILS,
-    values: { contactIsConfirmed },
-    ready: hasLoaded,
-    beforeSave: async () => {
-      if (!application?.application_id || contactIsConfirmed === null) return;
-      await saveContactConfirmation(application, party, contactIsConfirmed);
-    },
-  });
 
   const { handleSubmit } = useContactDetailsSubmit({
     application,
@@ -134,7 +115,6 @@ return (
             >
               {LABELS.CONTINUE}
             </button>
-            <SaveForLaterButton saveForLater={saveForLater} />
           </div>
         </form>
       </div>

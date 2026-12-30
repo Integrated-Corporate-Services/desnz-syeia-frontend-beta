@@ -7,6 +7,7 @@ interface FormActionsProps {
   onContinue: () => void;
   saveForLater?: SaveForLater;
   disabled?: boolean;
+  saveDisabled?: boolean;
   continueLabel?: string;
 }
 
@@ -14,6 +15,7 @@ export const FormActions: React.FC<FormActionsProps> = ({
   onContinue,
   saveForLater,
   disabled = false,
+  saveDisabled = disabled,
   continueLabel = LABELS.CONTINUE,
 }) => {
   return (
@@ -27,7 +29,7 @@ export const FormActions: React.FC<FormActionsProps> = ({
       >
         {continueLabel}
       </button>
-      {saveForLater && <SaveForLaterButton saveForLater={saveForLater} disabled={disabled} />}
+      {saveForLater && <SaveForLaterButton saveForLater={saveForLater} disabled={saveDisabled} />}
     </div>
   );
 };
