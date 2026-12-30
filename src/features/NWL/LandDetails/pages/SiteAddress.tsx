@@ -13,12 +13,14 @@ import {
   useLandNavigation,
 } from '../hooks';
 import { useNWLProgress } from '../../hooks/useNWLProgress';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 import { APPLICATION_STATUS } from '../../../../constants/status';
 import { LAND_DETAILS_LABELS } from '../constants';
 
 const SiteAddress: React.FC = () => {
   const applicationId = useGetApplicationId();
-  const { landDetails, updateLandDetails } = useLandDetailsData(applicationId);
+  const { landDetails, updateLandDetails, hasLoaded } = useLandDetailsData(applicationId);
   const { errors, validateSiteAddress, clearError } = useFormValidation();
   const { goToCountrySelection } = useLandNavigation(applicationId);
   const { updateProgress } = useNWLProgress(applicationId);
@@ -49,6 +51,20 @@ const SiteAddress: React.FC = () => {
     setFormData(prev => ({ ...prev, [field]: value }));
     clearError(field);
   };
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.SITE_ADDRESS,
+    section: 'land-details',
+    values: {
+      site_address_line1: formData.addressLine1,
+      site_address_line2: formData.addressLine2,
+      site_town: formData.town,
+      site_county: formData.county,
+      site_postcode: formData.postcode,
+    },
+    context: { is_site_at_objector_address: false },
+    ready: hasLoaded,
+  });
 
   const handleSaveAndContinue = async () => {
     const isValid = validateSiteAddress(
@@ -144,6 +160,7 @@ const SiteAddress: React.FC = () => {
               <FormActions
                 onSaveAndContinue={handleSaveAndContinue}
                 isSaving={isSaving}
+                saveForLater={saveForLater}
               />
             </form>
           </div>

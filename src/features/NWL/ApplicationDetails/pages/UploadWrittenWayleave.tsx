@@ -13,6 +13,10 @@ import {
 import { SHARED_UPLOAD_LABELS } from "../constants/sharedConstants";
 import { APPLICATION_DETAILS_PAGE_IDS } from "../constants/pageNames";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { uploadPendingFiles } from "../../hooks/uploadPendingFiles";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 /**
  * Upload Written Wayleave Page
@@ -21,7 +25,7 @@ import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
 const UploadWrittenWayleave: React.FC = () => {
   const appId = useGetApplicationId();
   const { navigateToNoticeToTerminate, navigateToTaskList } = useApplicationNavigation(appId || "");
-  const { applicationDetails, updateFields } = useApplicationDetailsData(appId);
+  const { applicationDetails, updateFields, hasLoaded } = useApplicationDetailsData(appId);
 
   useBreadcrumb(
     <nav className="govuk-breadcrumbs" aria-label="Breadcrumb">
@@ -111,6 +115,19 @@ const UploadWrittenWayleave: React.FC = () => {
     }
   }, [applicationDetails, appId]);
 
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.GROUNDS_FOR_APPLICATION,
+    values: { documentIds: applicationDocuments.map(doc => doc.documentId) },
+    ready: hasLoaded,
+    beforeSave: async () => {
+      const result = await uploadPendingFiles(fileUploadRef.current, setFileValidationErrors);
+      if (!result) return false;
+      setUploadedFiles(prev => [...prev, ...result.uploadedFiles]);
+      setApplicationDocuments(prev => [...prev, ...result.applicationDocuments]);
+      return { documentIds: [...applicationDocuments, ...result.applicationDocuments].map(doc => doc.documentId) };
+    },
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -179,10 +196,6 @@ const UploadWrittenWayleave: React.FC = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
-
-  // const handleSaveForLater = () => {
-  //   navigateToTaskList();
-  // };
 
   return (
     <>
@@ -273,13 +286,7 @@ const UploadWrittenWayleave: React.FC = () => {
                 >
                   Save and continue
                 </button>
-                {/* <button
-                  type="button"
-                  className="govuk-button govuk-button--secondary"
-                  onClick={handleSaveForLater}
-                >
-                  Save for later
-                </button> */}
+                <SaveForLaterButton saveForLater={saveForLater} />
               </div>
             </form>
           </div>

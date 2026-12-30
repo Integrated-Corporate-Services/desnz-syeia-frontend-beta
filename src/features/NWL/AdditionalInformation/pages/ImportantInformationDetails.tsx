@@ -25,13 +25,16 @@ import { NWL_FILE_CATEGORIES } from '../../../../constants/fileCategoryConstants
 
 import { useNWLProgress } from '../../hooks/useNWLProgress';
 import PageTitle from '../../../../components/PageTitle';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { uploadPendingFiles } from '../../hooks/uploadPendingFiles';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 /**
  * Important Information Details Page
  * Collects detailed information and supporting documents
  */
 const ImportantInformationDetails: React.FC = () => {
-  const { appId, additionalInformationData } = useAdditionalInformationData();
+  const { appId, additionalInformationData, hasLoaded } = useAdditionalInformationData();
   const { errors, setErrors, validateOtherInformationDetails } = useFormValidation();
   const { navigateToTaskList } = useAdditionalInformationNavigation(appId);
   const { user } = useAuthUserContext();
@@ -62,6 +65,30 @@ const ImportantInformationDetails: React.FC = () => {
       setApplicationDocuments(loadedApplicationDocuments);
     }
   }, [additionalInformationData]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.ADDITIONAL_INFORMATION,
+    section: 'additional-information',
+    values: {
+      other_information_details: details,
+      documentIds: applicationDocuments.map(doc => doc.documentId),
+    },
+    context: {
+      has_other_information: true,
+      has_related_applications: additionalInformationData?.has_related_applications ?? undefined,
+    },
+    ready: hasLoaded,
+    beforeSave: async () => {
+      const result = await uploadPendingFiles(fileUploadRef.current, (messages) => {
+        setFileValidationErrors(messages);
+        setShowErrorSummary(true);
+      });
+      if (!result) return false;
+      setUploadedFiles(prev => [...prev, ...result.uploadedFiles]);
+      setApplicationDocuments(prev => [...prev, ...result.applicationDocuments]);
+      return { documentIds: [...applicationDocuments, ...result.applicationDocuments].map(doc => doc.documentId) };
+    },
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -255,7 +282,7 @@ const ImportantInformationDetails: React.FC = () => {
                   showDocumentsHeading={true}
                 />
               </div>
-              <FormActions isSaving={isSaving} />
+              <FormActions isSaving={isSaving} saveForLater={saveForLater} />
             </form>
           </div>
         </div>

@@ -13,6 +13,7 @@ export const useNegotiationsData = () => {
   
   const [negotiationsData, setNegotiationsData] = useState<NegotiationsData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const hasFetchedOnMount = useRef(false);
 
   // Fetch negotiations data directly from dedicated endpoint
@@ -44,6 +45,7 @@ export const useNegotiationsData = () => {
       setNegotiationsData(null);
     } finally {
       setIsLoading(false);
+      setHasLoaded(true);
     }
   }, [appId]);
 
@@ -78,6 +80,7 @@ export const useNegotiationsData = () => {
     application,
     negotiationsData,
     isLoading,
+    hasLoaded,
     refetchNegotiationsData: fetchNegotiationsData,
   };
 };

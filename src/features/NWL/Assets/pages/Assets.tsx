@@ -11,6 +11,8 @@ import {
 } from '../components';
 import { useApplicationId, useAssetForm } from '../hooks';
 import { useNWLProgress } from '../../hooks/useNWLProgress';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 import { APPLICATION_STATUS } from '../../../../constants/status';
 import AccessibleSelect from '../../../../components/commonFormFields/AccessibleSelect';
 import { 
@@ -148,6 +150,24 @@ const Asset: React.FC = () => {
     'earth-wire': 'earth_wire_apparatus',
     'other': 'other',
   };
+
+  const checkedLineTypes = Object.entries(lineTypes).filter(
+    ([key, value]) => value.checked && lineTypeCodeMap[key]
+  );
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.ASSETS,
+    section: 'asset',
+    values: {
+      line_voltage: voltage,
+      line_types: checkedLineTypes.map(([key]) => lineTypeCodeMap[key]),
+      component_descriptions: Object.fromEntries(
+        checkedLineTypes.map(([key, value]) => [lineTypeCodeMap[key], value.description])
+      ),
+    },
+    assetId: isEditMode ? editAssetId ?? undefined : undefined,
+    ready: !checkingAssets && !loadingAsset,
+  });
 
   const handleSubmit = async () => {
     // Validate form first
@@ -345,6 +365,7 @@ const Asset: React.FC = () => {
             {/* Form Buttons */}
             <FormActions
               onContinue={handleSubmit}
+              saveForLater={saveForLater}
               disabled={saving}
               continueLabel={saving ? 'Saving...' : (isEditMode ? 'Save changes' : LABELS.CONTINUE)}
             />

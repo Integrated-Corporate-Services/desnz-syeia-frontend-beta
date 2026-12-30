@@ -12,10 +12,12 @@ import {
 } from '../hooks';
 import { useNWLProgress } from '../../hooks/useNWLProgress';
 import { LAND_DETAILS_LABELS } from '../constants';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 const OSGridReference: React.FC = () => {
   const applicationId = useGetApplicationId();
-  const { landDetails, updateLandDetails } = useLandDetailsData(applicationId);
+  const { landDetails, updateLandDetails, hasLoaded } = useLandDetailsData(applicationId);
   const { goToIdentifyingInformation } = useLandNavigation(applicationId);
   const { updateProgress } = useNWLProgress(applicationId);
 
@@ -32,6 +34,17 @@ const OSGridReference: React.FC = () => {
   const [errors, setErrors] = useState<{ gridLetter?: string; easting?: string; northing?: string }>({});
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>("");
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.OS_GRID_REFERENCE,
+    section: 'land-details',
+    values: {
+      os_grid_letter: gridLetter.trim().toUpperCase(),
+      os_grid_easting: easting.trim(),
+      os_grid_northing: northing.trim(),
+    },
+    ready: hasLoaded,
+  });
 
   const validateForm = () => {
     const newErrors: { gridLetter?: string; easting?: string; northing?: string } = {};
@@ -208,6 +221,7 @@ const OSGridReference: React.FC = () => {
               <FormActions
                 onSaveAndContinue={handleSaveAndContinue}
                 isSaving={isSaving}
+                saveForLater={saveForLater}
               />
             </form>
           </div>

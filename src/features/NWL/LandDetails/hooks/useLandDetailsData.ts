@@ -26,6 +26,7 @@ export const useLandDetailsData = (applicationId: string) => {
   });
 
   const [isLoading, setIsLoading] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   useEffect(() => {
     if (!applicationId) return;
@@ -41,6 +42,7 @@ export const useLandDetailsData = (applicationId: string) => {
         logger.error('Failed to fetch land details:', error);
       } finally {
         setIsLoading(false);
+        setHasLoaded(true);
       }
     };
 
@@ -104,5 +106,6 @@ export const useLandDetailsData = (applicationId: string) => {
     landDetails,
     updateLandDetails,
     isLoading,
+    hasLoaded,
   };
 };

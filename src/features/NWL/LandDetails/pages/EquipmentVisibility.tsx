@@ -13,10 +13,12 @@ import {
   useLandNavigation,
 } from '../hooks';
 import { LAND_DETAILS_LABELS } from '../constants';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 const EquipmentVisibility: React.FC = () => {
   const applicationId = useGetApplicationId();
-  const { landDetails, updateLandDetails } = useLandDetailsData(applicationId);
+  const { landDetails, updateLandDetails, hasLoaded } = useLandDetailsData(applicationId);
   const { errors, validateEquipmentVisibility } = useFormValidation();
   const { goToTaskList } = useLandNavigation(applicationId);
   const { updateProgress } = useNWLProgress(applicationId || undefined);
@@ -33,6 +35,13 @@ const EquipmentVisibility: React.FC = () => {
     }
     // If null or undefined, leave as empty string (no selection)
   }, [landDetails.equipment_visible_from_public_road]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.IDENTIFYING_INFORMATION,
+    section: 'land-details',
+    values: { is_equipment_visible_from_public_road: isVisible ? isVisible === 'yes' : undefined },
+    ready: hasLoaded,
+  });
 
   const handleRadioChange = (value: 'yes' | 'no') => {
     setIsVisible(value);
@@ -141,6 +150,7 @@ const EquipmentVisibility: React.FC = () => {
               <FormActions
                 onSaveAndContinue={handleSaveAndContinue}
                 isSaving={isSaving}
+                saveForLater={saveForLater}
               />
             </form>
           </div>

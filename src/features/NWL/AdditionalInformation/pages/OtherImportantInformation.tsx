@@ -20,13 +20,15 @@ import { NWL_BASE_URL } from '../../../../constants/nwl';
 import { createOrUpdateAdditionalInformationData } from '../services/additionalInformationService';
 import { useNWLProgress } from '../../hooks/useNWLProgress';
 import PageTitle from '../../../../components/PageTitle';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 /**
  * Other Important Information Page
  * Asks if there is other important information to share
  */
 const OtherImportantInformation: React.FC = () => {
-  const { appId, additionalInformationData } = useAdditionalInformationData();
+  const { appId, additionalInformationData, hasLoaded } = useAdditionalInformationData();
   const { errors, setErrors, validateRadioSelection } = useFormValidation();
   const { navigateToTaskList } = useAdditionalInformationNavigation(appId);
   const navigate = useNavigate();
@@ -46,6 +48,18 @@ const OtherImportantInformation: React.FC = () => {
       );
     }
   }, [additionalInformationData]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.ADDITIONAL_INFORMATION,
+    section: 'additional-information',
+    values: {
+      has_other_information: hasOtherInformation ? hasOtherInformation === 'yes' : undefined,
+    },
+    context: {
+      has_related_applications: additionalInformationData?.has_related_applications ?? undefined,
+    },
+    ready: hasLoaded,
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -169,7 +183,7 @@ const OtherImportantInformation: React.FC = () => {
                 </fieldset>
               </div>
 
-              <FormActions isSaving={isSaving} />
+              <FormActions isSaving={isSaving} saveForLater={saveForLater} />
             </form>
           </div>
         </div>

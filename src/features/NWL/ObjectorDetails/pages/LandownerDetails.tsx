@@ -14,10 +14,13 @@ import { useFormValidation } from "../hooks/useFormValidation";
 import { saveLandownerDetails } from "../services/objectorDetailsService";
 import AccessibleSelect from "../../../../components/commonFormFields/AccessibleSelect";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 const LandownerDetails: React.FC = () => {
   const navigate = useNavigate();
-  const { appId, objectorDetails } = useObjectorDetailsData();
+  const { appId, objectorDetails, hasLoaded } = useObjectorDetailsData();
   const { validatePersonDetails, clearFieldError, errors: clientErrors } = useFormValidation();
 
   const [title, setTitle] = useState("");
@@ -38,6 +41,19 @@ const LandownerDetails: React.FC = () => {
       setPhone(objectorDetails.landowner_phone || "");
     }
   }, [objectorDetails]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.LANDOWNER_DETAILS,
+    section: 'objector-details',
+    values: {
+      landowner_title: title,
+      landowner_full_name: fullName,
+      landowner_organisation: organisation,
+      landowner_email: email,
+      landowner_phone: phone,
+    },
+    ready: hasLoaded,
+  });
 
   /**
    * Map backend validation error field names to frontend field names
@@ -217,9 +233,12 @@ const LandownerDetails: React.FC = () => {
                 }} aria-describedby={(formErrors.phone || clientErrors.phone) ? "phone-error" : undefined} />
               </div>
               
-              <button type="submit" className="govuk-button" data-module="govuk-button" disabled={isSaving}>
-                {isSaving ? "Saving..." : LABELS.CONTINUE}
-              </button>
+              <div className="govuk-button-group">
+                <button type="submit" className="govuk-button" data-module="govuk-button" disabled={isSaving}>
+                  {isSaving ? "Saving..." : LABELS.CONTINUE}
+                </button>
+                <SaveForLaterButton saveForLater={saveForLater} disabled={isSaving} />
+              </div>
             </form>
           </div>
         </div>

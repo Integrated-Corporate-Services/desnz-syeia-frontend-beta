@@ -14,6 +14,9 @@ import {
 } from "../constants/wayleaveTypeConstants";
 import { APPLICATION_DETAILS_PAGE_IDS } from "../constants/pageNames";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 /**
  * Wayleave Type Page
@@ -32,7 +35,7 @@ const WayleaveType: React.FC = () => {
     navigateToUploadImpliedWayleave, 
     navigateToTaskList 
   } = useApplicationNavigation(appId || "");
-  const { applicationDetails, updateFields, isLoading } = useApplicationDetailsData(appId);
+  const { applicationDetails, updateFields, isLoading, hasLoaded } = useApplicationDetailsData(appId);
 
   const [wayleaveType, setWayleaveType] = useState<string>("");
   const [error, setError] = useState<string>("");
@@ -62,6 +65,14 @@ const WayleaveType: React.FC = () => {
     }
   }, [applicationDetails]);
 
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.GROUNDS_FOR_APPLICATION,
+    section: 'application-details',
+    values: { wayleave_type: wayleaveType || undefined },
+    context: { type_of_use: 'existing_lines' },
+    ready: hasLoaded,
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -84,6 +95,7 @@ const WayleaveType: React.FC = () => {
       setError(error.message || 'Failed to save');
       return;
     }
+
 
     // Navigate based on grounds for application and wayleave type selection
     
@@ -235,6 +247,7 @@ const WayleaveType: React.FC = () => {
                 >
                   {isLoading ? 'Saving...' : 'Save and continue'}
                 </button>
+                <SaveForLaterButton saveForLater={saveForLater} disabled={isLoading} />
               </div>
             </form>
           </div>

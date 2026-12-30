@@ -20,6 +20,11 @@ import {
 import { SHARED_UPLOAD_LABELS } from "../constants/sharedConstants";
 import { APPLICATION_DETAILS_PAGE_IDS } from "../constants/pageNames";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { partialDateForAPI } from "../../hooks/partialDateForAPI";
+import { uploadPendingFiles } from "../../hooks/uploadPendingFiles";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 /**
  * Notice to Terminate Page
@@ -28,7 +33,7 @@ import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
 const NoticeToTerminate: React.FC = () => {
   const appId = useGetApplicationId();
   const { navigateToTerminationPeriodExpired, navigateToTaskList } = useApplicationNavigation(appId || "");
-  const { applicationDetails, updateFields } = useApplicationDetailsData(appId);
+  const { applicationDetails, updateFields, hasLoaded } = useApplicationDetailsData(appId);
 
   useBreadcrumb(
     <nav className="govuk-breadcrumbs" aria-label="Breadcrumb">
@@ -139,6 +144,27 @@ const NoticeToTerminate: React.FC = () => {
     }
   }, [applicationDetails, appId]);
 
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.GROUNDS_FOR_APPLICATION,
+    section: 'application-details',
+    values: {
+      day,
+      month,
+      year,
+      notice_to_terminate_date: partialDateForAPI(day, month, year),
+      documentIds: applicationDocuments.map(doc => doc.documentId),
+    },
+    context: { type_of_use: 'existing_lines' },
+    ready: hasLoaded,
+    beforeSave: async () => {
+      const result = await uploadPendingFiles(fileUploadRef.current, setFileValidationErrors);
+      if (!result) return false;
+      setUploadedFiles(prev => [...prev, ...result.uploadedFiles]);
+      setApplicationDocuments(prev => [...prev, ...result.applicationDocuments]);
+      return { documentIds: [...applicationDocuments, ...result.applicationDocuments].map(doc => doc.documentId) };
+    },
+  });
+
   const validateForm = (filesToCheck: UploadedFile[] = uploadedFiles): boolean => {
     const newErrors: string[] = [];
     const newFieldErrors: typeof fieldErrors = {};
@@ -238,10 +264,6 @@ const NoticeToTerminate: React.FC = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
-
-  // const handleSaveForLater = () => {
-  //   navigateToTaskList();
-  // };
 
   const hasDateError = fieldErrors.day || fieldErrors.month || fieldErrors.year;
 
@@ -442,13 +464,7 @@ const NoticeToTerminate: React.FC = () => {
                 >
                   Save and continue
                 </button>
-                {/* <button
-                  type="button"
-                  className="govuk-button govuk-button--secondary"
-                  onClick={handleSaveForLater}
-                >
-                  Save for later
-                </button> */}
+                <SaveForLaterButton saveForLater={saveForLater} />
               </div>
             </form>
           </div>

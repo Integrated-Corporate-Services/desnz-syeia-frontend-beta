@@ -23,6 +23,9 @@ import { APPLICATION_STATUS } from '../../../../constants/status';
 import { NegotiationsData } from '../types/negotiations';
 import { createLogger } from '../../../../utils/logger';
 import RevealAnnouncement from '../../../../components/commonFormFields/RevealAnnouncement';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { partialDateForAPI } from '../../hooks/partialDateForAPI';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 const logger = createLogger('TellUsAboutExistingNegotiations');
 
@@ -31,7 +34,7 @@ const logger = createLogger('TellUsAboutExistingNegotiations');
  * Asks if there have been any negotiations and optionally collects start date
  */
 const TellUsAboutExistingNegotiations: React.FC = () => {
-  const { appId, negotiationsData, refetchNegotiationsData } = useNegotiationsData();
+  const { appId, negotiationsData, refetchNegotiationsData, hasLoaded } = useNegotiationsData();
   const { updateProgress } = useNWLProgress(appId);
   const { errors, validateRadioSelection, validateDateNotInFuture, setErrors } = useFormValidation();
   const {
@@ -82,6 +85,20 @@ const TellUsAboutExistingNegotiations: React.FC = () => {
       logger.debug('[TellUsAboutExistingNegotiations] No negotiations data available');
     }
   }, [negotiationsData]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.NEGOTIATIONS,
+    section: 'negotiations',
+    values: {
+      has_negotiations: hasNegotiations ? hasNegotiations === 'yes' : undefined,
+      negotiations_start_date:
+        hasNegotiations === 'no'
+          ? null
+          : partialDateForAPI(startDate.day, startDate.month, startDate.year),
+      startDate,
+    },
+    ready: hasLoaded,
+  });
 
   const handleDateChange = (field: 'day' | 'month' | 'year', value: string) => {
     setStartDate((prev) => ({ ...prev, [field]: value }));
@@ -165,6 +182,7 @@ const TellUsAboutExistingNegotiations: React.FC = () => {
       } catch (progressError) {
         // Continue even if progress update fails
       }
+
 
       if (hasNegotiations === 'yes') {
         navigateToEvidenceOfNegotiations();
@@ -265,7 +283,7 @@ const TellUsAboutExistingNegotiations: React.FC = () => {
                 </fieldset>
               </div>
 
-              <FormActions isSaving={isSaving} />
+              <FormActions isSaving={isSaving} saveForLater={saveForLater} />
             </form>
           </div>
         </div>

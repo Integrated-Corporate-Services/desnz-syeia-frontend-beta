@@ -13,13 +13,15 @@ import {
   useLandNavigation,
 } from '../hooks';
 import { useNWLProgress } from '../../hooks/useNWLProgress';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 import { APPLICATION_STATUS } from '../../../../constants/status';
 import { getObjectorDetails } from '../../ObjectorDetails/services/objectorDetailsService';
 import { ObjectorDetails } from '../../ObjectorDetails/types';
 
 const IsSiteAddressSameAsObjector: React.FC = () => {
   const applicationId = useGetApplicationId();
-  const { landDetails, updateLandDetails } = useLandDetailsData(applicationId);
+  const { landDetails, updateLandDetails, hasLoaded } = useLandDetailsData(applicationId);
   const { errors, validateRadioSelection, clearError } = useFormValidation();
   const { goToSiteAddress, goToCountrySelection } = useLandNavigation(applicationId);
   const { updateProgress } = useNWLProgress(applicationId);
@@ -55,6 +57,25 @@ const IsSiteAddressSameAsObjector: React.FC = () => {
 
     fetchObjectorAddress();
   }, [applicationId]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.SITE_ADDRESS,
+    section: 'land-details',
+    values: {
+      is_site_at_objector_address: isSameAddress ? isSameAddress === 'yes' : undefined,
+      // "Yes" copies the objector's address, as on Continue
+      ...(isSameAddress === 'yes' && objectorAddress
+        ? {
+            site_address_line1: objectorAddress.objector_address_line1 || '',
+            site_address_line2: objectorAddress.objector_address_line2 || '',
+            site_town: objectorAddress.objector_town || '',
+            site_county: objectorAddress.objector_county || '',
+            site_postcode: objectorAddress.objector_postcode || '',
+          }
+        : {}),
+    },
+    ready: hasLoaded && !isLoading,
+  });
 
   const handleRadioChange = (value: string) => {
     setIsSameAddress(value);
@@ -264,6 +285,7 @@ const IsSiteAddressSameAsObjector: React.FC = () => {
               <FormActions
                 onSaveAndContinue={handleSaveAndContinue}
                 isSaving={isSaving}
+                saveForLater={saveForLater}
               />
             </form>
           </div>

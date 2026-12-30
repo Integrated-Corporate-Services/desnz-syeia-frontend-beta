@@ -8,10 +8,13 @@ import { useFormValidation } from "../hooks/useFormValidation";
 import { saveRepresentativeDetails } from "../services/objectorDetailsService";
 import AccessibleSelect from "../../../../components/commonFormFields/AccessibleSelect";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 const RepresentativeDetails: React.FC = () => {
   const navigate = useNavigate();
-  const { appId, objectorDetails } = useObjectorDetailsData();
+  const { appId, objectorDetails, hasLoaded } = useObjectorDetailsData();
   const { validatePersonDetails, clearFieldError, errors: clientErrors } = useFormValidation();
 
   const [title, setTitle] = useState("");
@@ -32,6 +35,19 @@ const RepresentativeDetails: React.FC = () => {
       setPhone(objectorDetails.representative_phone || "");
     }
   }, [objectorDetails]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.REPRESENTATIVE_DETAILS,
+    section: 'objector-details',
+    values: {
+      representative_title: title,
+      representative_full_name: fullName,
+      representative_organisation: organisation,
+      representative_email: email,
+      representative_phone: phone,
+    },
+    ready: hasLoaded,
+  });
 
   /**
    * Map backend validation error field names to frontend field names
@@ -197,9 +213,12 @@ const RepresentativeDetails: React.FC = () => {
                   handleClearFieldError('phone');
                 }} aria-describedby={(formErrors.phone || clientErrors.phone) ? "phone-error" : undefined} />
               </div>
-              <button type="submit" className="govuk-button" data-module="govuk-button" disabled={isSaving}>
-                {isSaving ? "Saving..." : LABELS.CONTINUE}
-              </button>
+              <div className="govuk-button-group">
+                <button type="submit" className="govuk-button" data-module="govuk-button" disabled={isSaving}>
+                  {isSaving ? "Saving..." : LABELS.CONTINUE}
+                </button>
+                <SaveForLaterButton saveForLater={saveForLater} disabled={isSaving} />
+              </div>
             </form>
           </div>
         </div>

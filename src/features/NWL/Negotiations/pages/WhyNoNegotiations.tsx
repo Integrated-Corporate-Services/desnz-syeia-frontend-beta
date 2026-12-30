@@ -18,6 +18,8 @@ import {
 } from '../components';
 import { patchNegotiationsData } from '../services';
 import { useNWLProgress } from '../../hooks/useNWLProgress';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 import { createLogger } from '../../../../utils/logger';
 
 const logger = createLogger('WhyNoNegotiations');
@@ -27,7 +29,7 @@ const logger = createLogger('WhyNoNegotiations');
  * Collects reason why there are no negotiations
  */
 const WhyNoNegotiations: React.FC = () => {
-  const { appId, negotiationsData, refetchNegotiationsData } = useNegotiationsData();
+  const { appId, negotiationsData, refetchNegotiationsData, hasLoaded } = useNegotiationsData();
   const { errors, validateNoNegotiationsReason } = useFormValidation();
   const { navigateToTaskList } = useNegotiationsNavigation(appId);
   const { updateProgress } = useNWLProgress(appId);
@@ -73,6 +75,15 @@ const WhyNoNegotiations: React.FC = () => {
       logger.debug('[WhyNoNegotiations] No negotiations data available (data is null/undefined)');
     }
   }, [negotiationsData]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.NEGOTIATIONS,
+    section: 'negotiations',
+    values: { no_negotiations_reason: reason },
+    // This page is only reached by answering "No"
+    context: { has_negotiations: false },
+    ready: hasLoaded,
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -205,7 +216,7 @@ const WhyNoNegotiations: React.FC = () => {
                 showLabel={false}
               />
 
-              <FormActions isSaving={isSaving} />
+              <FormActions isSaving={isSaving} saveForLater={saveForLater} />
             </form>
           </div>
         </div>

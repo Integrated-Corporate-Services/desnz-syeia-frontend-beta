@@ -8,6 +8,9 @@ import {
 import { APPLICATION_DETAILS_PAGE_IDS } from "../constants/pageNames";
 import PageTitle from "../../../../components/PageTitle";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 /**
  * Application Outside Timeframe Page
@@ -16,7 +19,7 @@ import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
 const ApplicationOutsideTimeframe: React.FC = () => {
   const appId = useGetApplicationId();
   const { navigateToStandardTerm, navigateToTaskList } = useApplicationNavigation(appId || "");
-  const { applicationDetails, updateFields } = useApplicationDetailsData(appId);
+  const { applicationDetails, updateFields, hasLoaded } = useApplicationDetailsData(appId);
 
   useBreadcrumb(
     <nav className="govuk-breadcrumbs" aria-label="Breadcrumb">
@@ -49,6 +52,14 @@ const ApplicationOutsideTimeframe: React.FC = () => {
       setExplanation("");
     }
   }, [applicationDetails]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.GROUNDS_FOR_APPLICATION,
+    section: 'application-details',
+    values: { application_outside_timeframe_explanation: explanation.trim() },
+    context: { type_of_use: 'existing_lines', is_within_three_months: false },
+    ready: hasLoaded,
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,6 +168,7 @@ const ApplicationOutsideTimeframe: React.FC = () => {
                 >
                   Save and continue
                 </button>
+                <SaveForLaterButton saveForLater={saveForLater} />
               </div>
             </form>
           </div>

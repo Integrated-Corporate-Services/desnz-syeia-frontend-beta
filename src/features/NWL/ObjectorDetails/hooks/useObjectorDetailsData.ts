@@ -8,6 +8,7 @@ export const useObjectorDetailsData = () => {
   const appId = useGetApplicationId();
   const [objectorDetails, setObjectorDetails] = useState<ObjectorDetails | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   // Fetch objector details directly via service
   useEffect(() => {
@@ -22,6 +23,7 @@ export const useObjectorDetailsData = () => {
           setObjectorDetails(null);
         } finally {
           setIsLoading(false);
+          setHasLoaded(true);
         }
       }
     };
@@ -33,5 +35,6 @@ export const useObjectorDetailsData = () => {
     appId,
     objectorDetails,
     isLoading,
+    hasLoaded,
   };
 };

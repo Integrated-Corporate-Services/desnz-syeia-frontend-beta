@@ -10,6 +10,9 @@ import {
 } from "../constants/noticeToRemoveClearConstants";
 import { APPLICATION_DETAILS_PAGE_IDS } from "../constants/pageNames";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 /**
  * Notice to Remove Clear Page
@@ -22,7 +25,7 @@ const NoticeToRemoveClear: React.FC = () => {
     navigateToNoticeToRemoveUnclear, 
     navigateToTaskList 
   } = useApplicationNavigation(appId || "");
-  const { applicationDetails, updateFields } = useApplicationDetailsData(appId);
+  const { applicationDetails, updateFields, hasLoaded } = useApplicationDetailsData(appId);
 
   useBreadcrumb(
     <nav className="govuk-breadcrumbs" aria-label="Breadcrumb">
@@ -58,6 +61,25 @@ const NoticeToRemoveClear: React.FC = () => {
       }
     }
   }, [applicationDetails]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.GROUNDS_FOR_APPLICATION,
+    section: 'application-details',
+    values: {
+      is_notice_to_remove_clear: isNoticeClear ? isNoticeClear === 'yes' : undefined,
+      // A changed answer invalidates the answers that followed it, as on Continue
+      ...(initialClearRef.current && initialClearRef.current !== isNoticeClear
+        ? {
+            is_within_three_months: null,
+            is_standard_term: null,
+            standard_term_explanation: null,
+            notice_to_remove_unclear_explanation: null,
+          }
+        : {}),
+    },
+    context: { type_of_use: 'existing_lines' },
+    ready: hasLoaded,
+  });
 
   const handleClearChange = (newValue: string) => {
     setIsNoticeClear(newValue);
@@ -201,6 +223,7 @@ const NoticeToRemoveClear: React.FC = () => {
                 >
                   Save and continue
                 </button>
+                <SaveForLaterButton saveForLater={saveForLater} />
               </div>
             </form>
           </div>

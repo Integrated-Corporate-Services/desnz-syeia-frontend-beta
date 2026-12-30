@@ -13,12 +13,15 @@ import { APPLICATION_DETAILS_PAGE_IDS } from "../constants/pageNames";
 import { VALIDATION_MESSAGES } from "../services/applicationDetailsService";
 import { createLogger } from "../../../../utils/logger";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 const logger = createLogger('TypeOfUse');
 
 const TypeOfUse: React.FC = () => {
   const appId = useGetApplicationId();
-  const { applicationDetails, saveDetails, isLoading } = useApplicationDetailsData(appId);
+  const { applicationDetails, saveDetails, isLoading, hasLoaded } = useApplicationDetailsData(appId);
   const { updateProgress } = useNWLProgress(appId || undefined);
   
   const {
@@ -59,6 +62,19 @@ const TypeOfUse: React.FC = () => {
     }
   }, [applicationDetails]);
 
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.TYPE_OF_USE,
+    section: 'application-details',
+    values: { type_of_use: typeOfUse || undefined },
+    ready: hasLoaded,
+    beforeSave: async () => {
+      if (initialTypeRef.current && initialTypeRef.current !== typeOfUse) {
+        setError(FORM_ERRORS.CANNOT_CHANGE_TYPE);
+        return false;
+      }
+    },
+  });
+
   const handleTypeChange = (newValue: string) => {
     setTypeOfUse(newValue);
     setError("");
@@ -92,6 +108,7 @@ const TypeOfUse: React.FC = () => {
       } catch (progressError) {
         logger.error('Failed to update progress:', progressError);
       }
+
 
       if (typeOfUse === "new_lines") {
         navigateToWayleaveOffer();
@@ -186,6 +203,7 @@ const TypeOfUse: React.FC = () => {
                 >
                   {isLoading ? 'Saving...' : 'Save and continue'}
                 </button>
+                <SaveForLaterButton saveForLater={saveForLater} disabled={isLoading} />
               </div>
             </form>
           </div>

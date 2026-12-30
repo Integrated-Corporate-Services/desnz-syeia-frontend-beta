@@ -9,6 +9,9 @@ import { createLogger } from '../../../../utils/logger';
 import { useNWLProgress } from '../../hooks/useNWLProgress';
 import RevealAnnouncement from '../../../../components/commonFormFields/RevealAnnouncement';
 import { useBreadcrumb } from '../../../../context/BreadcrumbContext';
+import SaveForLaterButton from '../../components/SaveForLaterButton';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 const logger = createLogger('AssetsMatchPlan');
 
@@ -43,6 +46,16 @@ const AssetsMatchPlan: React.FC = () => {
       }
     }
   }, [assetsData, loading]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.ASSETS,
+    section: 'assets-metadata',
+    values: {
+      assets_match_plan: assetsMatch ? assetsMatch === 'yes' : undefined,
+      assets_match_plan_explanation: assetsMatch === 'yes' ? '' : explanation,
+    },
+    ready: !loading,
+  });
 
   const handleRadioChange = (value: string) => {
     setAssetsMatch(value);
@@ -336,15 +349,18 @@ const AssetsMatchPlan: React.FC = () => {
             </div>
 
             {/* Form Actions */}
-            <button
-              type="button"
-              className="govuk-button"
-              data-module="govuk-button"
-              onClick={handleSubmit}
-              disabled={saving}
-            >
-              {saving ? 'Saving...' : LABELS.CONTINUE}
-            </button>
+            <div className="govuk-button-group">
+              <button
+                type="button"
+                className="govuk-button"
+                data-module="govuk-button"
+                onClick={handleSubmit}
+                disabled={saving}
+              >
+                {saving ? 'Saving...' : LABELS.CONTINUE}
+              </button>
+              <SaveForLaterButton saveForLater={saveForLater} disabled={saving} />
+            </div>
           </form>
         </div>
       </div>
