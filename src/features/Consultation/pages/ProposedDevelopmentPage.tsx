@@ -252,7 +252,7 @@ const handleSaveAndContinue = async (e: React.FormEvent) => {
               This information will appear in Part 1 of the consultation form, which you can download on the next page.
             </p>
 
-            <form onSubmit={handleSaveAndContinue}>
+            <form onSubmit={handleSaveAndContinue} noValidate>
               <div className={`govuk-form-group ${errors.projectDescription ? 'govuk-form-group--error' : ''}`}>
                 <label htmlFor="projectDescription" className="govuk-label govuk-label--s">
                   Describe the proposed development

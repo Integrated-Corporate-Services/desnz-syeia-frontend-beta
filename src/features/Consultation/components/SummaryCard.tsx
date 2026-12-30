@@ -4,6 +4,7 @@ import { S37_BASE_URL } from '../../../constants/s37';
 import { ConsultationStatus } from '../../../constants/consultationStatus';
 import { ConsultationType, isLpaJourney as isLpaJourneyHelper, isOtherConsultation } from '../../../constants/consultationType';
 import { downloadS3FileOnSameTab } from '../../../utils/s3DownloadUtil';
+import { buildBackendUrl } from '../../../utils/apiConfig';
 import { createLogger } from '../../../utils/logger';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { ExternalLink } from '../../../components/ExternalLink';
@@ -11,13 +12,14 @@ import { ExternalLink } from '../../../components/ExternalLink';
 const logger = createLogger('ConsultationSummaryCard');
 
 interface DocumentType {
-    url: string;
+    url?: string;
     name?: string;
     key?: string;
     filename?: string;
     fileName?: string;
     file_id?: string;
     document_id?: string;
+    download_path?: string;
 }
 
 interface ConsultationSummaryCardProps {
@@ -136,7 +138,11 @@ const ConsultationSummaryCard: React.FC<ConsultationSummaryCardProps> = ({
                     className="govuk-link govuk-!-word-break govuk-!-display-inline-block govuk-!-width-full"
                     onClick={async (e) => {
                         e.preventDefault();
-                        const key = doc.key || doc.url;
+                        if (doc.download_path) {
+                            window.location.href = buildBackendUrl(doc.download_path);
+                            return;
+                        }
+                        const key = doc.key || doc.url || '';
                         // const filename = doc.filename || doc.name || doc.fileName;
                         try {
                             await downloadS3FileOnSameTab(key, doc.file_id, applicationId, doc.document_id);

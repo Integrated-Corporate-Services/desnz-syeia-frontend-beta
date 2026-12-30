@@ -8,6 +8,7 @@ import { fetchConsultationDetails } from '../../../services/consultationService'
 import { ConsultationType } from '../../../constants/consultationType';
 import { CONSULTATION_VALIDATION_MESSAGES } from '../../../constants/consultationValidationMessages';
 import { createLogger } from '../../../utils/logger';
+import { isValidEmail } from '../../../utils/validation';
 import PageTitle from '../../../components/PageTitle';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
 
@@ -84,7 +85,7 @@ const ConsultationResponse: React.FC = () => {
 
             if (!email.trim()) {
                 newErrors.email = CONSULTATION_VALIDATION_MESSAGES.consulteeEmail.empty;
-            } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            } else if (!isValidEmail(email)) {
                 newErrors.email = CONSULTATION_VALIDATION_MESSAGES.consulteeEmail.invalidFormat;
             }
 

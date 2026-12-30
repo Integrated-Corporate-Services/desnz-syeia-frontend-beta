@@ -247,11 +247,15 @@ const SendApplicationToConsultee: React.FC = () => {
             </div>
             <SummaryCard sections={selectedSectionCards} onDocumentClick={handleDocumentClick} />
 
-            <div className="govuk-!-margin-bottom-4" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <h2 className="govuk-heading-m govuk-!-margin-bottom-0">Project documents uploaded</h2>
-              <Link to={`${consultationBase}/lpa-additional-documents?${nameParam}`} className="govuk-link">Change</Link>
-            </div>
-            <SummaryCard sections={[uploadedSection]} onDocumentClick={handleDocumentClick} />
+            {uploadedFiles.length > 0 && (
+              <>
+                <div className="govuk-!-margin-bottom-4" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <h2 className="govuk-heading-m govuk-!-margin-bottom-0">Project documents uploaded</h2>
+                  <Link to={`${consultationBase}/lpa-additional-documents?${nameParam}`} className="govuk-link">Change</Link>
+                </div>
+                <SummaryCard sections={[uploadedSection]} onDocumentClick={handleDocumentClick} />
+              </>
+            )}
 
             <div className="govuk-!-margin-bottom-4" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <h2 className="govuk-heading-m govuk-!-margin-bottom-0">Consultation request email</h2>
@@ -259,12 +263,12 @@ const SendApplicationToConsultee: React.FC = () => {
             </div>
             <SummaryCard sections={[{ title: emailDetailsSection.title, items: emailDetailsSection.items }]} />
 
-            <form className="govuk-!-margin-bottom-8" onSubmit={handleSendRequest}>
+            <form className="govuk-!-margin-bottom-8" onSubmit={handleSendRequest} noValidate>
               {sendError && <div className="govuk-error-message">{sendError}</div>}
               {sendSuccess && <div className="govuk-notification-banner govuk-notification-banner--success"><div className="govuk-notification-banner__content">Email sent successfully!</div></div>}
               <div className="govuk-checkboxes govuk-!-margin-bottom-6">
                 <div className="govuk-checkboxes__item">
-                  <input className="govuk-checkboxes__input" id="confirm-send" type="checkbox" required onChange={e => setIsConfirmed(e.target.checked)} />
+                  <input className="govuk-checkboxes__input" id="confirm-send" type="checkbox" onChange={e => setIsConfirmed(e.target.checked)} />
                   <label className="govuk-label govuk-checkboxes__label" htmlFor="confirm-send">
                     Confirm that you want to send this request.
                   </label>
