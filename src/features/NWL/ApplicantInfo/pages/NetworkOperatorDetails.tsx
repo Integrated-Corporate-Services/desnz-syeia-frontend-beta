@@ -4,7 +4,6 @@ import { useApplication } from "../../../../hooks/useApplication";
 import { applicationApiService } from "../../../../services/applicationApiService";
 import { useAuthUserContext } from "../../../../context/AuthUserContext";
 import type { AuthUser } from "../../../../types/auth";
-import type { ApplicationParty } from "../../../../types/application";
 import { useGetApplicationId } from "../../../../hooks/useGetApplicationId";
 import { useRoleBasedNetworkOperators } from "../hooks/useRoleBasedNetworkOperators";
 import { useAdditionalContacts } from "../hooks/useAdditionalContacts";
@@ -18,9 +17,6 @@ import PageTitle from "../../../../components/PageTitle";
 import Details from "../../../../components/Details";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
 import CoordinatorCombobox from "../components/CoordinatorCombobox";
-import SaveForLaterButton from "../../components/SaveForLaterButton";
-import { useSaveForLater } from "../../hooks/useSaveForLater";
-import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 import "../../../../styles/ApplicantDetails.css";
 
 const logger = createLogger('NetworkOperatorDetails');
@@ -99,8 +95,7 @@ const NetworkOperatorDetails: React.FC = () => {
   const organisationName =
     application?.application_party?.organisation_name || stateOrgName || "";
 
-  const { coordinators, loading: coordinatorsLoading } = useRoleBasedNetworkOperators();
-  const [hasLoaded, setHasLoaded] = useState(false);
+  const { coordinators } = useRoleBasedNetworkOperators();
   const { updateProgress } = useNWLProgress(appId || undefined);
 
   const options = useCoordinatorOptions({
@@ -144,7 +139,7 @@ const NetworkOperatorDetails: React.FC = () => {
             },
           });
         }
-      }).finally(() => setHasLoaded(true));
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appId]);
@@ -159,37 +154,6 @@ const NetworkOperatorDetails: React.FC = () => {
       setSelectedOrganisation(org);
     },
     onContactsSync: setAdditionalContacts,
-  });
-
-  const saveForLater = useSaveForLater({
-    subsection: NWL_SUBSECTIONS.APPLICANT_DETAILS,
-    values: { selectedOrgName, networkOperatorRef, additionalContacts, emailAddress },
-    ready: hasLoaded && !coordinatorsLoading,
-    beforeSave: async () => {
-      if (!application?.application_id) return;
-      const organisation_id =
-        selectedOrganisation?.organisation_id ?? applicationParty?.organisation_id ?? undefined;
-      if (!organisation_id) return;
-
-      const result = await applicationApiService.saveNetworkOperator({
-        application_id: appId,
-        operator_ref: networkOperatorRef,
-        organisation_id,
-        person_id: selectedOrganisation?.person_id ?? applicationParty?.contact_person_id ?? undefined,
-        contact_id: selectedOrganisation?.contact_id ?? applicationParty?.contact_id ?? undefined,
-        role: "APPLICANT",
-        is_primary: true,
-        contact_isconfirmed: applicationParty?.contact_isconfirmed,
-        type: application.type,
-        // Part-typed email addresses are left out so they do not block the save
-        additional_contact:
-          additionalContacts
-            .map((email) => email.trim())
-            .filter((email) => /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(email))
-            .join(",") || null,
-      });
-      if (!result?.application) throw new Error("Applicant details were not saved");
-    },
   });
 
   const handleOperatorChange = useCallback(
@@ -527,7 +491,6 @@ const NetworkOperatorDetails: React.FC = () => {
                 >
                   Continue
                 </button>
-                <SaveForLaterButton saveForLater={saveForLater} />
               </div>
             </form>
           </div>
