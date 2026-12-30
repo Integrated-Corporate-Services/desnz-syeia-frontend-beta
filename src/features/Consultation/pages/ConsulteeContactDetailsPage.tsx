@@ -7,7 +7,7 @@ import { getConsultationDetailsById } from '../../../services/consultationServic
 import { isLpaJourney } from '../../../constants/consultationType';
 import { getLpaDetails, saveLpaDetails } from '../../../services/consultationLpaDetailsService'; 
 import { CONSULTATION_VALIDATION_MESSAGES } from '../../../constants/consultationValidationMessages';
-import { isWithinCharacterLimit } from '../../../utils/validation';
+import { isWithinCharacterLimit, isValidEmail } from '../../../utils/validation';
 import { createLogger } from '../../../utils/logger';
 import PageTitle from '../../../components/PageTitle';
 import { useBreadcrumb } from '../../../context/BreadcrumbContext';
@@ -95,7 +95,7 @@ const ConsulteeContactDetailsPage: React.FC = () => {
 
         if (!formData.contactEmail.trim()) {
             newErrors.contactEmail = CONSULTATION_VALIDATION_MESSAGES.consulteeContactEmail.empty;
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.contactEmail)) {
+        } else if (!isValidEmail(formData.contactEmail)) {
             newErrors.contactEmail = CONSULTATION_VALIDATION_MESSAGES.consulteeContactEmail.invalid;
         }
 
@@ -213,7 +213,7 @@ const ConsulteeContactDetailsPage: React.FC = () => {
                         </h1>
 
                         {/* Form */}
-                        <form onSubmit={handleSaveAndContinue}>
+                        <form onSubmit={handleSaveAndContinue} noValidate>
                             {/* Contact Name */}
                             <div className={`govuk-form-group ${errors.contactName ? 'govuk-form-group--error' : ''}`}>
                                 <label htmlFor="contactName" className="govuk-label govuk-label--s">

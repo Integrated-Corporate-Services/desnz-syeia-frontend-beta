@@ -355,7 +355,7 @@ const EvidenceResponseNotReceivedPage: React.FC = () => {
                         <p className="govuk-body">If the consultee has not responded within 2 months after you sent the request, you may be able to complete your application without uploading their response.</p>
                         <p className="govuk-body">You must provide copies of any follow-up or emails you sent to the consultee. You will be able to complete your application after you have uploaded this evidence.</p>
 
-                        <form onSubmit={handleCloseConsultation}>
+                        <form onSubmit={handleCloseConsultation} noValidate>
                             {/* File Upload */}
                             <div className={`govuk-form-group ${errors.files || fileValidationErrors.length > 0 ? 'govuk-form-group--error' : ''}`} id="file-upload">
                                 <label htmlFor="fileUpload" className="govuk-label govuk-label--m">

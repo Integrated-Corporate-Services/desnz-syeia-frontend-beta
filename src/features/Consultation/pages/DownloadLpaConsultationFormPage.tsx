@@ -327,7 +327,7 @@ const DownloadLpaConsultationFormPage: React.FC = () => {
               .
             </p>
 
-            <form onSubmit={handleSaveAndContinue}>
+            <form onSubmit={handleSaveAndContinue} noValidate>
               <div className={`govuk-form-group ${errors.declaration ? 'govuk-form-group--error' : ''}`}>
                 <fieldset className="govuk-fieldset">
                   <legend className="govuk-fieldset__legend govuk-fieldset__legend--m">
