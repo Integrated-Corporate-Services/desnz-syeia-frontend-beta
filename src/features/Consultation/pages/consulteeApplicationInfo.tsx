@@ -481,7 +481,7 @@ useEffect(() => {
               <FileUpload
                 ref={fileUploadRef}
                 title="Additional supporting documents"
-                prefix={applicationId ? `${applicationId}/${FILE_CATEGORIES.CONSULTATION_ADDITIONAL_DOCUMENTS}` : ''}
+                prefix={applicationId ? `${applicationId}/${FILE_CATEGORIES.CONSULTATION_REQUEST}/${consultationId}/${FILE_CATEGORIES.CONSULTATION_ADDITIONAL_DOCUMENTS}` : ''}
                 applicationId={applicationId}
                 category={FILE_CATEGORIES.CONSULTATION_ADDITIONAL_DOCUMENTS}
                 addedBy={user?.user_id}

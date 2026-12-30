@@ -428,14 +428,15 @@ export function applyTaskDependencies(sections: TaskListSection[], progress?: { 
         // Consultations dependencies
         if (section.title === 'Consultations') {
             const locationCompleted = areAllTasksInSectionCompleted('Location');
+            const eiaFeesCompleted = isTaskCompleted('EIA fees');
             const consultationsCompleted = isTaskCompleted('Consultations');
 
             return {
                 ...section,
                 items: section.items.map((item) => {
-                    // Consultations item depends only on Location being completed
+                    // Consultations item depends on Location and EIA fees being completed
                     if (item.name === 'Consultations') {
-                        if (!locationCompleted) {
+                        if (!locationCompleted || !eiaFeesCompleted) {
                             return {
                                 ...item,
                                 status: 'Cannot start yet',

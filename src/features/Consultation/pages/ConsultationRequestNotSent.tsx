@@ -44,7 +44,7 @@ const ConsultationRequestNotSent: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   
-  // ADD THIS STATE (same as LPADetailsPage)
+  // ADD THIS STATE (same as ConsulteeContactDetailsPage)
   const [lpaName, setLpaName] = useState('');
 
   // Scroll to top on mount
@@ -120,6 +120,10 @@ useEffect(() => {
     }
   }, [applicationId, consultationId]);
 
+const handleSaveForLater = () => {
+  navigate(`${S37_BASE_URL}/${applicationId}/consultation-details`);
+};
+
 // Find the handleSaveAndContinue function and update it:
 const handleSaveAndContinue = async () => {
   try {
@@ -149,7 +153,7 @@ const handleSaveAndContinue = async () => {
    
     
     // Navigate to proposed development Details page
-    navigate(`${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/proposed-development?consultationName=${encodeURIComponent(consultationName)}`);
+    navigate(`${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/consultee-contact-details?consultationName=${encodeURIComponent(consultationName)}`);
   } catch (error) {
     logger.error('Error saving form metadata:', error);
     setErrorMessage('Failed to save. Please try again.');
@@ -161,28 +165,28 @@ const handleSaveAndContinue = async () => {
 
   return (
     <>
-      <PageTitle title="Consultation form" />
+      <PageTitle title="LPA consultation form for electric overhead lines" />
             <div className="govuk-width-container">
-        <h1 className="govuk-heading-l">
-          <span className="govuk-caption-xl govuk-!-margin-top-0">{lpaName}</span>
-          Consultation form for electric overhead lines - Part 1
-        </h1>
-
-        {errorMessage && (
-          <div className="govuk-error-summary govuk-!-width-two-thirds">
-            <h2 className="govuk-error-summary__title">There is a problem</h2>
-            <div className="govuk-error-summary__body">
-              <ul className="govuk-list govuk-error-summary__list">
-                <li>{errorMessage}</li>
-              </ul>
-            </div>
-          </div>
-        )}
-
         <div className="govuk-grid-row">
           <div className="govuk-grid-column-two-thirds">
+            <h1 className="govuk-heading-l">
+              <span className="govuk-caption-xl govuk-!-margin-top-0">{lpaName}</span>
+              LPA consultation form for electric overhead lines
+            </h1>
+
+            {errorMessage && (
+              <div className="govuk-error-summary" role="alert">
+                <h2 className="govuk-error-summary__title">There is a problem</h2>
+                <div className="govuk-error-summary__body">
+                  <ul className="govuk-list govuk-error-summary__list">
+                    <li>{errorMessage}</li>
+                  </ul>
+                </div>
+              </div>
+            )}
+
             <p className="govuk-body">
-              You must complete all the information on the following pages for an application to be made to the Secretary of State for Energy Security and Net Zero for:
+              You must complete all the information on the next page and send the downloadable form to the consultee for an application to be made to the Secretary of State for Energy Security and Net Zero for:
             </p>
             <ul className="govuk-list govuk-list--bullet">
               <li>consent under section 37 of the Electricity Act 1989 to install or keep installed an electric line above ground</li>
@@ -216,7 +220,7 @@ const handleSaveAndContinue = async () => {
                 className="govuk-button" 
                 onClick={handleSaveAndContinue}
               >
-                Save and Continue
+                Save and continue
               </button>
               {/* <button 
                 type="button" 

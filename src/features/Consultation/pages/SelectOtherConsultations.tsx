@@ -233,7 +233,7 @@ const SelectOtherConsultations: React.FC = () => {
                                             showCheckbox={true}
                                         />
                                 <fieldset className="govuk-fieldset">
-                                    <legend className="govuk-fieldset__legend govuk-fieldset__legend--s">
+                                    <legend className="govuk-fieldset__legend govuk-visually-hidden">
                                         Which other consultations do you want to add?
                                     </legend>
                                 <div className="govuk-checkboxes" data-module="govuk-checkboxes">

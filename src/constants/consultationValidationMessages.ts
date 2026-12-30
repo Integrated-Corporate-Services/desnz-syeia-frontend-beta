@@ -59,6 +59,7 @@ export const CONSULTATION_VALIDATION_MESSAGES = {
   // Consultation Response
   consulteeContactName: {
     empty: 'Enter the consultee contact name',
+    characterLimit: 'You cannot enter more than 4,000 characters',
   },
   consulteeEmail: {
     empty: 'Enter an email address',
@@ -107,6 +108,13 @@ export const CONSULTATION_VALIDATION_MESSAGES = {
   lpaContactPhone: {
     invalid: 'Enter a valid phone number',
   },
+  consulteeContactPhone: {
+    invalid: 'Enter a valid phone number',
+  },
+  consulteeContactEmail: {
+    empty: 'Enter the contact email',
+    invalid: 'Enter a valid email address',
+  },
 
   // Proposed Development
   projectDescription: {
@@ -120,6 +128,11 @@ export const CONSULTATION_VALIDATION_MESSAGES = {
   complianceDetails: {
     empty: 'Compliance details are required',
     characterLimit: 'You cannot enter more than 4,000 characters',
+  },
+
+  // LPA share sections
+  lpaSectionsSelection: {
+    empty: 'Select at least one section to share',
   },
 
   // Download LPA Form

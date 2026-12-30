@@ -152,7 +152,7 @@ const handleSaveAndContinue = async (e: React.FormEvent) => {
     setErrors({});
     setSubmitError('');
     setSubmitted(false);
-    navigate(`${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/download-form?consultationName=${encodeURIComponent(consultationName)}`);
+    navigate(`${S37_BASE_URL}/${applicationId}/consultation/${consultationId}/lpa-share-sections?consultationName=${encodeURIComponent(consultationName)}`);
   } catch (error) {
     log.error('Error saving proposed development:', error);
     setErrors({});
@@ -161,23 +161,22 @@ const handleSaveAndContinue = async (e: React.FormEvent) => {
     setLoading(false);
   }
 };
-  // const handleSaveForLater = async (e: React.FormEvent) => {
-  //   e.preventDefault();
+  const handleSaveForLater = async (e: React.FormEvent) => {
+    e.preventDefault();
 
-  //   setLoading(true);
-  //   try {
-  //     // NEW: Save proposed development to database
-  //     if (formData.projectDescription || formData.representationsObjections || formData.complianceDetails) {
-  //       await saveProposedDevelopment(applicationId!, consultationId!, formData);
-  //     }
-      
-  //     navigate(`${S37_BASE_URL}/${applicationId}/consultation-details`);
-  //   } catch (error) {
-  //     log.error('Error saving proposed development:', error);
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
+    setLoading(true);
+    try {
+      if (formData.projectDescription || formData.representationsObjections || formData.complianceDetails) {
+        await saveProposedDevelopment(applicationId!, consultationId!, formData);
+      }
+      navigate(`${S37_BASE_URL}/${applicationId}/consultation-details`);
+    } catch (error) {
+      log.error('Error saving proposed development:', error);
+      setSubmitError('Failed to save proposed development details. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useBreadcrumb(
     <nav className="govuk-breadcrumbs" aria-label="Breadcrumb">
@@ -245,18 +244,22 @@ const handleSaveAndContinue = async (e: React.FormEvent) => {
         <div className="govuk-grid-row">
           <div className="govuk-grid-column-two-thirds">
             <h1 className="govuk-heading-l">
-              <span className="govuk-caption-xl govuk-!-margin-top-0"><strong>{lpaName}</strong></span>
+              <span className="govuk-caption-xl govuk-!-margin-top-0">{lpaName}</span>
               Proposed development
             </h1>
 
+            <p className="govuk-body">
+              This information will appear in Part 1 of the consultation form, which you can download on the next page.
+            </p>
+
             <form onSubmit={handleSaveAndContinue}>
               <div className={`govuk-form-group ${errors.projectDescription ? 'govuk-form-group--error' : ''}`}>
-                <label htmlFor="projectDescription" className="govuk-label govuk-label--m">
+                <label htmlFor="projectDescription" className="govuk-label govuk-label--s">
                   Describe the proposed development
                 </label>
-                <p className="govuk-body govuk-!-margin-bottom-4">
-                  You will be able to choose which sections of the application to include in this request on the next page.
-                </p>
+                <div id="projectDescription-hint" className="govuk-hint">
+                  Pre-populated of description of the project (editable)
+                </div>
                 {errors.projectDescription && (
                   <p id="projectDescription-error" className="govuk-error-message">
                     <span className="govuk-visually-hidden">Error:</span> {errors.projectDescription}
@@ -266,21 +269,17 @@ const handleSaveAndContinue = async (e: React.FormEvent) => {
                   className={`govuk-textarea ${errors.projectDescription ? 'govuk-textarea--error' : ''}`}
                   id="projectDescription"
                   name="projectDescription"
-                  rows={8}
+                  rows={5}
                   value={formData.projectDescription}
                   onChange={handleInputChange}
-                  aria-describedby={errors.projectDescription ? 'projectDescription-error' : undefined}
-                  placeholder="Pre-populated of description of the project (editable)"
+                  aria-describedby={`projectDescription-hint${errors.projectDescription ? ' projectDescription-error' : ''}`}
                 />
               </div>
 
               <div className={`govuk-form-group ${errors.representationsObjections ? 'govuk-form-group--error' : ''}`}>
-                <label htmlFor="representationsObjections" className="govuk-label govuk-label--m">
+                <label htmlFor="representationsObjections" className="govuk-label govuk-label--s">
                   Describe any representations or objections received prior to this application submission
                 </label>
-                <p className="govuk-body govuk-!-margin-bottom-4">
-                  You can upload supporting documents on the next pages.
-                </p>
                 {errors.representationsObjections && (
                   <p id="representationsObjections-error" className="govuk-error-message">
                     <span className="govuk-visually-hidden">Error:</span> {errors.representationsObjections}
@@ -290,7 +289,7 @@ const handleSaveAndContinue = async (e: React.FormEvent) => {
                   className={`govuk-textarea ${errors.representationsObjections ? 'govuk-textarea--error' : ''}`}
                   id="representationsObjections"
                   name="representationsObjections"
-                  rows={8}
+                  rows={5}
                   value={formData.representationsObjections}
                   onChange={handleInputChange}
                   aria-describedby={errors.representationsObjections ? 'representationsObjections-error' : undefined}
@@ -298,7 +297,7 @@ const handleSaveAndContinue = async (e: React.FormEvent) => {
               </div>
 
               <div className={`govuk-form-group ${errors.complianceDetails ? 'govuk-form-group--error' : ''}`}>
-                <label htmlFor="complianceDetails" className="govuk-label govuk-label--m">
+                <label htmlFor="complianceDetails" className="govuk-label govuk-label--s">
                   Provide details of the applicant's compliance with their duty as specified under{' '}
                   <a 
                     href="https://www.legislation.gov.uk/ukpga/1989/27/schedule/9"
@@ -306,12 +305,12 @@ const handleSaveAndContinue = async (e: React.FormEvent) => {
                     rel="noopener noreferrer"
                     className="govuk-link"
                   >
-                    paragraph 1 of Schedule 9 to the Electricity Act 1989
+                    paragraph 1 of Schedule 9 to the Electricity Act 1989 (opens in a new tab)
                   </a>
                 </label>
-                <p className="govuk-body govuk-!-margin-bottom-4">
+                <div id="complianceDetails-hint" className="govuk-hint">
                   You must list the sections or documents within this application that include the measures to comply with this requirement.
-                </p>
+                </div>
                 {errors.complianceDetails && (
                   <p id="complianceDetails-error" className="govuk-error-message">
                     <span className="govuk-visually-hidden">Error:</span> {errors.complianceDetails}
@@ -321,10 +320,10 @@ const handleSaveAndContinue = async (e: React.FormEvent) => {
                   className={`govuk-textarea ${errors.complianceDetails ? 'govuk-textarea--error' : ''}`}
                   id="complianceDetails"
                   name="complianceDetails"
-                  rows={8}
+                  rows={5}
                   value={formData.complianceDetails}
                   onChange={handleInputChange}
-                  aria-describedby={errors.complianceDetails ? 'complianceDetails-error' : undefined}
+                  aria-describedby={`complianceDetails-hint${errors.complianceDetails ? ' complianceDetails-error' : ''}`}
                 />
               </div>
 
