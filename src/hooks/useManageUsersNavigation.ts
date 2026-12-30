@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 interface UserData {
   userName: string;
   userEmail: string;
+  userId?: string;
+  organisationId?: string;
 }
 
 export const useManageUsersNavigation = () => {

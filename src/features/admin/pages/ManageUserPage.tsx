@@ -10,11 +10,12 @@ import { useBreadcrumb } from '../../../context/BreadcrumbContext';
 import { MANAGE_USER_CONSTANTS, USER_DETAILS_CONSTANTS, ADMIN_COMMON_CONSTANTS } from '../constants/userManagementConstants';
 import { findUserForOrganisation } from '../utils/findUserForOrganisation';
 import { formatLastLogin, formatApplicantType } from '../utils/userDetails';
+import UserAccessHistory from '../components/UserAccessHistory';
 
 const ManageUserPage: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
   const location = useLocation();
-  const { users, loading } = useManageUsers();
+  const { users, loading, userRole, userOrganisationId } = useManageUsers();
   // Pages that link here (e.g. the team coordinators list) pass `from` so Back returns to them
   // The team coordinators list also passes its organisation, so Revoke access targets that membership
   const { from, organisationId } = (location.state as { from?: string; organisationId?: string } | null) ?? {};
@@ -22,6 +23,12 @@ const ManageUserPage: React.FC = () => {
   const backPath = from ?? '/admin/user-management?tab=active-users';
 
   const user = findUserForOrganisation(users, userId, organisationId);
+  const canViewHistory = userRole === ROLES.SUPERUSER || userRole === ROLES.APPLICANT_TEAM_COORDINATOR;
+  const historyOrganisationId = userRole === ROLES.SUPERUSER ? organisationId : userOrganisationId;
+  const history = canViewHistory && userId ? (
+    <UserAccessHistory key={`${userId}:${historyOrganisationId ?? ''}`}
+      userId={userId} organisationId={historyOrganisationId} />
+  ) : null;
 
   useBreadcrumb(
     <Link to={backPath} className="govuk-back-link">
@@ -42,6 +49,17 @@ const ManageUserPage: React.FC = () => {
   }
 
   if (!user) {
+    if (history) {
+      return (
+        <div className="govuk-width-container">
+          <PageTitle title={MANAGE_USER_CONSTANTS.TITLE} />
+          <h1 className="govuk-heading-l">{MANAGE_USER_CONSTANTS.TITLE}</h1>
+          <p className="govuk-body">This account is not in the active users list.</p>
+          {history}
+          <Link to={backPath} className="govuk-link">{ADMIN_COMMON_CONSTANTS.RETURN_TO_USER_MANAGEMENT}</Link>
+        </div>
+      );
+    }
     return (
       <>
                 <div className="govuk-width-container">
@@ -129,6 +147,7 @@ const ManageUserPage: React.FC = () => {
                 </dd>
               </div>
             </dl>
+            {history}
 
             <div className="govuk-!-margin-top-6">
               <p className="govuk-body">
