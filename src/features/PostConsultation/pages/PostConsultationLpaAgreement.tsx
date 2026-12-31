@@ -22,9 +22,11 @@ const PostConsultationLpaAgreement: React.FC = () => {
     setLpaModifications,
     loading,
     saving,
+    loadFailed,
     error,
     lpaModificationsError,
     saveData,
+    saveForLater,
   } = usePostConsultationData(applicationId);
 
   const handleSubmit = async (e: React.FormEvent, saveType: SaveType) => {
@@ -176,8 +178,9 @@ const PostConsultationLpaAgreement: React.FC = () => {
                 </fieldset>
               </div>
               <FormButtons
+                onSaveLater={() => void saveForLater("lpa-agreement")}
                 onSaveContinue={(e) => handleSubmit(e, "continue")}
-                disabled={saving}
+                disabled={saving || loadFailed}
               />
             </form>
           </div>

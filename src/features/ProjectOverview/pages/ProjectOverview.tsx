@@ -89,6 +89,7 @@ const ProjectOverview = () => {
 	const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 	const [fileValidationErrors, setFileValidationErrors] = useState<string[]>([]);
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [loadFailed, setLoadFailed] = useState(false);
 	const { user } = useAuthUser();
 	const userId = user?.user_id;
 
@@ -141,7 +142,7 @@ const ProjectOverview = () => {
 		</nav>
 	);
 
-	const { projectOverview: projectData, fetchProjectOverview, saveProject } = useProjectOverview();
+	const { projectOverview: projectData, fetchProjectOverview, saveProject, loading } = useProjectOverview();
 	const remainingChars = Math.max(0, MAX_DESCRIPTION_LENGTH - formState.projectDescription.length);
 	const getRelatedCpoDetailsString = (val: typeof formState.relatedCpoDetails) =>
 		typeof val === 'string' ? val : (val && typeof val.field === 'string' ? val.field : '');
@@ -167,7 +168,10 @@ const ProjectOverview = () => {
 	// Fetch project overview once per application (hasFetchedRef guards against repeated fetches)
 	useEffect(() => {
 		if (applicationId && !hasFetchedRef.current) {
-			fetchProjectOverview(applicationId);
+			void fetchProjectOverview(applicationId).then((success) => {
+				setLoadFailed(!success);
+				if (!success) setErrors(['Unable to load project overview. Refresh the page and try again.']);
+			});
 			hasFetchedRef.current = true;
 		}
 	}, [applicationId, fetchProjectOverview]);
@@ -312,8 +316,10 @@ const ProjectOverview = () => {
 							</div>
 						</div>
 					)}
-					<form method="post" onSubmit={async e => {
+					<form method="post" noValidate onSubmit={async e => {
 						e.preventDefault();
+						if (isSubmitting || loading || loadFailed) return;
+						const saveForLater = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('name') === 'saveForLater';
 						setIsSubmitting(true);
 
 						if (fileUploadRef.current?.isBusy()) {
@@ -358,21 +364,23 @@ const ProjectOverview = () => {
 						}
 
 						// Validate Project Name
-						if (!formState.projectName?.trim()) {
+						if (!saveForLater && !formState.projectName?.trim()) {
 							newErrors.push(createErrorLink('projectName-inputValue', PROJECT_OVERVIEW_ERRORS.PROJECT_NAME_REQUIRED));
 							newFieldErrors['projectName-inputValue'] = PROJECT_OVERVIEW_ERRORS.PROJECT_NAME_REQUIRED;
 						}
 
 						// Validate Project Description
-						if (!formState.projectDescription?.trim()) {
+						if (!saveForLater && !formState.projectDescription?.trim()) {
 							newErrors.push(createErrorLink('projectDescription-inputValue', PROJECT_OVERVIEW_ERRORS.PROJECT_DESCRIPTION_REQUIRED));
 							newFieldErrors['projectDescription-inputValue'] = PROJECT_OVERVIEW_ERRORS.PROJECT_DESCRIPTION_REQUIRED;
 						}
 
 						// Validate Tallest Pole Height
 						if (!formState.tallestPoleHeight?.trim()) {
-							newErrors.push(createErrorLink('tallestPoleHeight-inputValue', PROJECT_OVERVIEW_ERRORS.TALLEST_POLE_HEIGHT_REQUIRED));
-							newFieldErrors['tallestPoleHeight-inputValue'] = PROJECT_OVERVIEW_ERRORS.TALLEST_POLE_HEIGHT_REQUIRED;
+							if (!saveForLater) {
+								newErrors.push(createErrorLink('tallestPoleHeight-inputValue', PROJECT_OVERVIEW_ERRORS.TALLEST_POLE_HEIGHT_REQUIRED));
+								newFieldErrors['tallestPoleHeight-inputValue'] = PROJECT_OVERVIEW_ERRORS.TALLEST_POLE_HEIGHT_REQUIRED;
+							}
 						} else {
 							const val = formState.tallestPoleHeight.trim();
 							const numVal = Number(val);
@@ -397,13 +405,13 @@ const ProjectOverview = () => {
 						}
 
 						// Validate Plan Reference
-						if (!formState.planReference?.trim()) {
+						if (!saveForLater && !formState.planReference?.trim()) {
 							newErrors.push(createErrorLink('planReference-inputValue', PROJECT_OVERVIEW_ERRORS.PLAN_REFERENCE_REQUIRED));
 							newFieldErrors['planReference-inputValue'] = PROJECT_OVERVIEW_ERRORS.PLAN_REFERENCE_REQUIRED;
 						}
 
 						// Validate Work Start Dates Known
-						if (!formState.areWorkStartDatesKnown) {
+						if (!saveForLater && !formState.areWorkStartDatesKnown) {
 							newErrors.push(createErrorLink('areWorkStartDatesKnown', PROJECT_OVERVIEW_ERRORS.WORK_START_DATES_REQUIRED));
 							newFieldErrors.areWorkStartDatesKnown = PROJECT_OVERVIEW_ERRORS.WORK_START_DATES_REQUIRED;
 						}
@@ -426,13 +434,13 @@ const ProjectOverview = () => {
 						const yearInvalid = year && year.trim() !== '' && !/^\d{4}$/.test(year.trim());
 
 						// Validate month
-						if (monthMissing) {
+						if (monthMissing && !saveForLater) {
 							errors.push(createErrorLink(monthAnchor, requiredMonthMsg));
 							fieldErrors[monthAnchor] = requiredMonthMsg;
 						}
 
 						// Validate year
-						if (yearMissing) {
+						if (yearMissing && !saveForLater) {
 							errors.push(createErrorLink(yearAnchor, requiredYearMsg));
 							fieldErrors[yearAnchor] = requiredYearMsg;
 						} else if (yearInvalid) {
@@ -537,39 +545,39 @@ const ProjectOverview = () => {
 						}
 						// Validate File Upload - ensure at least one file is present
 						const hasUploadedFiles = (formState.uploadedFiles && formState.uploadedFiles.length > 0) || newlyUploadedFiles.length > 0;
-						if (!hasUploadedFiles) {
+						if (!saveForLater && !hasUploadedFiles) {
 							newErrors.push(createErrorLink('planInformationDocuments', PROJECT_OVERVIEW_ERRORS.FILE_UPLOAD_REQUIRED));
 							newFieldErrors.uploadedFiles = PROJECT_OVERVIEW_ERRORS.FILE_UPLOAD_REQUIRED;
 						}
 
 						// Validate Related Applications
-						if (!formState.hasRelatedApplications) {
+						if (!saveForLater && !formState.hasRelatedApplications) {
 							newErrors.push(createErrorLink('hasRelatedApplications', PROJECT_OVERVIEW_ERRORS.RELATED_APPLICATIONS_REQUIRED));
 							newFieldErrors['hasRelatedApplications-inputValue'] = PROJECT_OVERVIEW_ERRORS.RELATED_APPLICATIONS_REQUIRED;
 						}
 
 						// Validation: If user selects 'Yes' for related applications but no details are provided
-						if (formState.hasRelatedApplications === "true" && !formState.relatedApplicationsDetails.trim()) {
+						if (!saveForLater && formState.hasRelatedApplications === "true" && !formState.relatedApplicationsDetails.trim()) {
 							newErrors.push('<a href="#relatedApplicationsDetails-inputValue">Enter details of all related applications</a>');
 							newFieldErrors['relatedApplicationsDetails-inputValue'] = "Enter details of all related applications";
 						}
 
 						// Validate Related CPO
-						if (!formState.hasRelatedCpo) {
+						if (!saveForLater && !formState.hasRelatedCpo) {
 							newErrors.push(createErrorLink('hasRelatedCpo', PROJECT_OVERVIEW_ERRORS.RELATED_CPO_REQUIRED));
 							newFieldErrors['hasRelatedCpo-inputValue'] = PROJECT_OVERVIEW_ERRORS.RELATED_CPO_REQUIRED;
 						}
 
 						// Validate Related CPO Details
-						if (formState.hasRelatedCpo === "true" && !getRelatedCpoDetailsString(formState.relatedCpoDetails).trim()) {
+						if (!saveForLater && formState.hasRelatedCpo === "true" && !getRelatedCpoDetailsString(formState.relatedCpoDetails).trim()) {
 							newErrors.push(createErrorLink('relatedCpoDetails-inputValue', PROJECT_OVERVIEW_ERRORS.RELATED_CPO_DETAILS_REQUIRED));
 							newFieldErrors['relatedCpoDetails-inputValue'] = PROJECT_OVERVIEW_ERRORS.RELATED_CPO_DETAILS_REQUIRED;
 						}
 						// Removed EIP details validation logic as requested
 						setErrors(newErrors);
 						setFieldErrors(newFieldErrors);
-						setIsSubmitting(false);
 						if (newErrors.length > 0) {
+							setIsSubmitting(false);
 							window.scrollTo({ top: 0 });
 							return;
 						}
@@ -586,6 +594,7 @@ const ProjectOverview = () => {
 						const shouldClearDates = formState.areWorkStartDatesKnown === "false";
 						const projectOverviewPayload = {
 							...formStateWithoutFileCollections,
+							saveForLater,
 							applicationId: applicationIdForSave,
 							createdBy: userId || '',
 							applicationFormId: formState.applicationFormId === '' ? undefined : formState.applicationFormId,
@@ -603,19 +612,19 @@ const ProjectOverview = () => {
 							relatedApplicationsDetails: formState.hasRelatedApplications === "false" ? '' : (formState.relatedApplicationsDetails || ''),
 						};
 
-						saveProject(projectOverviewPayload)
+						await saveProject(projectOverviewPayload)
 							.then((response: { project?: { application_id: string }; application_overview?: { application_id: string } }) => {
 								const redirectId =
 									response?.project?.application_id ||
 									response?.application_overview?.application_id ||
 									applicationIdForSave ||
 									'';
-								const nextPageUrl = getNextPageUrl(TASK_NAMES.PROJECT_OVERVIEW, redirectId);
+								const nextPageUrl = saveForLater ? `${S37_BASE_URL}/${redirectId}/task-list` : getNextPageUrl(TASK_NAMES.PROJECT_OVERVIEW, redirectId);
 								navigate(nextPageUrl);
 							})
 							.catch((err: Error) => {
 								setErrors([err.message || 'Failed to save project overview']);
-							});
+							}).finally(() => setIsSubmitting(false));
 						return;
 					}}>
 
@@ -1066,9 +1075,14 @@ const ProjectOverview = () => {
 							ariaControls={["hasRelatedCpo-hidden", "hasRelatedCpo-no-hidden"]}
 						/>
 
-						<button type="submit" className="govuk-button" value="Save and continue" name="Save and continue" disabled={isSubmitting}>
+						<div className="govuk-button-group">
+						<button type="submit" className="govuk-button" value="Save and continue" name="Save and continue" disabled={isSubmitting || loading || loadFailed}>
 							{projectOverview.saveAndContinue}
 						</button>
+						<button type="submit" name="saveForLater" className="govuk-button govuk-button--secondary" disabled={isSubmitting || loading || loadFailed}>
+							Save for later
+						</button>
+						</div>
 					</form>
 							</div>
 		</>

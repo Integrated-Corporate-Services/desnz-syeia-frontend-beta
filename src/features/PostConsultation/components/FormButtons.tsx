@@ -1,27 +1,18 @@
 import React from "react";
 
 interface FormButtonsProps {
-  // onSaveLater: (e: React.FormEvent) => void;
+  onSaveLater: (e: React.FormEvent) => void;
   onSaveContinue: (e: React.FormEvent) => void;
   disabled?: boolean;
 }
 
 const FormButtons: React.FC<FormButtonsProps> = ({
-  // onSaveLater,
+  onSaveLater,
   onSaveContinue,
   disabled = false,
 }) => {
   return (
     <div className="govuk-button-group">
-      {/* <button
-        type="button"
-        onClick={onSaveLater}
-        className="govuk-button govuk-button--secondary"
-        data-module="govuk-button"
-        disabled={disabled}
-      >
-        Save for later
-      </button> */}
       <button
         type="button"
         onClick={onSaveContinue}
@@ -30,6 +21,9 @@ const FormButtons: React.FC<FormButtonsProps> = ({
         disabled={disabled}
       >
         Save and Continue
+      </button>
+      <button type="button" onClick={onSaveLater} className="govuk-button govuk-button--secondary" disabled={disabled}>
+        Save for later
       </button>
     </div>
   );

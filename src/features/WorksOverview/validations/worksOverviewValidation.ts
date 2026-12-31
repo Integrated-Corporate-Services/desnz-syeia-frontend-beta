@@ -31,7 +31,7 @@ const isWholeNumber = (value: string) => /^\d+$/.test(value.trim());
 /**
  * Validates all Works Overview form fields
  */
-export const validateWorksOverviewForm = (data: WorksOverviewFormData): ValidationError[] => {
+export const validateWorksOverviewForm = (data: WorksOverviewFormData, saveForLater = false): ValidationError[] => {
     const errors: ValidationError[] = [];
 
     if (!data.addingOrReplacingPoles) {
@@ -138,6 +138,14 @@ export const validateWorksOverviewForm = (data: WorksOverviewFormData): Validati
         });
     }
 
+    if (saveForLater) {
+        return errors.filter((error) =>
+            error.message === WORKS_OVERVIEW_VALIDATION_MESSAGES.POLES_ADDED_FORMAT ||
+            error.message === WORKS_OVERVIEW_VALIDATION_MESSAGES.POLES_REPLACED_FORMAT ||
+            error.message === WORKS_OVERVIEW_VALIDATION_MESSAGES.TALLEST_NEW_POLE_HEIGHT_INVALID ||
+            error.message === WORKS_OVERVIEW_VALIDATION_MESSAGES.TALLEST_NEW_POLE_HEIGHT_NEGATIVE
+        );
+    }
     return errors;
 };
 

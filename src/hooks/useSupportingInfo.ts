@@ -23,8 +23,10 @@ export function useSupportingInfo() {
       } else {
         setSupportingInfo(null);
       }
+      return true;
     } catch (err: any) {
       setError(err.message || 'Failed to fetch supporting info.');
+      return false;
     } finally {
       setLoading(false);
     }

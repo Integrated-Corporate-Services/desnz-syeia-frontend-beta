@@ -86,6 +86,9 @@ const WorksOverview: React.FC = () => {
   const [form, setForm] = useState(initialState);
   const [errors, setErrors] = useState<ValidationError[]>([]);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [roadClosureFiles, setRoadClosureFiles] = useState<UploadedFile[]>([]);
   const [roadClosureDocuments, setRoadClosureDocuments] = useState<ApplicationDocument[]>([]);
   const [fileValidationErrors, setFileValidationErrors] = useState<string[]>([]);
@@ -106,19 +109,23 @@ const WorksOverview: React.FC = () => {
   }, [effectiveApplicationId]);
 
   useEffect(() => {
+    let active = true;
     async function fetchWorksOverview() {
       if (!effectiveApplicationId) return;
 
       try {
+        setLoading(true);
+        setLoadFailed(false);
         const data = await getWorksOverview(effectiveApplicationId);
+        if (!active) return;
         if (data && (data.application_id === effectiveApplicationId || data.applicationId === effectiveApplicationId)) {
           const hasSavedWorksOverview = data.hasSavedWorksOverview !== false;
           setForm({
             addingOrReplacingPoles: data.addingOrReplacingPoles != null ? (data.addingOrReplacingPoles ? 'yes' : 'no') : '',
             poleMaterial: data.poleMaterial || '',
             chemicalTreatments: data.chemicalTreatments || '',
-            polesAdded: data.polesAdded !== undefined ? data.polesAdded.toString() : '',
-            polesReplaced: data.polesReplaced !== undefined ? data.polesReplaced.toString() : '',
+            polesAdded: data.polesAdded != null ? data.polesAdded.toString() : '',
+            polesReplaced: data.polesReplaced != null ? data.polesReplaced.toString() : '',
             tallestNewPoleHeight: data.tallestNewPoleHeight !== undefined && data.tallestNewPoleHeight !== null
               ? data.tallestNewPoleHeight.toString()
               : '',
@@ -143,13 +150,17 @@ const WorksOverview: React.FC = () => {
           setForm(initialState);
           setIsEditMode(false);
         }
-      } catch {
-        setForm(initialState);
-        setIsEditMode(false);
+      } catch (error) {
+        if (!active) return;
+        setLoadFailed(true);
+        setErrors([{ field: 'generalComments', message: error instanceof Error ? error.message : 'Unable to load works overview. Refresh the page.' }]);
+      } finally {
+        if (active) setLoading(false);
       }
     }
 
     fetchWorksOverview();
+    return () => { active = false; };
   }, [effectiveApplicationId]);
 
   const conditionalFieldsByRadio: Partial<Record<keyof typeof initialState, (keyof typeof initialState)[]>> = {
@@ -174,14 +185,14 @@ const WorksOverview: React.FC = () => {
     setErrors((prev) => clearFieldValidationErrors(prev, fieldsToClear));
   };
 
-  const buildPayload = () => ({
+  const buildPayload = (saveForLater = false) => ({
     addingOrReplacingPoles: form.addingOrReplacingPoles === '' ? null : form.addingOrReplacingPoles === 'yes',
     addingOrReplacingLines: form.addingOrReplacingLines === '' ? null : form.addingOrReplacingLines === 'yes',
     poleMaterial: form.addingOrReplacingPoles === 'yes' ? form.poleMaterial : '',
     chemicalTreatments: form.addingOrReplacingPoles === 'yes' ? form.chemicalTreatments : '',
-    polesAdded: form.addingOrReplacingPoles === 'yes' ? (parseInt(form.polesAdded, 10) || 0) : 0,
-    polesReplaced: form.addingOrReplacingPoles === 'yes' ? (parseInt(form.polesReplaced, 10) || 0) : 0,
-    tallestNewPoleHeight: form.addingOrReplacingPoles === 'yes' ? (parseFloat(form.tallestNewPoleHeight) || 0) : 0,
+    polesAdded: saveForLater && form.addingOrReplacingPoles !== 'no' && !form.polesAdded.trim() ? null : form.addingOrReplacingPoles === 'yes' ? Number(form.polesAdded) : 0,
+    polesReplaced: saveForLater && form.addingOrReplacingPoles !== 'no' && !form.polesReplaced.trim() ? null : form.addingOrReplacingPoles === 'yes' ? Number(form.polesReplaced) : 0,
+    tallestNewPoleHeight: saveForLater && form.addingOrReplacingPoles !== 'no' && !form.tallestNewPoleHeight.trim() ? null : form.addingOrReplacingPoles === 'yes' ? Number(form.tallestNewPoleHeight) : 0,
     poleComments: form.addingOrReplacingPoles === 'yes' ? form.poleComments : '',
     overheadLineDescription: form.addingOrReplacingLines === 'yes' ? form.overheadLineDescription : '',
     estimatedDuration: form.estimatedDuration,
@@ -212,9 +223,9 @@ const WorksOverview: React.FC = () => {
     }
   };
 
-  const persistForm = async () => {
+  const persistForm = async (saveForLater = false) => {
     await uploadPendingFiles();
-    const payload = { applicationId: effectiveApplicationId, worksOverview: buildPayload() };
+    const payload = { applicationId: effectiveApplicationId, saveForLater, worksOverview: buildPayload(saveForLater) };
     if (isEditMode) {
       await updateWorksOverview(effectiveApplicationId, payload);
     } else {
@@ -222,15 +233,17 @@ const WorksOverview: React.FC = () => {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent, saveForLater = false) => {
     e.preventDefault();
-    const validationErrors = validateWorksOverviewForm(form);
+    if (saving || loading || loadFailed) return;
+    const validationErrors = validateWorksOverviewForm(form, saveForLater);
     setErrors(validationErrors);
     if (validationErrors.length > 0) return;
 
     try {
-      await persistForm();
-      navigate(getNextPageUrl(TASK_NAMES.WORKS_OVERVIEW, effectiveApplicationId));
+      setSaving(true);
+      await persistForm(saveForLater);
+      navigate(saveForLater ? taskListUrl : getNextPageUrl(TASK_NAMES.WORKS_OVERVIEW, effectiveApplicationId));
     } catch (err) {
       const message = err instanceof Error ? err.message : ASSET_ERROR_MESSAGES.generalCommentsFailed;
       setErrors([{ field: 'generalComments', message }]);
@@ -239,6 +252,8 @@ const WorksOverview: React.FC = () => {
           setErrors(prev => (prev.length === 1 && prev[0].message === message) ? [] : prev);
         }, 6000);
       }
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -428,7 +443,8 @@ const WorksOverview: React.FC = () => {
             </div>
 
             <div className="govuk-button-group">
-              <button type="submit" className="govuk-button" data-module="govuk-button">Save and continue</button>
+              <button type="submit" className="govuk-button" data-module="govuk-button" disabled={saving || loading || loadFailed}>Save and continue</button>
+              <button type="button" className="govuk-button govuk-button--secondary" disabled={saving || loading || loadFailed} onClick={(e) => void handleSubmit(e, true)}>Save for later</button>
             </div>
           </form>
               </div>

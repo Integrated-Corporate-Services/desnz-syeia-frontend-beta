@@ -14,7 +14,7 @@ vi.mock('../../../hooks/useAuthUser', () => ({
 vi.mock('../../../hooks/useSupportingInfo', () => ({
   useSupportingInfo: () => ({
     supportingInfo: null,
-    fetchSupportingInfo: vi.fn(),
+    fetchSupportingInfo: vi.fn().mockResolvedValue(true),
     saveSupportingInfo: saveSupportingInfoMock,
     loading: false,
   }),
@@ -30,6 +30,7 @@ const renderPage = () =>
       <MemoryRouter initialEntries={['/s-37/test-application-id/supporting-info']}>
         <Routes>
           <Route path="/s-37/:applicationId/supporting-info" element={<SupportingInfo />} />
+          <Route path="/s-37/:applicationId/task-list" element={<h1>Task list</h1>} />
         </Routes>
       </MemoryRouter>
     </BreadcrumbProvider>
@@ -38,6 +39,7 @@ const renderPage = () =>
 describe('SupportingInfo validation clearing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.scrollTo = vi.fn();
   });
 
   it('clears wayleaves validation after selecting yes or no', async () => {
@@ -68,5 +70,24 @@ describe('SupportingInfo validation clearing', () => {
     fireEvent.click(document.getElementById('hasSupportingDocuments-no')!);
 
     expect(document.getElementById('supportingDocs-error')).not.toBeInTheDocument();
+  });
+
+  it('saves an unanswered draft without converting unanswered radios to no', async () => {
+    saveSupportingInfoMock.mockResolvedValue({ application_id: 'test-application-id' });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(saveSupportingInfoMock).toHaveBeenCalledWith(expect.objectContaining({
+      saveForLater: true, wayleaves_obtained: null, has_additional_supporting_documents: null,
+    })));
+    expect(await screen.findByRole('heading', { name: 'Task list' })).toBeInTheDocument();
+  });
+
+  it('keeps a failed draft on the page and allows a retry', async () => {
+    saveSupportingInfoMock.mockRejectedValue(new Error('Unable to save draft'));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Save for later' }));
+    expect(await screen.findByText('Unable to save draft')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Task list' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save for later' })).toBeEnabled();
   });
 });

@@ -19,10 +19,12 @@ const PostConsultationConsultees: React.FC = () => {
         setConsulteesExplanation,
         loading,
         saving,
+        loadFailed,
         error,
         consulteesRecommendationsError,
         consulteesRecommendationsReasonError,
         saveData,
+        saveForLater,
     } = usePostConsultationData(applicationId);
 
     const handleSubmit = async (e: React.FormEvent, saveType: SaveType) => {
@@ -101,9 +103,9 @@ const PostConsultationConsultees: React.FC = () => {
                             />
 
                             <FormButtons
-                                // onSaveLater={(e) => handleSubmit(e, "later")}
+                                onSaveLater={() => void saveForLater("consultees")}
                                 onSaveContinue={(e) => handleSubmit(e, 'continue')}
-                                disabled={saving}
+                                disabled={saving || loadFailed}
                             />
                         </form>
                     </div>

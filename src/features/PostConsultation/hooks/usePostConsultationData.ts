@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AxiosError } from 'axios';
 import { saveConsultationOutcome, getConsultationOutcome } from '../../../services/consultationOutcomeService';
 import { ConsultationOutcomeFormData, SaveType } from '../types';
@@ -10,6 +11,8 @@ import { createLogger } from '../../../utils/logger';
 const logger = createLogger('PostConsultationData');
 
 export const usePostConsultationData = (applicationId: string | undefined) => {
+    const navigate = useNavigate();
+    const [loadFailed, setLoadFailed] = useState(false);
     const { fetchProgress } = useProgress();
     const [consulteesRecommendationsDetails, setConsulteesRecommendationsDetails] = useState<string>('');
     const [lpaModifications, setLpaModifications] = useState<string>('');
@@ -31,6 +34,15 @@ export const usePostConsultationData = (applicationId: string | undefined) => {
 
     // Load existing data on mount
     useEffect(() => {
+        let active = true;
+        setLoading(true);
+        setLoadFailed(false);
+        setLpaModifications('');
+        setAcceptConditions('');
+        setExplanation('');
+        setConsulteesRecommendations('');
+        setAcceptConsulteesRecommendations('');
+        setConsulteesExplanation('');
         const loadExistingData = async () => {
             if (!applicationId) {
                 setLoading(false);
@@ -39,6 +51,7 @@ export const usePostConsultationData = (applicationId: string | undefined) => {
 
             try {
                 const outcome = await getConsultationOutcome(applicationId);
+                if (!active) return;
                 const formData = mapApiToFormData(outcome);
 
                 if (formData.lpaModifications) setLpaModifications(formData.lpaModifications);
@@ -48,21 +61,25 @@ export const usePostConsultationData = (applicationId: string | undefined) => {
                 if (formData.acceptConsulteesRecommendations) setAcceptConsulteesRecommendations(formData.acceptConsulteesRecommendations);
                 if (formData.consulteesExplanation) setConsulteesExplanation(formData.consulteesExplanation);
             } catch (err) {
+                if (!active) return;
+                setLoadFailed(true);
                 const error = err as AxiosError<{ error?: string }>;
                 logger.error('Error loading consultation outcome:', error);
                 setError(POST_CONSULTATION_CONSTANTS.ERROR_LOAD_FAILED);
             } finally {
-                setLoading(false);
+                if (active) setLoading(false);
             }
         };
 
         loadExistingData();
+        return () => { active = false; };
     }, [applicationId]);
 
     const saveData = async (
         saveType: SaveType,
         page?: 'lpa' | 'consultees' | 'consultees-recommendations' | 'consultees-recommendations-acceptance' | 'consultees-recommendations-reason' | 'lpa-agreement' | 'lpa-conditions' | 'lpa-reason'
     ): Promise<boolean> => {
+        if (loading || saving || loadFailed) return false;
         if (!applicationId) {
             setError(POST_CONSULTATION_CONSTANTS.ERROR_MISSING_APP_ID);
             return false;
@@ -81,7 +98,7 @@ export const usePostConsultationData = (applicationId: string | undefined) => {
         let hasErrors = false;
 
         // Validate LPA fields only if on LPA page or no page specified
-        if (!page || page === 'lpa' || page === 'lpa-agreement' || page === 'lpa-conditions' || page === 'lpa-reason') {
+        if (saveType === 'continue' && (!page || page === 'lpa' || page === 'lpa-agreement' || page === 'lpa-conditions' || page === 'lpa-reason')) {
             // Validate LPA agreement page
             if (page === 'lpa-agreement' && !lpaModifications) {
                 setLpaModificationsError(POST_CONSULTATION_CONSTANTS.ERROR_LPA_SELECTION_REQUIRED);
@@ -102,7 +119,7 @@ export const usePostConsultationData = (applicationId: string | undefined) => {
         }
 
         // Validate consultees fields only if on consultees page or recommendations pages or no page specified
-        if (!page || page === 'consultees' || page === 'consultees-recommendations' || page === 'consultees-recommendations-acceptance' || page === 'consultees-recommendations-reason') {
+        if (saveType === 'continue' && (!page || page === 'consultees' || page === 'consultees-recommendations' || page === 'consultees-recommendations-acceptance' || page === 'consultees-recommendations-reason')) {
             // Validate recommendations question page
             if (page === 'consultees-recommendations' && !consulteesRecommendations) {
                 setConsulteesRecommendationsError(POST_CONSULTATION_CONSTANTS.ERROR_CONSULTEES_RECOMMENDATIONS_SELECTION_REQUIRED);
@@ -137,15 +154,11 @@ export const usePostConsultationData = (applicationId: string | undefined) => {
             };
 
             const apiData = mapFormDataToApi(formData);
-            await saveConsultationOutcome(applicationId, apiData);
+            await saveConsultationOutcome(applicationId, { ...apiData, saveForLater: saveType === 'later' });
 
             // Refresh progress after backend update
             if (applicationId && saveType === 'continue') {
                 await fetchProgress(applicationId);
-            }
-
-            if (saveType === 'later') {
-                alert(POST_CONSULTATION_CONSTANTS.SAVE_SUCCESS_MESSAGE);
             }
 
             return true;
@@ -157,6 +170,12 @@ export const usePostConsultationData = (applicationId: string | undefined) => {
             return false;
         } finally {
             setSaving(false);
+        }
+    };
+
+    const saveForLater = async (page: Parameters<typeof saveData>[1]) => {
+        if (await saveData('later', page)) {
+            navigate(`/s-37/${applicationId}/task-list`);
         }
     };
 
@@ -207,6 +226,7 @@ export const usePostConsultationData = (applicationId: string | undefined) => {
         setConsulteesExplanation: setConsulteesExplanationWithClearError,
         loading,
         saving,
+        loadFailed,
         error,
         lpaModificationsError,
         acceptConditionsError,
@@ -216,5 +236,6 @@ export const usePostConsultationData = (applicationId: string | undefined) => {
         acceptConsulteesRecommendationsError,
         consulteesRecommendationsReasonError,
         saveData,
+        saveForLater,
     };
 };

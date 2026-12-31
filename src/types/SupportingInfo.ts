@@ -3,11 +3,11 @@ import { ApplicationDocument } from "./fileUpload";
 
 export interface SupportingInfo {
   application_id: string;
-  wayleaves_obtained: boolean;
+  wayleaves_obtained: boolean | null;
   wayleaves_not_obtained_reason?: string;
-  esqcr_2002_compliance_confirmed: boolean;
+  esqcr_2002_compliance_confirmed: boolean | null;
   applicant_supporting_comments?: string;
-  has_additional_supporting_documents: boolean;
+  has_additional_supporting_documents: boolean | null;
   has_saved_supporting_info?: boolean;
   uploaded_files?: UploadedFile[] | null;
   application_documents?: ApplicationDocument[];
@@ -23,9 +23,10 @@ export interface SupportingInfoResponse {
 
 export interface SupportingInfoRequest {
   application_id: string;
-  wayleaves_obtained: boolean;
+  saveForLater?: boolean;
+  wayleaves_obtained: boolean | null;
   wayleaves_not_obtained_reason?: string;
-  esqcr_2002_compliance_confirmed: boolean;
-  has_additional_supporting_documents: boolean;
+  esqcr_2002_compliance_confirmed: boolean | null;
+  has_additional_supporting_documents: boolean | null;
   applicant_supporting_comments?: string;
   }

@@ -22,9 +22,11 @@ const PostConsultationLpaReason: React.FC = () => {
     setExplanation,
     loading,
     saving,
+    loadFailed,
     error,
     explanationError,
     saveData,
+    saveForLater,
   } = usePostConsultationData(applicationId);
 
   const remainingChars = POST_CONSULTATION_CONSTANTS.EXPLANATION_MAX_LENGTH - (explanation?.length || 0);
@@ -150,8 +152,9 @@ const PostConsultationLpaReason: React.FC = () => {
                 </div>
               </div>
               <FormButtons
+                onSaveLater={() => void saveForLater("lpa-reason")}
                 onSaveContinue={(e) => handleSubmit(e, "continue")}
-                disabled={saving}
+                disabled={saving || loadFailed}
               />
             </form>
           </div>

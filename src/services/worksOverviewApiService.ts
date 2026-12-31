@@ -12,6 +12,7 @@ export async function getWorksOverview(applicationId: string) {
     },
   });
   if (!response.ok) {
+    if (response.status === 404) return null;
     throw new Error('Failed to fetch works overview');
   }
   return response.json();
@@ -30,7 +31,7 @@ export async function createWorksOverview(payload: WorksOverviewRequest) {
   });
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw new Error(error.message || 'Failed to create works overview');
+    throw new Error(error.message || error.error || 'Failed to create works overview');
   }
   return response.json();
 }
@@ -48,7 +49,7 @@ export async function updateWorksOverview(applicationId: string, payload: WorksO
   });
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw new Error(error.message || 'Failed to update works overview');
+    throw new Error(error.message || error.error || 'Failed to update works overview');
   }
   return response.json();
 }
