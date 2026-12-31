@@ -125,6 +125,7 @@ const SendApplicationToConsultee: React.FC = () => {
       const sentParams = new URLSearchParams({
         consultationId,
         consultationName: lpaOrgName || searchParams.get("consultationName") || "",
+        isLpa: String(isLpa),
       });
       navigate(`${S37_BASE_URL}/${applicationId}/consultation-request-sent?${sentParams.toString()}`);
     } catch (err: any) {
