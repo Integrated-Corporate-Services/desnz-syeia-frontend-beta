@@ -31,9 +31,9 @@ export interface WorksOverviewAsset {
 	addingOrReplacingPoles: boolean | null;
 	poleMaterial: string;
 	chemicalTreatments: string;
-	polesAdded: number;
-	polesReplaced: number;
-	tallestNewPoleHeight: number;
+	polesAdded: number | null;
+	polesReplaced: number | null;
+	tallestNewPoleHeight: number | null;
 	poleComments: string;
 	addingOrReplacingLines: boolean | null;
 	overheadLineDescription: string;
@@ -55,5 +55,6 @@ export interface WorksOverviewAsset {
 
 export interface WorksOverviewRequest {
 	applicationId: string;
+	saveForLater?: boolean;
 	worksOverview: WorksOverviewAsset;
 }

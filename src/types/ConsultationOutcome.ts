@@ -3,6 +3,7 @@
  */
 
 export interface ConsultationOutcomeData {
+    saveForLater?: boolean;
     lpa_conditions_imposed?: boolean | null;
     lpa_conditions_accepted?: boolean | null;
     lpa_conditions_not_accepted_reason?: string | null;

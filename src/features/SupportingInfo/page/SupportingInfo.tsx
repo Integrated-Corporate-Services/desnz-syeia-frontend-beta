@@ -55,6 +55,8 @@ const SupportingInfo: React.FC = () => {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [applicationDocuments, setApplicationDocuments] = useState<ApplicationDocument[]>([]);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Track previous application ID and fetch/bind flags
   const prevAppIdRef = useRef(applicationId);
@@ -87,7 +89,10 @@ const SupportingInfo: React.FC = () => {
   // Fetch once per application (hasFetchedRef guards against repeated fetches)
   useEffect(() => {
     if (applicationId && !hasFetchedRef.current) {
-      fetchSupportingInfo(applicationId);
+      void fetchSupportingInfo(applicationId).then((success) => {
+        setLoadFailed(!success);
+        if (!success) setErrors([{ key: 'load', message: 'Unable to load supporting information. Refresh the page and try again.' }]);
+      });
       hasFetchedRef.current = true;
     }
   }, [applicationId, fetchSupportingInfo]);
@@ -109,10 +114,10 @@ const SupportingInfo: React.FC = () => {
       } = supportingInfo;
 
       if (hasSavedSupportingInfo) {
-        setWayleaves(wayleaves_obtained ? "yes" : "no");
-        setRegulations(esqcr_2002_compliance_confirmed);
+        setWayleaves(wayleaves_obtained == null ? "" : wayleaves_obtained ? "yes" : "no");
+        setRegulations(esqcr_2002_compliance_confirmed === true);
         setWayleavesReason(supportingInfo.wayleaves_not_obtained_reason || "");
-        setSupportingDocs(has_additional_supporting_documents ? "yes" : "no");
+        setSupportingDocs(has_additional_supporting_documents == null ? "" : has_additional_supporting_documents ? "yes" : "no");
         setComments(applicant_supporting_comments || "");
       } else {
         setWayleaves("");
@@ -153,19 +158,19 @@ const SupportingInfo: React.FC = () => {
     setErrors((prev) => clearKeyedErrors(prev, keys));
   };
 
-  const validate = (newlyUploadedFiles: UploadedFile[] = []) => {
+  const validate = (newlyUploadedFiles: UploadedFile[] = [], saveForLater = false) => {
     const errs: { key: string; message: string }[] = [];
     
     // Wayleaves validation
-    if (!wayleaves) {
+    if (!saveForLater && !wayleaves) {
       errs.push({ key: "wayleaves", message: SUPPORTING_INFO_ERRORS.WAYLEAVES_REQUIRED });
     }
-    if (wayleaves === "no" && !wayleavesReason.trim()) {
+    if (!saveForLater && wayleaves === "no" && !wayleavesReason.trim()) {
       errs.push({ key: "wayleavesReason", message: SUPPORTING_INFO_ERRORS.WAYLEAVES_REASON_REQUIRED });
     }
     
     // Regulations validation
-    if (!regulations) {
+    if (!saveForLater && !regulations) {
       errs.push({ key: "regulations", message: SUPPORTING_INFO_ERRORS.REGULATIONS_REQUIRED });
     }
     
@@ -175,21 +180,24 @@ const SupportingInfo: React.FC = () => {
     }
     
     // Supporting documents validation
-    if (!supportingDocs) {
+    if (!saveForLater && !supportingDocs) {
       errs.push({ key: "supportingDocs", message: SUPPORTING_INFO_ERRORS.SUPPORTING_DOCS_REQUIRED });
     }
     
     // File upload validation: If 'Yes' is selected for supportingDocs, at least one file must be uploaded
     const totalFiles = uploadedFiles.length + newlyUploadedFiles.length + pendingFiles.length;
-    if (supportingDocs === "yes" && totalFiles === 0) {
+    if (!saveForLater && supportingDocs === "yes" && totalFiles === 0) {
       errs.push({ key: "supportingDocsFiles", message: SUPPORTING_INFO_ERRORS.SUPPORTING_DOCS_FILES_REQUIRED });
     }
     
     return errs;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent, saveForLater = false) => {
   e.preventDefault();
+  if (loading || saving || loadFailed) return;
+  setSaving(true);
+  try {
 
   if (fileUploadRef.current?.isBusy()) {
     const scanInProgressMessage = 'File scan is in progress. Wait for the scan to finish before continuing.';
@@ -227,16 +235,20 @@ const SupportingInfo: React.FC = () => {
     }
   }
   
-  const errs = validate(newlyUploadedFiles);
+  const errs = validate(newlyUploadedFiles, saveForLater);
+  if (fileValidationErrors.length) {
+    errs.push({ key: 'fileUpload', message: fileValidationErrors.join(' ') });
+  }
   setErrors(errs);
 
   if (errs.length === 0) {
     const data = {
       application_id: applicationId!,
-      wayleaves_obtained: wayleaves === "yes",
+      saveForLater,
+      wayleaves_obtained: wayleaves === "" ? null : wayleaves === "yes",
       wayleaves_not_obtained_reason: wayleaves === "no" ? wayleavesReason : undefined,
       esqcr_2002_compliance_confirmed: regulations,
-      has_additional_supporting_documents: supportingDocs === "yes",
+      has_additional_supporting_documents: supportingDocs === "" ? null : supportingDocs === "yes",
       applicant_supporting_comments: comments,
     };
     
@@ -249,7 +261,7 @@ const SupportingInfo: React.FC = () => {
         applicationId ||
         '';
       // Navigate to the next page in the task list sequence
-      const nextPageUrl = getNextPageUrl(TASK_NAMES.SUPPORTING_QUESTIONS, redirectId);
+      const nextPageUrl = saveForLater ? `${S37_BASE_URL}/${redirectId}/task-list` : getNextPageUrl(TASK_NAMES.SUPPORTING_QUESTIONS, redirectId);
       navigate(nextPageUrl);
     } catch (err: any) {
       logger.error('Save failed:', err);
@@ -274,6 +286,9 @@ const SupportingInfo: React.FC = () => {
       }
       if (firstError === "supportingDocs" && supportingDocsRef.current) supportingDocsRef.current.focus();
     }
+  } finally {
+    setSaving(false);
+  }
   };
 
   const handleErrorClick = (key: string) => {
@@ -636,10 +651,11 @@ const SupportingInfo: React.FC = () => {
   </div>
 </fieldset>
 
-      <div style={{ marginTop: 32 }}>
-        <Button type="submit" onClick={handleSubmit} disabled={loading}>
-          {loading ? "Saving..." : "Save and continue"}
+      <div className="govuk-button-group" style={{ marginTop: 32 }}>
+        <Button type="submit" onClick={handleSubmit} disabled={loading || saving || loadFailed}>
+          {saving ? "Saving..." : "Save and continue"}
         </Button>
+        <button type="button" className="govuk-button govuk-button--secondary" disabled={loading || saving || loadFailed} onClick={(e) => void handleSubmit(e, true)}>Save for later</button>
       </div>
 
     </div>

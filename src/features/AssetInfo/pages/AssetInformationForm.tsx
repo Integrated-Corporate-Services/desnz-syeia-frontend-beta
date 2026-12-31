@@ -49,6 +49,9 @@ const AssetInformationForm: React.FC = () => {
     const [form, setForm] = useState<AssetFormState>(initialState);
     const [errors, setErrors] = useState<FormErrors>({});
     const [submitted, setSubmitted] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [saveError, setSaveError] = useState('');
     const [originalVoltage, setOriginalVoltage] = useState<string[]>([]);
     const [currentFetchedAppId, setCurrentFetchedAppId] = useState<string>('');
     const { assets, loading, fetchAssets, updateAsset } = useAssets();
@@ -132,14 +135,17 @@ const AssetInformationForm: React.FC = () => {
         setOriginalVoltage([]);
         setErrors({});
         setSubmitted(false);
+        setLoadFailed(false);
+        setSaveError('');
         setCurrentFetchedAppId(''); // Clear tracked app ID
     }, [effectiveApplicationId]);
 
     // Fetch asset details on mount
     useEffect(() => {
         if (effectiveApplicationId) {
-            fetchAssets(effectiveApplicationId).then(() => {
-                setCurrentFetchedAppId(effectiveApplicationId);
+            fetchAssets(effectiveApplicationId).then((success) => {
+                if (success) setCurrentFetchedAppId(effectiveApplicationId);
+                else setLoadFailed(true);
             });
             fetchApplication(effectiveApplicationId);
         }
@@ -184,16 +190,16 @@ const AssetInformationForm: React.FC = () => {
         setErrors((prev) => clearFieldError(prev, name as keyof FormErrors));
     };
 
-    const validate = (data: AssetFormState): FormErrors => {
+    const validate = (data: AssetFormState, saveForLater = false): FormErrors => {
         const newErrors: FormErrors = {};
-        if (!data.referenceNumber.trim()) {
+        if (!data.referenceNumber.trim() && !saveForLater) {
             newErrors.referenceNumber = ASSET_ERROR_MESSAGES.referenceNumber;
-        } else if (!/^[a-zA-Z0-9]+$/.test(data.referenceNumber.trim())) {
+        } else if (data.referenceNumber.trim() && !/^[a-zA-Z0-9]+$/.test(data.referenceNumber.trim())) {
             newErrors.referenceNumber = ASSET_ERROR_MESSAGES.referenceNumberAlphanumeric;
         }
-        if (!data.lineType) newErrors.lineType = ASSET_ERROR_MESSAGES.lineType;
+        if (!data.lineType && !saveForLater) newErrors.lineType = ASSET_ERROR_MESSAGES.lineType;
         if (!data.lineLength.trim()) {
-            newErrors.lineLength = ASSET_ERROR_MESSAGES.lineLength;
+            if (!saveForLater) newErrors.lineLength = ASSET_ERROR_MESSAGES.lineLength;
         } else {
             const numVal = parseFloat(data.lineLength);
             if (isNaN(numVal)) {
@@ -207,7 +213,7 @@ const AssetInformationForm: React.FC = () => {
                 }
             }
         }
-        if (!data.lineVoltage || !Array.isArray(data.lineVoltage) || data.lineVoltage.length === 0) newErrors.lineVoltage = ASSET_ERROR_MESSAGES.lineVoltage;
+        if (!saveForLater && (!data.lineVoltage || !Array.isArray(data.lineVoltage) || data.lineVoltage.length === 0)) newErrors.lineVoltage = ASSET_ERROR_MESSAGES.lineVoltage;
         return newErrors;
     };
 
@@ -252,13 +258,12 @@ const AssetInformationForm: React.FC = () => {
         }
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent, saveForLater = false) => {
         e.preventDefault();
-        if (isReadOnly) {
-            return; // Prevent submission if read-only
-        }
+        if (isReadOnly || saving || loading || loadFailed || currentFetchedAppId !== effectiveApplicationId) return;
         setSubmitted(true);
-        const validationErrors = validate(form);
+        setSaveError('');
+        const validationErrors = validate(form, saveForLater);
         setErrors(validationErrors);
         if (Object.keys(validationErrors).length > 0) {
             return;
@@ -267,15 +272,16 @@ const AssetInformationForm: React.FC = () => {
         // Backend requires assetReference, poles, overheadLines, equipmentRemoval, isExistingAsset
         const assetPayload = {
             applicationId: effectiveApplicationId,
+            saveForLater,
             assets: [
                 {
                     assetId: form.assetId,
                     assetType: 's37',
-                    standardSpecificationReferenceNumber: form.referenceNumber,
+                    standardSpecificationReferenceNumber: form.referenceNumber.trim(),
                     typeOfLine: form.lineType,
                     tori_noi: form.tori_noi,
                     lineVoltage: Array.isArray(form.lineVoltage) ? form.lineVoltage.filter(Boolean).join(',') : typeof form.lineVoltage === 'string' ? form.lineVoltage : '',
-                    lineLength: parseFloat(form.lineLength),
+                    lineLength: form.lineLength.trim() ? parseFloat(form.lineLength) : null,
                     assetReference: form.referenceNumber,
                     poles: { hasAddOrReplace: false, add: 0, replace: 0, description: '' },
                     overheadLines: { hasAddOrReplace: false, description: '' },
@@ -284,38 +290,21 @@ const AssetInformationForm: React.FC = () => {
                 },
             ],
         };
-        if (assets && assets[0]?.assetId) {
-            // Update existing asset
-            log.debug('[AssetInformationForm] Updating existing asset', { assetId: assets[0].assetId });
-            updateAsset(assetPayload)
-                .then(async () => {
-                    log.info('[AssetInformationForm] Asset updated successfully');
-                    await handlePublicConsultation();
-                    fetchAssets(effectiveApplicationId);
-                    // Navigate to the next page in the task list sequence
-                    const nextPageUrl = getNextPageUrl(TASK_NAMES.ASSETS, effectiveApplicationId);
-                    navigate(nextPageUrl);
-                })
-                .catch((error) => {
-                    log.error('[AssetInformationForm] Failed to update asset:', error);
-                    setErrors({ assetId: '', referenceNumber: ASSET_ERROR_MESSAGES.referenceNumber, lineType: ASSET_ERROR_MESSAGES.lineType, tori_noi: '', lineVoltage: ASSET_ERROR_MESSAGES.lineVoltage, lineLength: ASSET_ERROR_MESSAGES.lineLength });
-                });
-        } else {
-            // Create new asset
-            log.debug('[AssetInformationForm] Creating new asset');
-            createAsset(assetPayload)
-                .then(async () => {
-                    log.info('[AssetInformationForm] Asset created successfully');
-                    await handlePublicConsultation();
-                    fetchAssets(effectiveApplicationId);
-                    // Navigate to the next page in the task list sequence
-                    const nextPageUrl = getNextPageUrl(TASK_NAMES.ASSETS, effectiveApplicationId);
-                    navigate(nextPageUrl);
-                })
-                .catch((error) => {
-                    log.error('[AssetInformationForm] Failed to create asset:', error);
-                    setErrors({ assetId: '', referenceNumber: ASSET_ERROR_MESSAGES.referenceNumber, lineType: ASSET_ERROR_MESSAGES.lineType, tori_noi: '', lineVoltage: ASSET_ERROR_MESSAGES.lineVoltage, lineLength: ASSET_ERROR_MESSAGES.lineLength });
-                });
+        setSaving(true);
+        try {
+            if (assets[0]?.assetId) await updateAsset(assetPayload);
+            else await createAsset(assetPayload);
+            if (!saveForLater || form.lineVoltage.length > 0 || originalVoltage.length > 0) {
+                await handlePublicConsultation();
+            }
+            navigate(saveForLater
+                ? `${S37_BASE_URL}/${effectiveApplicationId}/task-list`
+                : getNextPageUrl(TASK_NAMES.ASSETS, effectiveApplicationId));
+        } catch (error) {
+            log.error('[AssetInformationForm] Failed to save asset:', error);
+            setSaveError('Unable to save assets. Please try again.');
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -357,7 +346,9 @@ const AssetInformationForm: React.FC = () => {
                     </div>
                 </div>
             )}
-            <form className="govuk-!-margin-bottom-6" onSubmit={handleSubmit} noValidate>
+            <form className="govuk-!-margin-bottom-6" onSubmit={(e) => void handleSubmit(e)} noValidate>
+                {loadFailed && <div className="govuk-error-summary" role="alert">Unable to load assets. Refresh the page to try again.</div>}
+                {saveError && <div className="govuk-error-summary" role="alert">{saveError}</div>}
                 {submitted && Object.keys(errors).length > 0 && (
                     <div className="govuk-error-summary govuk-!-margin-bottom-6 govuk-!-width-two-thirds" aria-labelledby="error-summary-title" role="alert" tabIndex={-1} data-module="govuk-error-summary">
                         <h2 className="govuk-error-summary__title" id="error-summary-title">
@@ -376,6 +367,7 @@ const AssetInformationForm: React.FC = () => {
                         </div>
                     </div>
                 )}
+                <fieldset disabled={saving || loading || loadFailed || currentFetchedAppId !== effectiveApplicationId} className="govuk-fieldset">
                 <div className="govuk-grid-row">
                         <div className="govuk-grid-column-two-thirds">
                             <h1 className="govuk-heading-l">Assets</h1>
@@ -470,12 +462,19 @@ onChange={(e) => {
                             </div>
 
                             {!isReadOnly && (
+                                <>
                                 <button type="submit" className="govuk-button govuk-!-margin-top-4">
                                     Save and continue
                                 </button>
+                                {' '}
+                                <button type="button" className="govuk-button govuk-button--secondary govuk-!-margin-top-4" onClick={(e) => void handleSubmit(e, true)}>
+                                    Save for later
+                                </button>
+                                </>
                             )}
-                        </div>
-                    </div>
+                                </div>
+                            </div>
+                        </fieldset>
             </form>
             </div>
         </>

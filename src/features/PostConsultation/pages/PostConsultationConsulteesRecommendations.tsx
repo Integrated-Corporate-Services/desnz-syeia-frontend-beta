@@ -21,9 +21,11 @@ const PostConsultationConsulteesRecommendations: React.FC = () => {
     setConsulteesRecommendations,
     loading,
     saving,
+    loadFailed,
     error,
     consulteesRecommendationsError,
     saveData,
+    saveForLater,
   } = usePostConsultationData(applicationId);
 
   const handleSubmit = async (e: React.FormEvent, saveType: SaveType) => {
@@ -171,8 +173,9 @@ const PostConsultationConsulteesRecommendations: React.FC = () => {
                 </fieldset>
               </div>
               <FormButtons
+                onSaveLater={() => void saveForLater("consultees-recommendations")}
                 onSaveContinue={(e) => handleSubmit(e, "continue")}
-                disabled={saving}
+                disabled={saving || loadFailed}
               />
             </form>
           </div>

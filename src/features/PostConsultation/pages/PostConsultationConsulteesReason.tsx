@@ -20,9 +20,11 @@ const PostConsultationConsulteesRecommendationsReason: React.FC = () => {
     setConsulteesExplanation,
     loading,
     saving,
+    loadFailed,
     error,
     consulteesRecommendationsReasonError,
     saveData,
+    saveForLater,
   } = usePostConsultationData(applicationId);
 
   const remainingChars = POST_CONSULTATION_CONSTANTS.EXPLANATION_MAX_LENGTH - (consulteesExplanation?.length || 0);
@@ -163,8 +165,9 @@ const PostConsultationConsulteesRecommendationsReason: React.FC = () => {
                 </div>
               </div>
               <FormButtons
+                onSaveLater={() => void saveForLater("consultees-recommendations-reason")}
                 onSaveContinue={(e) => handleSubmit(e, "continue")}
-                disabled={saving}
+                disabled={saving || loadFailed}
               />
             </form>
           </div>

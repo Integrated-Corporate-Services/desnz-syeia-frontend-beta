@@ -13,9 +13,11 @@ export function useProjectOverview() {
     try {
       const data = await getProjectOverview(applicationId);
       setProjectOverview(data);
+      return true;
     } catch (err: any) {
       // Preserve existing data on error
       setError(err.message || 'Failed to fetch project overview');
+      return false;
     } finally {
       setLoading(false);
     }

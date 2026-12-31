@@ -25,6 +25,14 @@ const emptyForm = {
 };
 
 describe('worksOverviewValidation', () => {
+    it('allows missing answers for drafts but rejects invalid supplied numbers', () => {
+        expect(validateWorksOverviewForm(emptyForm, true)).toEqual([]);
+        expect(validateWorksOverviewForm({ ...emptyForm, addingOrReplacingPoles: 'yes', polesAdded: '1.5', tallestNewPoleHeight: '-2' }, true))
+            .toEqual(expect.arrayContaining([
+                expect.objectContaining({ field: 'polesAdded' }),
+                expect.objectContaining({ field: 'tallestNewPoleHeight' }),
+            ]));
+    });
     it('returns required errors for empty form', () => {
         const errors = validateWorksOverviewForm(emptyForm);
         expect(errors.some((err) => err.field === 'addingOrReplacingPoles')).toBe(true);

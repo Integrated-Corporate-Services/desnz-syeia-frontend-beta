@@ -6,6 +6,7 @@ export const getProjectOverview = async (applicationId: string) => {
   const response = await fetch(buildBackendUrl(`/api/project/${applicationId}`), {
     credentials: 'include'
   });
+  if (response.status === 404) return null;
   if (!response.ok) throw new Error('Failed to fetch project overview');
   return response.json();
 };
