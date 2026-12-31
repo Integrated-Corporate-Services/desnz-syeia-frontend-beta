@@ -25,7 +25,7 @@ export interface Asset {
   typeOfLine: string;
   tori_noi?: string;
   lineVoltage: string;
-  lineLength: number;
+  lineLength: number | null;
   assetReference?: string;
   description?: string;
   poles?: AssetPoles;
@@ -37,6 +37,7 @@ export interface Asset {
  
 export interface AssetRequest {
   applicationId: string;
+  saveForLater?: boolean;
   assets: Asset[];
 }
  

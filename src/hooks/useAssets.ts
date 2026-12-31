@@ -9,7 +9,7 @@ export interface AssetDetails {
   assetReference: string;
   tori_noi?: string;
   standardSpecificationReferenceNumber: string;
-  lineLength: number;
+  lineLength: number | null;
   lineVoltage: string;
   typeOfLine: string;
 }
@@ -26,8 +26,10 @@ export function useAssets() {
     try {
       const data = await fetchAssetDetails(applicationId);
       setAssets(data.assets || []);
+      return true;
     } catch (err: any) {
       setError(err.message || 'Unknown error');
+      return false;
     } finally {
       setLoading(false);
     }
