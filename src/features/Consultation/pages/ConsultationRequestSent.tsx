@@ -13,6 +13,8 @@ const ConsultationRequestSent: React.FC = () => {
   const consultationId = searchParams.get('consultationId') || '';
   const consultationName = searchParams.get('consultationName') || '';
 
+  const isLpa = searchParams.get('isLpa') === 'true';
+
   const handleDownload = (e: React.MouseEvent) => {
     e.preventDefault();
     const params = new URLSearchParams({ applicationId: applicationId || '', consultationId });
@@ -45,6 +47,9 @@ const ConsultationRequestSent: React.FC = () => {
               <h2>What happens next</h2>
               <p>The details and documents you’ve selected for this consultation request have been sent to {consultationName || 'the consultee'}.</p>
               <p>You will need to upload the consultee’s response before you can submit your completed application.</p>
+                            {isLpa && (
+                              <p>If the consultee has not responded within 2 months after you sent the request, you may be able to complete your application without uploading their response.</p>
+                            )}
               <p>If you have any questions, you can contact <a href="mailto:S37consents@energysecurity.gov.uk">S37consents@energysecurity.gov.uk</a></p>
               {consultationId && (
                 <p>
