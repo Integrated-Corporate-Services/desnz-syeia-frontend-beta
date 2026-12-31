@@ -10,6 +10,9 @@ import {
 } from "../constants/terminationPeriodExpiredConstants";
 import { APPLICATION_DETAILS_PAGE_IDS } from "../constants/pageNames";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 /**
  * Termination Period Expired Page
@@ -22,7 +25,7 @@ const TerminationPeriodExpired: React.FC = () => {
     navigateToCannotContinueApplication, 
     navigateToTaskList 
   } = useApplicationNavigation(appId || "");
-  const { applicationDetails, updateFields } = useApplicationDetailsData(appId);
+  const { applicationDetails, updateFields, hasLoaded } = useApplicationDetailsData(appId);
   const { updateProgress } = useNWLProgress(appId || undefined);
 
   useBreadcrumb(
@@ -54,6 +57,14 @@ const TerminationPeriodExpired: React.FC = () => {
     }
   }, [applicationDetails]);
 
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.GROUNDS_FOR_APPLICATION,
+    section: 'application-details',
+    values: { termination_period_expired: hasExpired ? hasExpired === 'yes' : undefined },
+    context: { type_of_use: 'existing_lines' },
+    ready: hasLoaded,
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -71,6 +82,7 @@ const TerminationPeriodExpired: React.FC = () => {
         type_of_use: 'existing_lines',
         termination_period_expired: hasExpired === "yes",
       }, APPLICATION_DETAILS_PAGE_IDS.TERMINATION_PERIOD_EXPIRED);
+
 
       // Navigate based on selection
       if (hasExpired === "yes") {
@@ -172,6 +184,7 @@ const TerminationPeriodExpired: React.FC = () => {
                 >
                   Save and continue
                 </button>
+                <SaveForLaterButton saveForLater={saveForLater} />
               </div>
             </form>
           </div>

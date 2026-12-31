@@ -12,11 +12,14 @@ import {
 import { APPLICATION_DETAILS_PAGE_IDS } from "../constants/pageNames";
 import RevealAnnouncement from "../../../../components/commonFormFields/RevealAnnouncement";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 const StandardTerm: React.FC = () => {
   const appId = useGetApplicationId();
   const { navigateToTaskList } = useApplicationNavigation(appId || "");
-  const { applicationDetails, updateFields, isLoading } = useApplicationDetailsData(appId);
+  const { applicationDetails, updateFields, isLoading, hasLoaded } = useApplicationDetailsData(appId);
   const { updateProgress } = useNWLProgress(appId || undefined);
 
   useBreadcrumb(
@@ -61,6 +64,17 @@ const StandardTerm: React.FC = () => {
       setExplanation("");
     }
   }, [applicationDetails]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.GROUNDS_FOR_APPLICATION,
+    section: 'application-details',
+    values: {
+      is_standard_term: isStandardTerm ? isStandardTerm === 'yes' : undefined,
+      standard_term_explanation: isStandardTerm === 'yes' ? null : explanation,
+    },
+    context: { type_of_use: typeOfUse },
+    ready: hasLoaded,
+  });
 
   const handleTermChange = (newValue: string) => {
     setIsStandardTerm(newValue);
@@ -252,6 +266,7 @@ const StandardTerm: React.FC = () => {
                 >
                   {isLoading ? 'Saving...' : 'Save and continue'}
                 </button>
+                <SaveForLaterButton saveForLater={saveForLater} disabled={isLoading} />
               </div>
             </form>
           </div>

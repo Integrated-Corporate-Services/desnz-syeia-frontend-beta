@@ -15,6 +15,9 @@ import {
 } from "../constants/groundsForApplicationConstants";
 import { APPLICATION_DETAILS_PAGE_IDS } from "../constants/pageNames";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 /**
  * Grounds For Application Page
@@ -22,7 +25,7 @@ import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
  */
 const GroundsForApplication: React.FC = () => {
   const appId = useGetApplicationId();
-  const { applicationDetails, updateFields, isLoading } = useApplicationDetailsData(appId);
+  const { applicationDetails, updateFields, isLoading, hasLoaded } = useApplicationDetailsData(appId);
   const {
     navigateToWayleaveType,
     navigateToNoticeToRemove,
@@ -71,6 +74,20 @@ const GroundsForApplication: React.FC = () => {
       }
     }
   }, [applicationDetails]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.GROUNDS_FOR_APPLICATION,
+    section: 'application-details',
+    values: { grounds_for_application: groundsForApplication || undefined },
+    context: { type_of_use: 'existing_lines' },
+    ready: hasLoaded,
+    beforeSave: async () => {
+      if (initialGroundsRef.current && initialGroundsRef.current !== groundsForApplication) {
+        setError(FORM_ERRORS.CANNOT_CHANGE_GROUNDS);
+        return false;
+      }
+    },
+  });
 
   const handleGroundsChange = (newValue: string) => {
     setGroundsForApplication(newValue);
@@ -235,6 +252,7 @@ const GroundsForApplication: React.FC = () => {
                 >
                   {isLoading ? 'Saving...' : 'Save and continue'}
                 </button>
+                <SaveForLaterButton saveForLater={saveForLater} disabled={isLoading} />
               </div>
             </form>
           </div>

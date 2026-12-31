@@ -4,7 +4,6 @@ import { useApplication } from "../../../../hooks/useApplication";
 import { applicationApiService } from "../../../../services/applicationApiService";
 import { useAuthUserContext } from "../../../../context/AuthUserContext";
 import type { AuthUser } from "../../../../types/auth";
-import type { ApplicationParty } from "../../../../types/application";
 import { useGetApplicationId } from "../../../../hooks/useGetApplicationId";
 import { useRoleBasedNetworkOperators } from "../hooks/useRoleBasedNetworkOperators";
 import { useAdditionalContacts } from "../hooks/useAdditionalContacts";
@@ -484,7 +483,7 @@ const NetworkOperatorDetails: React.FC = () => {
               </Details>
 
               {/* Call to action buttons */}
-              <div className="govuk-!-static-margin-top-6">
+              <div className="govuk-button-group govuk-!-static-margin-top-6">
                 <button
                   type="submit"
                   className="govuk-button"

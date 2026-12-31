@@ -11,6 +11,10 @@ import { NWL_FILE_CATEGORIES } from '../../../../constants/fileCategoryConstants
 import { createLogger } from '../../../../utils/logger';
 import { nwlAssetService } from '../services/nwlAssetService';
 import { useBreadcrumb } from '../../../../context/BreadcrumbContext';
+import SaveForLaterButton from '../../components/SaveForLaterButton';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { uploadPendingFiles } from '../../hooks/uploadPendingFiles';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 const logger = createLogger('ProvideApplicationPlan');
 
@@ -48,6 +52,23 @@ const ProvideApplicationPlan: React.FC = () => {
       }
     }
   }, [assetsData, loading]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.ASSETS,
+    values: { documentIds: applicationDocuments.map(doc => doc.documentId) },
+    ready: !loading,
+    beforeSave: async () => {
+      const result = await uploadPendingFiles(fileUploadRef.current, (errors) => {
+        setFileValidationErrors(errors);
+        setError(errors[0]);
+        setShowErrorSummary(true);
+      });
+      if (!result) return false;
+      setUploadedFiles(prev => [...prev, ...result.uploadedFiles]);
+      setApplicationDocuments(prev => [...prev, ...result.applicationDocuments]);
+      return { documentIds: [...applicationDocuments, ...result.applicationDocuments].map(doc => doc.documentId) };
+    },
+  });
 
   const handleDeleteFile = (fileId: string) => {
     setUploadedFiles(prev => prev.filter(file => file.id !== fileId));
@@ -266,14 +287,17 @@ const ProvideApplicationPlan: React.FC = () => {
 
           {/* Form Actions */}
           {!loading && (
-            <button
-              type="button"
-              className="govuk-button"
-              data-module="govuk-button"
-              onClick={handleSubmit}
-            >
-              {LABELS.CONTINUE}
-            </button>
+            <div className="govuk-button-group">
+              <button
+                type="button"
+                className="govuk-button"
+                data-module="govuk-button"
+                onClick={handleSubmit}
+              >
+                {LABELS.CONTINUE}
+              </button>
+              <SaveForLaterButton saveForLater={saveForLater} />
+            </div>
           )}
         </div>
       </div>

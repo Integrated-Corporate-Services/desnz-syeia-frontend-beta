@@ -6,6 +6,7 @@ import { NWL_TASK_LIST_ROUTES, buildNwlRoute } from '../constants/taskListRoutes
 import { NWL_SUBSECTIONS, getStatusClass, getStatusText, getSubsectionStatus } from '../utils/nwlProgressUtils';
 import { applicationApiService } from '../../../../services/applicationApiService';
 import { progressApiService } from '../../../../services/progressApiService';
+import { getResumePages } from '../utils/resumePages';
 import { createLogger } from '../../../../utils/logger';
 
 const logger = createLogger('NWLTaskList');
@@ -17,6 +18,7 @@ const NWLTaskList: React.FC = () => {
 	const [application, setApplication] = useState<any>(null);
 	const [progress, setProgress] = useState<any>(null);
 	const [orgName, setOrgName] = useState('');
+	const [resumePages, setResumePages] = useState<Record<string, string>>({});
 	const [submitting] = useState(false);
 	const lastFetchedAppId = useRef<string | null>(null);
 
@@ -59,6 +61,15 @@ const NWLTaskList: React.FC = () => {
 				logger.error('Failed to fetch application progress', { appId, error: err });
 			});
 	}, [appId]);
+
+	useEffect(() => {
+		if (!appId || !progress) return;
+		const inProgress = Object.values(NWL_SUBSECTIONS).filter(
+			name => getSubsectionStatus(progress, name).toLowerCase() === 'in progress'
+		);
+		if (inProgress.length === 0) return;
+		getResumePages(appId, inProgress).then(setResumePages);
+	}, [appId, progress]);
 
 	// Helper to get status for a subsection, always based on current progress and appId
 	const getStatus = (subsectionName: string) => {
@@ -103,7 +114,17 @@ const NWLTaskList: React.FC = () => {
 		);
 	};
 
-	const renderTask = (subsectionName: string, content: React.ReactNode) => {
+	// An in-progress task reopens where the applicant left off
+	const resumeLink = (subsectionName: string, content: React.ReactNode) => {
+		const page = resumePages[subsectionName];
+		if (!page || !React.isValidElement<{ to?: string }>(content) || content.type !== Link) {
+			return content;
+		}
+		return React.cloneElement(content, { to: `${NWL_BASE_URL}/${appId}/${page}` });
+	};
+
+	const renderTask = (subsectionName: string, link: React.ReactNode) => {
+		const content = resumeLink(subsectionName, link);
 		const statusId = `nwl-task-status-${subsectionName.toLowerCase().replace(/\s+/g, '-')}`;
 		const contentElement = React.isValidElement<{ 'aria-describedby'?: string; className?: string }>(content)
 			? content

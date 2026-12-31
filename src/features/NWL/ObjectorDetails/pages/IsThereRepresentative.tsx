@@ -7,10 +7,13 @@ import { useObjectorDetailsData } from "../hooks/useObjectorDetailsData";
 import { saveRepresentativeStatus } from "../services/objectorDetailsService";
 import { useNWLProgress } from '../../hooks/useNWLProgress';
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 const IsThereRepresentative: React.FC = () => {
   const navigate = useNavigate();
-  const { appId, objectorDetails } = useObjectorDetailsData();
+  const { appId, objectorDetails, hasLoaded } = useObjectorDetailsData();
   const { updateProgress } = useNWLProgress(appId);
 
   const [hasRepresentative, setHasRepresentative] = useState<string>("");
@@ -25,6 +28,13 @@ const IsThereRepresentative: React.FC = () => {
       setHasRepresentative(objectorDetails.has_representative ? "yes" : "no");
     }
   }, [objectorDetails]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.REPRESENTATIVE_DETAILS,
+    section: 'objector-details',
+    values: { has_representative: hasRepresentative ? hasRepresentative === 'yes' : undefined },
+    ready: hasLoaded,
+  });
 
   const validateForm = (): boolean => {
     if (!hasRepresentative) {
@@ -122,9 +132,12 @@ const IsThereRepresentative: React.FC = () => {
                   </div>
                 </fieldset>
               </div>
-              <button type="submit" className="govuk-button" data-module="govuk-button" disabled={isSaving}>
-                {isSaving ? "Saving..." : "Save and continue"}
-              </button>
+              <div className="govuk-button-group">
+                <button type="submit" className="govuk-button" data-module="govuk-button" disabled={isSaving}>
+                  {isSaving ? "Saving..." : "Save and continue"}
+                </button>
+                <SaveForLaterButton saveForLater={saveForLater} disabled={isSaving} />
+              </div>
             </form>
           </div>
         </div>

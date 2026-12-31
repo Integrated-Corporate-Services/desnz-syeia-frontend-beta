@@ -26,6 +26,9 @@ import { NWL_FILE_CATEGORIES } from '../../../../constants/fileCategoryConstants
 import { createLogger } from '../../../../utils/logger';
 
 import { useNWLProgress } from '../../hooks/useNWLProgress';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { uploadPendingFiles } from '../../hooks/uploadPendingFiles';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 const logger = createLogger('EvidenceOfNegotiations');
 
@@ -34,7 +37,7 @@ const logger = createLogger('EvidenceOfNegotiations');
  * Collects comments and documents about negotiations
  */
 const EvidenceOfNegotiations: React.FC = () => {
-  const { appId, negotiationsData, refetchNegotiationsData } = useNegotiationsData();
+  const { appId, negotiationsData, refetchNegotiationsData, hasLoaded } = useNegotiationsData();
   const { errors, setErrors, validateComments } = useFormValidation();
   const { navigateToTaskList } = useNegotiationsNavigation(appId);
   const { user } = useAuthUserContext();
@@ -124,6 +127,28 @@ const EvidenceOfNegotiations: React.FC = () => {
       logger.debug('[EvidenceOfNegotiations] Form marked as DIRTY (user has interacted)');
     }
   }, [comments, hasUserInteracted]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.NEGOTIATIONS,
+    section: 'negotiations',
+    values: {
+      negotiations_comments: comments,
+      documentIds: applicationDocuments.map(doc => doc.documentId),
+    },
+    // This page is only reached by answering "Yes"
+    context: { has_negotiations: true },
+    ready: hasLoaded,
+    beforeSave: async () => {
+      const result = await uploadPendingFiles(fileUploadRef.current, (messages) => {
+        setFileValidationErrors(messages);
+        setShowErrorSummary(true);
+      });
+      if (!result) return false;
+      setUploadedFiles(prev => [...prev, ...result.uploadedFiles]);
+      setApplicationDocuments(prev => [...prev, ...result.applicationDocuments]);
+      return { documentIds: [...applicationDocuments, ...result.applicationDocuments].map(doc => doc.documentId) };
+    },
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -296,7 +321,7 @@ const EvidenceOfNegotiations: React.FC = () => {
                 />
               </div>
 
-              <FormActions isSaving={isSaving} />
+              <FormActions isSaving={isSaving} saveForLater={saveForLater} />
             </form>
           </div>
         </div>

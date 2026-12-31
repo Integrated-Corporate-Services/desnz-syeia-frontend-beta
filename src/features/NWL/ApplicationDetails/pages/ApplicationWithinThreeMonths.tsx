@@ -9,6 +9,9 @@ import {
 import { APPLICATION_DETAILS_PAGE_IDS } from "../constants/pageNames";
 import PageTitle from "../../../../components/PageTitle";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 /**
  * Application Within Three Months Page
@@ -21,7 +24,7 @@ const ApplicationWithinThreeMonths: React.FC = () => {
     navigateToApplicationOutsideTimeframe, 
     navigateToTaskList 
   } = useApplicationNavigation(appId || "");
-  const { applicationDetails, updateFields } = useApplicationDetailsData(appId);
+  const { applicationDetails, updateFields, hasLoaded } = useApplicationDetailsData(appId);
 
   useBreadcrumb(
     <nav className="govuk-breadcrumbs" aria-label="Breadcrumb">
@@ -57,6 +60,24 @@ const ApplicationWithinThreeMonths: React.FC = () => {
       }
     }
   }, [applicationDetails]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.GROUNDS_FOR_APPLICATION,
+    section: 'application-details',
+    values: {
+      is_within_three_months: isWithinThreeMonths ? isWithinThreeMonths === 'yes' : undefined,
+      // A changed answer invalidates the answers that followed it, as on Continue
+      ...(initialWithinRef.current && initialWithinRef.current !== isWithinThreeMonths
+        ? {
+            application_outside_timeframe_explanation: null,
+            is_standard_term: null,
+            standard_term_explanation: null,
+          }
+        : {}),
+    },
+    context: { type_of_use: 'existing_lines' },
+    ready: hasLoaded,
+  });
 
   const handleWithinChange = (newValue: string) => {
     setIsWithinThreeMonths(newValue);
@@ -190,13 +211,7 @@ const ApplicationWithinThreeMonths: React.FC = () => {
                 >
                   Save and continue
                 </button>
-                {/* <button
-                  type="button"
-                  className="govuk-button govuk-button--secondary"
-                  onClick={handleSaveForLater}
-                >
-                  Save for later
-                </button> */}
+                <SaveForLaterButton saveForLater={saveForLater} />
               </div>
             </form>
           </div>

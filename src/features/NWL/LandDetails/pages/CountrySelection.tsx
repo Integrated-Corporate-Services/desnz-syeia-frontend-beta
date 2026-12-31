@@ -13,10 +13,12 @@ import {
   useLandNavigation,
 } from '../hooks';
 import { LAND_DETAILS_LABELS } from '../constants';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 const CountrySelection: React.FC = () => {
   const applicationId = useGetApplicationId();
-  const { landDetails, updateLandDetails } = useLandDetailsData(applicationId);
+  const { landDetails, updateLandDetails, hasLoaded } = useLandDetailsData(applicationId);
   const { errors, validateCountry } = useFormValidation();
   const { goToLandRegistry } = useLandNavigation(applicationId);
   const { updateProgress } = useNWLProgress(applicationId || undefined);
@@ -31,6 +33,13 @@ const CountrySelection: React.FC = () => {
       setSelectedCountry(landDetails.site_country);
     }
   }, [landDetails.site_country]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.SITE_ADDRESS,
+    section: 'land-details',
+    values: { country: selectedCountry || undefined },
+    ready: hasLoaded,
+  });
 
   const handleCountryChange = (country: 'England' | 'Wales') => {
     setSelectedCountry(country);
@@ -151,6 +160,7 @@ const CountrySelection: React.FC = () => {
               <FormActions
                 onSaveAndContinue={handleSaveAndContinue}
                 isSaving={isSaving}
+                saveForLater={saveForLater}
               />
             </form>
           </div>

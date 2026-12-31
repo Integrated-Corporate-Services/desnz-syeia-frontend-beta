@@ -4,9 +4,11 @@ import { LABELS } from '../constants/objectorDetailsConstants';
 import { useObjectorDetailsData, useFormValidation, useObjectorNavigation } from '../hooks';
 import { ObjectorDetailsBreadcrumbs, ErrorSummary, PersonDetailsForm, FormActions } from '../components';
 import { saveObjectorPersonalInfo } from '../services';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 const ObjectorDetails: React.FC = () => {
-  const { appId, objectorDetails } = useObjectorDetailsData();
+  const { appId, objectorDetails, hasLoaded } = useObjectorDetailsData();
   const { errors, validatePersonDetails, clearFieldError } = useFormValidation();
   const { navigateToObjectorAddress } = useObjectorNavigation(appId);
 
@@ -27,6 +29,19 @@ const ObjectorDetails: React.FC = () => {
       setPhone(objectorDetails.objector_phone || '');
     }
   }, [objectorDetails]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.OBJECTOR_DETAILS,
+    section: 'objector-details',
+    values: {
+      objector_title: title,
+      objector_full_name: fullName,
+      objector_organisation: organisation,
+      objector_email: email,
+      objector_phone: phone,
+    },
+    ready: hasLoaded,
+  });
 
   /**
    * Map backend validation error field names to frontend field names
@@ -171,6 +186,7 @@ const ObjectorDetails: React.FC = () => {
 
               <FormActions 
                 isSaving={isSaving}
+                saveForLater={saveForLater}
               />
             </form>
           </div>

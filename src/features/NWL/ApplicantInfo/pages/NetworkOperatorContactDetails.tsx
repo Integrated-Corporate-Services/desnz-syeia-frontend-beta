@@ -48,7 +48,8 @@ const NetworkOperatorContactDetails: React.FC = () => {
   // Fetch application data on mount and when navigating to this page
   useEffect(() => {
     if (appId) {
-      fetchApplication(appId);
+      Promise.resolve(fetchApplication(appId))
+        .catch(() => undefined); // useApplication records the error
     }
   }, [appId, fetchApplication, location.key]);
 
@@ -106,7 +107,7 @@ return (
             setError={setError}
           />
 
-          <div className="govuk-!-static-margin-top-6">
+          <div className="govuk-button-group govuk-!-static-margin-top-6">
             <button
               type="submit"
               className="govuk-button"

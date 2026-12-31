@@ -20,6 +20,11 @@ import {
 import { SHARED_UPLOAD_LABELS } from "../constants/sharedConstants";
 import { APPLICATION_DETAILS_PAGE_IDS } from "../constants/pageNames";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { partialDateForAPI } from "../../hooks/partialDateForAPI";
+import { uploadPendingFiles } from "../../hooks/uploadPendingFiles";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 /**
  * Wayleave Expiry Date Page
@@ -28,7 +33,7 @@ import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
 const WayleaveExpiryDate: React.FC = () => {
   const appId = useGetApplicationId();
   const { navigateToNoticeToRemove, navigateToTaskList } = useApplicationNavigation(appId || "");
-  const { applicationDetails, updateFields } = useApplicationDetailsData(appId);
+  const { applicationDetails, updateFields, hasLoaded } = useApplicationDetailsData(appId);
 
   const [day, setDay] = useState<string>("");
   const [month, setMonth] = useState<string>("");
@@ -118,6 +123,27 @@ const WayleaveExpiryDate: React.FC = () => {
       setUploadedFiles(files as unknown as UploadedFile[]);
     }
   }, [applicationDetails, appId]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.GROUNDS_FOR_APPLICATION,
+    section: 'application-details',
+    values: {
+      day,
+      month,
+      year,
+      wayleave_expiry_date: partialDateForAPI(day, month, year),
+      documentIds: applicationDocuments.map(doc => doc.documentId),
+    },
+    context: { type_of_use: 'existing_lines' },
+    ready: hasLoaded,
+    beforeSave: async () => {
+      const result = await uploadPendingFiles(fileUploadRef.current, setFileValidationErrors);
+      if (!result) return false;
+      setUploadedFiles(prev => [...prev, ...result.uploadedFiles]);
+      setApplicationDocuments(prev => [...prev, ...result.applicationDocuments]);
+      return { documentIds: [...applicationDocuments, ...result.applicationDocuments].map(doc => doc.documentId) };
+    },
+  });
 
   const validateForm = (): boolean => {
     const newErrors: string[] = [];
@@ -443,6 +469,7 @@ const WayleaveExpiryDate: React.FC = () => {
                 >
                   Save and continue
                 </button>
+                <SaveForLaterButton saveForLater={saveForLater} />
               </div>
             </form>
           </div>

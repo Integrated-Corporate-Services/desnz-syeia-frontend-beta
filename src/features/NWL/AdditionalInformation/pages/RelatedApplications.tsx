@@ -23,6 +23,8 @@ import { useNWLProgress } from '../../hooks/useNWLProgress';
 import { APPLICATION_STATUS } from '../../../../constants/status';
 import PageTitle from '../../../../components/PageTitle';
 import RevealAnnouncement from '../../../../components/commonFormFields/RevealAnnouncement';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 const logger = createLogger('RelatedApplications');
 
@@ -31,7 +33,7 @@ const logger = createLogger('RelatedApplications');
  * Asks if there are any related applications and collects details if yes
  */
 const RelatedApplications: React.FC = () => {
-  const { appId, additionalInformationData } = useAdditionalInformationData();
+  const { appId, additionalInformationData, hasLoaded } = useAdditionalInformationData();
   const { errors, setErrors, validateRadioSelection, validateRelatedApplicationsDetails } = useFormValidation();
   const { navigateToOtherImportantInformation } = useAdditionalInformationNavigation(appId);
   const { updateProgress } = useNWLProgress(appId);
@@ -52,6 +54,16 @@ const RelatedApplications: React.FC = () => {
       setDetails(additionalInformationData.related_applications_details || '');
     }
   }, [additionalInformationData]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.ADDITIONAL_INFORMATION,
+    section: 'additional-information',
+    values: {
+      has_related_applications: hasRelatedApplications ? hasRelatedApplications === 'yes' : undefined,
+      related_applications_details: hasRelatedApplications === 'yes' ? details : undefined,
+    },
+    ready: hasLoaded,
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,6 +98,7 @@ const RelatedApplications: React.FC = () => {
       } catch (progressError) {
         // Continue even if progress update fails
       }
+
 
       // Always navigate to OtherImportantInformation page regardless of Yes/No
       // Both questions must be answered before completing the section
@@ -234,7 +247,7 @@ const RelatedApplications: React.FC = () => {
                 </fieldset>
               </div>
 
-              <FormActions isSaving={isSaving} />
+              <FormActions isSaving={isSaving} saveForLater={saveForLater} />
             </form>
           </div>
         </div>

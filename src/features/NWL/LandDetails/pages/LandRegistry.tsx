@@ -12,10 +12,12 @@ import {
   useLandNavigation,
 } from '../hooks';
 import { LAND_DETAILS_LABELS } from '../constants';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 const LandRegistry: React.FC = () => {
   const applicationId = useGetApplicationId();
-  const { landDetails, updateLandDetails } = useLandDetailsData(applicationId);
+  const { landDetails, updateLandDetails, hasLoaded } = useLandDetailsData(applicationId);
   const { errors, validateLandRegistry } = useFormValidation();
   const { goToLandRegistryInfo, goToUnregisteredLandDetails } = useLandNavigation(applicationId);
 
@@ -31,6 +33,15 @@ const LandRegistry: React.FC = () => {
     }
     // If null or undefined, leave as empty string (no selection)
   }, [landDetails.has_land_registry]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.LAND_REGISTRY,
+    section: 'land-details',
+    values: {
+      is_land_registered: hasLandRegistry ? hasLandRegistry === 'yes' : undefined,
+    },
+    ready: hasLoaded,
+  });
 
   const handleRadioChange = (value: 'yes' | 'no') => {
     setHasLandRegistry(value);
@@ -135,6 +146,7 @@ const LandRegistry: React.FC = () => {
               <FormActions
                 onSaveAndContinue={handleSaveAndContinue}
                 isSaving={isSaving}
+                saveForLater={saveForLater}
               />
             </form>
           </div>

@@ -19,10 +19,13 @@ import { NWL_FILE_CATEGORIES } from '../../../../constants/fileCategoryConstants
 import { LAND_DETAILS_SUBCATEGORIES } from '../constants';
 import { useAuthUser } from '../../../../hooks/useAuthUser';
 import { UploadedFile, ApplicationDocument } from '../../../../types/fileUpload';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { uploadPendingFiles } from '../../hooks/uploadPendingFiles';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 const UnregisteredLandDetails: React.FC = () => {
   const applicationId = useGetApplicationId();
-  const { landDetails, updateLandDetails } = useLandDetailsData(applicationId);
+  const { landDetails, updateLandDetails, hasLoaded } = useLandDetailsData(applicationId);
   const { errors, validateUnregisteredLand, clearError } = useFormValidation();
   const { goToOSGridReference } = useLandNavigation(applicationId);
   const { user } = useAuthUser();
@@ -79,6 +82,26 @@ const UnregisteredLandDetails: React.FC = () => {
       applicationDocuments: remainingDocuments,
     });
   };
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.LAND_REGISTRY,
+    section: 'land-details',
+    values: {
+      land_ownership_unknown_reason: explanation,
+      documentIds: pageApplicationDocuments.map(doc => doc.fileId),
+    },
+    ready: hasLoaded,
+    beforeSave: async () => {
+      const result = await uploadPendingFiles(fileUploadRef.current, setFileValidationErrors);
+      if (!result) return false;
+      if (result.uploadedFiles.length === 0) return;
+      await updateLandDetails({
+        uploadedFiles: [...(landDetails.uploadedFiles || []), ...result.uploadedFiles],
+        applicationDocuments: [...(landDetails.applicationDocuments || []), ...result.applicationDocuments],
+      });
+      return { documentIds: [...pageApplicationDocuments, ...result.applicationDocuments].map(doc => doc.fileId) };
+    },
+  });
 
   const handleSaveAndContinue = async () => {
     if (fileUploadRef.current?.isBusy()) {
@@ -230,6 +253,7 @@ const UnregisteredLandDetails: React.FC = () => {
               <FormActions
                 onSaveAndContinue={handleSaveAndContinue}
                 isSaving={isSaving}
+                saveForLater={saveForLater}
               />
             </form>
           </div>

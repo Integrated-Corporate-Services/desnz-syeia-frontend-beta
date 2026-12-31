@@ -8,6 +8,9 @@ import {
 } from "../constants/noticeToRemoveUnclearConstants";
 import { APPLICATION_DETAILS_PAGE_IDS } from "../constants/pageNames";
 import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
+import SaveForLaterButton from "../../components/SaveForLaterButton";
+import { useSaveForLater } from "../../hooks/useSaveForLater";
+import { NWL_SUBSECTIONS } from "../../TaskList/utils/nwlProgressUtils";
 
 /**
  * Notice to Remove Unclear Page
@@ -16,7 +19,7 @@ import { useBreadcrumb } from "../../../../context/BreadcrumbContext";
 const NoticeToRemoveUnclear: React.FC = () => {
   const appId = useGetApplicationId();
   const { navigateToApplicationWithinThreeMonths, navigateToTaskList } = useApplicationNavigation(appId || "");
-  const { applicationDetails, updateFields } = useApplicationDetailsData(appId);
+  const { applicationDetails, updateFields, hasLoaded } = useApplicationDetailsData(appId);
 
   useBreadcrumb(
     <nav className="govuk-breadcrumbs" aria-label="Breadcrumb">
@@ -49,6 +52,14 @@ const NoticeToRemoveUnclear: React.FC = () => {
       setExplanation("");
     }
   }, [applicationDetails]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.GROUNDS_FOR_APPLICATION,
+    section: 'application-details',
+    values: { notice_to_remove_unclear_explanation: explanation.trim() },
+    context: { type_of_use: 'existing_lines', is_notice_to_remove_clear: false },
+    ready: hasLoaded,
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,6 +168,7 @@ const NoticeToRemoveUnclear: React.FC = () => {
                 >
                   Save and continue
                 </button>
+                <SaveForLaterButton saveForLater={saveForLater} />
               </div>
             </form>
           </div>

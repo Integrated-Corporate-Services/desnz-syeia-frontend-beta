@@ -14,6 +14,25 @@ interface UseContactDetailsSubmitProps {
   setError: (error: string) => void;
 }
 
+export function saveContactConfirmation(
+  application: Application,
+  party: ApplicationParty | undefined,
+  contactIsConfirmed: boolean
+) {
+  return applicationApiService.saveNetworkOperator({
+    application_id: application.application_id,
+    operator_ref: application.operator_ref,
+    organisation_id: party?.organisation_id,
+    person_id: party?.contact_person_id,
+    contact_id: party?.contact_id,
+    role: "APPLICANT",
+    is_primary: true,
+    contact_isconfirmed: contactIsConfirmed,
+    type: application?.type,
+    additional_contact: party?.additional_contact || null,
+  });
+}
+
 export function useContactDetailsSubmit({
   application,
   party,
@@ -34,18 +53,7 @@ export function useContactDetailsSubmit({
     setError("");
 
     if (application && application.application_id) {      
-      await applicationApiService.saveNetworkOperator({
-        application_id: application.application_id,
-        operator_ref: application.operator_ref,
-        organisation_id: party?.organisation_id,
-        person_id: party?.contact_person_id,
-        contact_id: party?.contact_id,
-        role: "APPLICANT",
-        is_primary: true,
-        contact_isconfirmed: contactIsConfirmed,
-        type: application?.type,
-        additional_contact: party?.additional_contact || null,
-      });
+      await saveContactConfirmation(application, party, contactIsConfirmed);
 
       const status = contactIsConfirmed ? 'Completed' : 'Not completed';
       await nwlProgressService.updateProgress(

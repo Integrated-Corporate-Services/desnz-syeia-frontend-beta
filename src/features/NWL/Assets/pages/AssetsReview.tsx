@@ -6,6 +6,8 @@ import { AssetsBreadcrumbs, AssetSummaryCard, FormActions } from '../components'
 import { useApplicationId } from '../hooks';
 import { LABELS, HINTS, MESSAGES } from '../constants';
 import nwlAssetService, { AssetOutput } from '../services/nwlAssetService';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 const AssetsReview: React.FC = () => {
   const navigate = useNavigate();
@@ -14,6 +16,13 @@ const AssetsReview: React.FC = () => {
   const [assets, setAssets] = useState<AssetOutput[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.ASSETS,
+    values: { assetIds: assets.map(asset => asset.asset_id) },
+    ready: !loading && !error,
+  });
 
   // Fetch assets on mount
   useEffect(() => {
@@ -39,8 +48,9 @@ const AssetsReview: React.FC = () => {
   };
 
   const handleRemove = async (assetId: string) => {
-    if (!assetId || !applicationId) return;
+    if (!assetId || !applicationId || removing || saveForLater.isSaving) return;
 
+    setRemoving(true);
     try {
       await nwlAssetService.deleteAsset(assetId);
       
@@ -54,10 +64,13 @@ const AssetsReview: React.FC = () => {
       
       // Refresh to get current state
       await fetchAssets();
+    } finally {
+      setRemoving(false);
     }
   };
 
   const handleChange = (assetId: string) => {
+    if (removing || saveForLater.isSaving) return;
     // Navigate to edit mode (will be implemented)
     navigate(`${NWL_BASE_URL}/${applicationId}/information-about-lines?edit=${assetId}`);
   };
@@ -148,14 +161,16 @@ const AssetsReview: React.FC = () => {
             className="govuk-button govuk-button--secondary"
             data-module="govuk-button"
             onClick={() => navigate(`${NWL_BASE_URL}/${applicationId}/information-about-lines?add=true`)}
-            disabled={loading}
+            disabled={loading || removing || saveForLater.isSaving}
           >
             {LABELS.ADD_ANOTHER}
           </button>
 
           <FormActions
             onContinue={handleContinue}
-            disabled={loading || assets.length === 0}
+            disabled={loading || removing || saveForLater.isSaving || assets.length === 0}
+            saveDisabled={loading || removing || !!error}
+            saveForLater={saveForLater}
           />
         </div>
       </div>

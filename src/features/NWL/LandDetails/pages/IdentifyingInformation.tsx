@@ -15,10 +15,12 @@ import {
   useLandNavigation,
 } from '../hooks';
 import { LAND_DETAILS_LABELS } from '../constants';
+import { useSaveForLater } from '../../hooks/useSaveForLater';
+import { NWL_SUBSECTIONS } from '../../TaskList/utils/nwlProgressUtils';
 
 const IdentifyingInformation: React.FC = () => {
   const applicationId = useGetApplicationId();
-  const { landDetails, updateLandDetails } = useLandDetailsData(applicationId);
+  const { landDetails, updateLandDetails, hasLoaded } = useLandDetailsData(applicationId);
   const { errors, validateIdentifyingInfo, clearError } = useFormValidation();
   const { goToUploadSiteInformation } = useLandNavigation(applicationId);
   const { updateProgress } = useNWLProgress(applicationId || undefined);
@@ -34,6 +36,13 @@ const IdentifyingInformation: React.FC = () => {
       setIdentifyingInfo(landDetails.identifying_information);
     }
   }, [landDetails.identifying_information]);
+
+  const saveForLater = useSaveForLater({
+    subsection: NWL_SUBSECTIONS.IDENTIFYING_INFORMATION,
+    section: 'land-details',
+    values: { land_description: identifyingInfo },
+    ready: hasLoaded,
+  });
 
   const handleIdentifyingInfoChange = (value: string) => {
     setIdentifyingInfo(value);
@@ -105,6 +114,7 @@ const IdentifyingInformation: React.FC = () => {
               <FormActions
                 onSaveAndContinue={handleSaveAndContinue}
                 isSaving={isSaving}
+                saveForLater={saveForLater}
               />
             </form>
           </div>

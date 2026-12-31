@@ -15,6 +15,7 @@ export const useApplicationDetailsData = (appId: string | null) => {
   const [applicationDetails, setApplicationDetails] = useState<ApplicationDetailsData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   // Fetch application details
   const fetchDetails = useCallback(async () => {
@@ -30,6 +31,7 @@ export const useApplicationDetailsData = (appId: string | null) => {
       setError(error.message);
     } finally {
       setIsLoading(false);
+      setHasLoaded(true);
     }
   }, [appId]);
 
@@ -82,6 +84,7 @@ export const useApplicationDetailsData = (appId: string | null) => {
   return {
     applicationDetails,
     isLoading,
+    hasLoaded,
     error,
     refetch: fetchDetails,
     saveDetails,

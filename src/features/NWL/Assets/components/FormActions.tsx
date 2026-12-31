@@ -1,20 +1,22 @@
 import React from 'react';
 import { LABELS } from '../constants';
+import SaveForLaterButton from '../../components/SaveForLaterButton';
+import type { SaveForLater } from '../../hooks/useSaveForLater';
 
 interface FormActionsProps {
   onContinue: () => void;
-  onSaveForLater?: () => void;
+  saveForLater?: SaveForLater;
   disabled?: boolean;
+  saveDisabled?: boolean;
   continueLabel?: string;
-  saveForLaterLabel?: string;
 }
 
 export const FormActions: React.FC<FormActionsProps> = ({
   onContinue,
-  onSaveForLater,
+  saveForLater,
   disabled = false,
+  saveDisabled = disabled,
   continueLabel = LABELS.CONTINUE,
-  saveForLaterLabel = LABELS.SAVE_FOR_LATER,
 }) => {
   return (
     <div className="govuk-button-group">
@@ -27,16 +29,7 @@ export const FormActions: React.FC<FormActionsProps> = ({
       >
         {continueLabel}
       </button>
-      {onSaveForLater && (
-        <button
-          type="button"
-          className="govuk-button govuk-button--secondary"
-          onClick={onSaveForLater}
-          disabled={disabled}
-        >
-          {saveForLaterLabel}
-        </button>
-      )}
+      {saveForLater && <SaveForLaterButton saveForLater={saveForLater} disabled={saveDisabled} />}
     </div>
   );
 };

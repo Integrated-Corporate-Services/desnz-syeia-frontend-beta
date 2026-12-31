@@ -19,11 +19,15 @@ export const useAdditionalInformationData = () => {
     application?.additional_information_data
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [applicationFetched, setApplicationFetched] = useState(false);
+  const [infoFetched, setInfoFetched] = useState(false);
 
   // Fetch main application
   useEffect(() => {
     if (appId) {
-      fetchApplication(appId);
+      Promise.resolve(fetchApplication(appId))
+        .catch(() => undefined) // useApplication records the error
+        .finally(() => setApplicationFetched(true));
     }
   }, [appId, fetchApplication]);
   
@@ -35,6 +39,7 @@ export const useAdditionalInformationData = () => {
       // First check if data exists in application store (from backend enrichment)
       if (application?.additional_information_data) {
         setAdditionalInformationData(application.additional_information_data);
+        setInfoFetched(true);
         return;
       }
       
@@ -49,6 +54,7 @@ export const useAdditionalInformationData = () => {
         logger.error('Error fetching additional information', { error, appId });
       } finally {
         setIsLoading(false);
+        setInfoFetched(true);
       }
     };
     
@@ -60,5 +66,6 @@ export const useAdditionalInformationData = () => {
     application,
     additionalInformationData,
     isLoading,
+    hasLoaded: applicationFetched && infoFetched,
   };
 };
