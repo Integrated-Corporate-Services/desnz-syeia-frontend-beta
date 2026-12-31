@@ -89,6 +89,23 @@ describe('Objector pages', () => {
       expect(screen.queryByText('Enter the organisation name')).not.toBeInTheDocument();
     });
 
+    it('flags an email already used for a Myself objection to this CPO (SYEIA-2957 AC6)', async () => {
+      const message = 'An objection has already been submitted using this email address';
+      vi.spyOn(publicObjectionService, 'get').mockResolvedValue(journeyFixture({ email: 'objector@test.invalid' }));
+      vi.spyOn(publicObjectionService, 'chooseObjectorType').mockRejectedValue(new ObjectionFieldErrors([
+        { field: 'objectorType', message },
+      ]));
+      renderPage(<WhoIsObjectingPage />);
+
+      fireEvent.click(await screen.findByLabelText('Myself'));
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+      expect(await screen.findByRole('link', { name: message })).toHaveAttribute('href', '#objector-type');
+      expect(document.getElementById('objector-type-error')).toHaveTextContent(`Error: ${message}`);
+      expect(screen.getByRole('group', { name: /Who are you submitting this objection for\?/ })).toHaveAccessibleDescription(`Error: ${message}`);
+      expect(navigateMock).not.toHaveBeenCalled();
+    });
+
     it('needs a choice (AC5)', async () => {
       vi.spyOn(publicObjectionService, 'get').mockResolvedValue(journeyFixture());
       vi.spyOn(publicObjectionService, 'chooseObjectorType').mockRejectedValue(new ObjectionFieldErrors([

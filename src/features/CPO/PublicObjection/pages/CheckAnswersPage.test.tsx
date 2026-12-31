@@ -150,6 +150,20 @@ describe('CheckAnswersPage (SYEIA-2933 / SYEIA-2939)', () => {
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
+  it('flags an email already used for a Myself objection to this CPO, linked to the objector type (SYEIA-2957 AC6)', async () => {
+    const message = 'An objection has already been submitted using this email address';
+    vi.spyOn(publicObjectionService, 'get').mockResolvedValue(answered);
+    vi.spyOn(publicObjectionService, 'submit').mockRejectedValue(
+      new ObjectionFieldErrors([{ field: 'objectorType', message }]),
+    );
+    renderPage(<CheckAnswersPage />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Submit objection' }));
+    expect(await screen.findByRole('link', { name: message })).toHaveAttribute('href', '#objector-type');
+    expect(document.getElementById('objector-type')).toHaveTextContent('Objector type');
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
   it('links each missing answer to its row', async () => {
     vi.spyOn(publicObjectionService, 'get').mockResolvedValue({ ...answered, address: null });
     vi.spyOn(publicObjectionService, 'submit').mockRejectedValue(
